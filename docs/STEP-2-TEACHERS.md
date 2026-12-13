@@ -211,10 +211,45 @@ sealed to the teacher. Before building 2b, choose one:
 
 2a does not depend on this choice.
 
+## Decided
+
+- **Where the API runs.** On a Hetzner server Jonathan already runs for another of his own
+  projects, at `api.wyzcon.com`. It moves to its own server when Wyzcon grows. See "Sharing a
+  server" for the rules that keep the two apart and the move easy.
+
+## Sharing a server
+
+The API starts on a server that also runs another project. That is fine as long as the two
+stay separate in everything except the hardware.
+
+- **Its own Docker Compose project**, in its own folder, with its own containers and network.
+  Nothing in it refers to the other project's containers.
+- **Its own database and database user.** Its own small Postgres container is the cleanest,
+  because moving is then one volume. If memory is too tight for that, use a separate database
+  and a separate user inside the Postgres that is already there. The Wyzcon user must not be
+  able to read the other project's database, and the reverse.
+- **Its own secrets.** A different Django secret key, different database password, its own
+  environment file. Nothing copied from the other project.
+- **Its own address and certificate.** The server's web server sends `api.wyzcon.com` to the
+  Wyzcon container and nothing else.
+- **A memory limit on every Wyzcon container**, so a problem in one project cannot take the
+  other down. Check free memory before installing, and add swap if there is none.
+- **Only what 2a needs.** One web process and Postgres. No Redis, no websocket process and no
+  background worker until 2b.
+- **Its own backup.** A nightly dump of the Wyzcon database to storage off the server. Whole
+  server snapshots are a second line, not the plan.
+
+What sharing costs: both projects are down together when the server is, and someone who
+breaks in through either one can reach the other's files. For Wyzcon that exposes teacher
+emails and password hashes. Results stay sealed, which is what the design is for.
+
+Moving later is: start the same Compose project on the new server, restore last night's
+dump, point `api.wyzcon.com` at it.
+
+The privacy notice names where the server is, because schools ask.
+
 ## Decisions to make before building
 
-- **Where the API runs.** It needs a server process and a Postgres database (and Redis when
-  teams arrive).
 - **Sign-in.** Email and password first. Google sign-in can be added later without touching
   keys.
 - **How long results are kept** after an assignment closes.
