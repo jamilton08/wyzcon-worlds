@@ -164,7 +164,9 @@ contents; it is on screen and in the file, so a screenshot can be matched to its
 ## Rules every world follows
 
 - One file. Inline CSS and JS. Google Fonts is the only outside request allowed (no CDN
-  scripts, no images from other sites, no fetch).
+  scripts, no images from other sites, no fetch). The 3D view is the one thing a world loads
+  beyond itself, and only when a player turns it on: it comes from the same site, and a world
+  works without it.
 - Works standalone (opened from a folder) and inside the site's frame.
 - Usable at 390px wide and by keyboard, with visible focus. Respects `prefers-reduced-motion`.
 - A name is required before the work starts. The clock starts at Start and stops at the end

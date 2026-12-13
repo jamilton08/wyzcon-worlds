@@ -1,4 +1,4 @@
-# Wyzcon world kit v0.8
+# Wyzcon world kit v0.9
 
 Turns a world's work screen into a walkable top-down map. It goes with the Wyzcon lesson kit v2.0
 (`kit/README.md`): the lesson kit does the clock, the log, saves and the result; this kit replaces
@@ -6,6 +6,25 @@ Turns a world's work screen into a walkable top-down map. It goes with the Wyzco
 
 It began as the HSCT world kit v0.6. The version notes below (v0.2 to v0.6) are kept because they
 are still the best description of each feature. v0.7 changed names only: `WYZWorld`, `WYZ`, `wyz-`.
+
+New in v0.9 — the 3D view (preview)
+- The same world can be drawn as low-poly 3D. A world does not change at all: same maps, same
+  objects, same walking, same saves. The ground is the 2D map laid flat; trees, walls, houses,
+  people, cars and Wizzy stand up on it.
+- The drawing is NOT in the kit. It is `public/kit3d/wyz-world-3d.js`, served by the site and
+  loaded only when someone turns 3D on, with three.js beside it. A world file stays small, and a
+  world opened from a folder simply stays 2D.
+- A `3D` / `2D` button appears in the HUD. While 3D is a preview it shows only for someone who has
+  opened a world once with `?view=3d` in the address. `cfg.view3d: true` (or `window.WYZ_3D = true`
+  on the page) offers it to everyone; `cfg.view3d: false` turns 3D off for a world.
+- `cfg.view: '3d' | '2d'` picks the starting view. Otherwise it is the player's last choice.
+  `world.view` reads it and `world.setView('3d')` sets it.
+- It always falls back to 2D: no WebGL, the renderer will not load, the graphics context is lost,
+  or it runs too slowly for four seconds. The player gets one line saying so and keeps playing.
+- What the kit hands the renderer is in `host3d()` in `wyz-world.js`. The renderer reads; its only
+  ways back into the world are `tap(tile)` and `fail(why)`.
+- Things with no 3D model yet (some desk icons, custom sprites) stand up as flat pixel cutouts.
+Everything in v0.8 works unchanged.
 
 New in v0.8 — Wizzy, and NPCs with their own sprite
 - `{ type: 'npc', x, y, name: 'Wizzy', art: WYZWorld.WIZZY, say: [...] }` puts Wizzy, the Wyzcon mascot,
