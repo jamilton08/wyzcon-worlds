@@ -217,7 +217,7 @@ sealed to the teacher. Before building 2b, choose one:
   location. It starts on the smallest plan (CPX02: 1 vCPU, 1 GB of memory, 20 GB of disk) and
   is rescaled to a bigger plan when it needs it. Nothing is shared with any other project.
 
-## The server
+## Hosting
 
 One small server, everything in one Docker Compose project.
 
