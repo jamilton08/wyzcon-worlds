@@ -1,0 +1,61 @@
+# Roadmap
+
+Five steps. Each one ships something a teacher can use.
+
+## 1. Foundation (done)
+
+- The site: home page with a walkable town, the catalog, a page per world.
+- The kit, version 2.0, with no teacher's key baked in. No key means a practice run.
+- Eight worlds brought over from TechHub: five in Networking and security, three in
+  Computer science.
+- `npm run check`, a kit self-test, and a port script for the next lessons.
+
+What step 1 does not have, on purpose: accounts, a server, payments, result files.
+
+## 2. Teachers
+
+A teacher signs up, assigns a world to a class with a link, and gets results back.
+
+- Each teacher has a key pair. The public key travels with the assignment; the kit already
+  seals results to whichever key the run was given (`WYZ.teacherKey`, or
+  `team.assignment.teacherKey`).
+- A place for the teacher to open result files and saves.
+- The live board for team worlds. The team code is in the kit and needs a server:
+  the kit reads its address from `window.WYZ_API`.
+- Students still make no account. A class link and a name are all a student needs.
+
+One way to start with no server at all: the class link carries the teacher's public key, and
+the teacher opens the files students hand in. Worth trying before building accounts.
+
+## 3. Studio
+
+Custom worlds to order.
+
+- A request form: topic, vocabulary, what students should be able to do at the end.
+- Private worlds that only the school that ordered them can open.
+- Payment. A payment link is enough to begin with.
+
+## 4. Math
+
+Algebra I first.
+
+- Bring over the pieces the YABC kit has that this kit does not: markdown lessons with
+  typeset math, answer checks that compare algebra expressions, the step-by-step
+  calculator, and saves kept per student on a shared computer.
+- Put them inside walkable worlds as desks and boards.
+- The first three Algebra I worlds.
+
+## 5. Wizzy
+
+Wizzy as the guide inside every world: hints, a recap at the end, the same character from the
+town on the home page.
+
+## Smaller things, any time
+
+- Ship the worlds' fonts with the worlds, so a world makes no outside request at all.
+  Today each world loads IBM Plex from Google Fonts.
+- An address with no page shows "not found" but answers with status 200, because the host
+  serves the app for every path. Fine for people, wrong for search engines.
+- The world kit's "Back to the map" button is still the old blue. Pass each world's accent
+  through.
+- Card pictures are made by hand. A script could take them.

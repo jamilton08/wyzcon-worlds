@@ -1,0 +1,2890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Seized Drive: a digital forensics case — Wyzcon Worlds</title>
+<!--
+  WYZCON WORLD: The Seized Drive (it-network / network security). Follows "Packet Trail".
+  A digital-forensics investigation: the caught hacker's seized laptop, under warrant.
+  Three screens, in the template's order:
+    1. #view-intro   what the case is, the rules, the student's name   -> WYZ.start(name)
+    2. #view-work    six steps (chain of custody, logs, hashes, IP trace, timeline, the case)
+    3. #view-end     wrap-up + the standard result card                 -> WYZ.endScreen(...)
+  Everything is fictional and self-contained: no real tools, no real network, no CDN.
+  All IP addresses use the ranges reserved for documentation (RFC 5737).
+  The message throughout is the lawful side of security: authorization, a forensic copy
+  proven by hashing, and the courts — never breaking into the suspect's systems.
+  Scripts after the kit: sprites, render helpers, the case data, shared UI, the six steps, the flow.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f7fc; --paper:#fff; --ink:#101a3f; --muted:#5b6485; --line:#d3d9ee; --line-2:#e6eaf5;
+  --blue:#1f3fae; --blue-soft:#e9edf8; --green:#1f7a3d; --green-soft:#e1f2e6; --red:#b3261e; --red-soft:#fbe3e1;
+  --maroon:#7a1f3d; --maroon-soft:#f6e6ec; --amber:#8a5a00; --amber-soft:#fff4d6;
+  --screen:#100d22; --code-bg:#0f1530; --code-ink:#dfe6ff; --code-mute:#7d88b3;
+  --wyz-color: var(--blue);
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:17px;line-height:1.55}
+h1,h2,h3,h4{margin:0;line-height:1.15}
+p{margin:0 0 .8rem}
+button{font:inherit;cursor:pointer;color:inherit}
+input,select,textarea{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,canvas:focus-visible,[tabindex]:focus-visible,summary:focus-visible{outline:3px solid #1f3fae;outline-offset:2px}
+.gscreen :focus-visible,.fchip :focus-visible{outline-color:#ffe066}
+code,kbd,pre{font-family:var(--mono)}
+code{font-size:.92em;background:var(--blue-soft);padding:.05em .35em;border-radius:5px}
+kbd{font-size:.82em;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:.05em .4em;background:#fff}
+[hidden]{display:none !important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.view{display:none}.view.active{display:block}
+.wrap{max-width:760px;margin:0 auto;padding:40px 20px 80px}
+.wrap.wide{max-width:1220px;padding-top:0}
+.kicker{color:var(--muted);font-size:14px;margin-bottom:6px}
+h1{font-size:2.1rem;font-weight:700;letter-spacing:-.015em;margin-bottom:.45rem}
+h2{font-size:1.6rem;font-weight:700;letter-spacing:-.01em;margin-bottom:.4rem}
+h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
+.lede{color:var(--muted);font-size:1.08rem;margin-bottom:1.2rem;max-width:62ch}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.card.tight{padding:14px 16px}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.btn{border:2px solid var(--blue);background:var(--blue);color:#fff;border-radius:8px;padding:10px 16px;font-weight:600;line-height:1.2}
+.btn:hover{filter:brightness(.93)}
+.btn.ghost{background:transparent;color:var(--blue)}
+.btn.small{padding:6px 11px;font-size:14px;border-width:1.5px}
+.btn.maroon{border-color:var(--maroon);background:var(--maroon)}
+.btn.maroon.ghost{background:transparent;color:var(--maroon)}
+.btn.green{border-color:var(--green);background:var(--green)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.err{color:var(--red);margin-top:8px}
+.rules{margin:0;padding-left:1.2rem}.rules li{margin:.3rem 0}
+.name-row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.name-row input{flex:1;min-width:220px;padding:11px 12px;border:1.5px solid var(--line);border-radius:8px}
+.stoplist{list-style:none;margin:0 0 4px;padding:0;display:grid;gap:8px}
+.stoplist li{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:baseline}
+.stoplist .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--blue-soft);color:var(--blue);font-weight:700;font-size:14px}
+.stoplist .pts{color:var(--muted);font-size:14px;white-space:nowrap}
+.hero-art{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 18px}
+.hero-art img{width:40px;height:40px;image-rendering:pixelated}
+img.spr{image-rendering:pixelated;image-rendering:crisp-edges;width:24px;height:24px;vertical-align:middle}
+
+/* ---------- stepper ---------- */
+.stepper{position:sticky;top:0;z-index:30;background:rgba(245,247,252,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);margin:0 -20px 22px;padding:10px 20px}
+.stepper-in{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:thin}
+.step{flex:0 0 auto;display:flex;align-items:center;gap:7px;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px 5px 6px;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.step .num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line-2);color:var(--muted);font-size:12.5px}
+.step.current{border-color:var(--blue);color:var(--ink)}
+.step.current .num{background:var(--blue);color:#fff}
+.step.done .num{background:var(--green);color:#fff}
+.step:disabled{opacity:.55;cursor:not-allowed}
+.step .spts{font-weight:500;color:var(--muted);font-size:12.5px}
+.points{margin-left:auto;flex:0 0 auto;font-size:14px;color:var(--muted);padding-left:10px;white-space:nowrap;position:sticky;right:0;background:rgba(245,247,252,.97);box-shadow:-10px 0 8px -4px rgba(245,247,252,.97)}
+.points b{color:var(--ink);font-size:16px}
+
+.stop{animation:fadein .25s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.stop-head{margin-bottom:14px}
+.stop-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+.grid-ed{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.grid2,.grid-ed{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- task checklist ---------- */
+.tasks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.tasks li{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:start;font-size:15px}
+.tasks .box{width:20px;height:20px;border-radius:6px;border:2px solid var(--line);display:inline-grid;place-items:center;margin-top:2px;font-size:13px;color:#fff;transition:background .2s}
+.tasks li.ok .box{background:var(--green);border-color:var(--green)}
+.tasks li.ok .box::after{content:"✓";font-weight:700}
+.tasks li.bad .box{background:var(--red);border-color:var(--red)}
+.tasks li.bad .box::after{content:"✕";font-weight:700}
+.tasks .tp{color:var(--muted);font-size:13.5px;white-space:nowrap}
+
+/* ---------- anatomy diagram ---------- */
+.anat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.anat .part{background:#fff;border:1px solid var(--line);border-top:4px solid var(--c,var(--blue));border-radius:10px;padding:10px 12px}
+.anat .part h4{font-family:var(--mono);font-size:15px;margin-bottom:4px;color:var(--c,var(--blue))}
+.anat .part p{font-size:14px;margin:0;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;margin:0 0 16px;color:var(--muted)}
+.flow span.f{background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--ink)}
+.flow span.a{color:var(--muted)}
+@media (max-width:700px){.anat{grid-template-columns:1fr 1fr}}
+
+/* ---------- questions ---------- */
+.q{margin-bottom:14px}
+.q .qt{font-weight:600;margin-bottom:8px}
+.choices{display:grid;gap:7px}
+.choice{text-align:left;padding:10px 13px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font-size:15.5px}
+.choice:hover:not(:disabled){border-color:var(--blue)}
+.choice.right{border-color:var(--green);background:var(--green-soft)}
+.choice.wrong{border-color:var(--red);background:var(--red-soft)}
+.choice:disabled{cursor:default;color:var(--ink)}
+.fb{padding:10px 13px;border-radius:10px;background:var(--blue-soft);margin-top:8px;font-size:15px}
+.fb.good{background:var(--green-soft)}
+.fb.bad{background:var(--red-soft)}
+.fb.warn{background:var(--amber-soft)}
+.checks{display:grid;gap:6px}
+.checks label{display:flex;gap:10px;align-items:flex-start;padding:8px 11px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font-size:15px;cursor:pointer}
+.checks label.right{border-color:var(--green);background:var(--green-soft)}
+.checks label.wrong{border-color:var(--red);background:var(--red-soft)}
+.checks input{margin-top:4px;width:17px;height:17px;flex:0 0 auto}
+.checks .why{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}
+
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);background:var(--line-2);padding:5px 5px 0;overflow-x:auto}
+.tab{border:0;background:transparent;padding:8px 13px;border-radius:8px 8px 0 0;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.tab[aria-selected="true"]{background:#fff;color:var(--ink)}
+.tabpanel{padding:12px 14px}
+.tabpanel.code{padding:0}
+.state-cap{font-size:13.5px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.state{font-family:var(--mono);font-size:12.5px;line-height:1.55;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:10px 0;max-height:430px;overflow:auto;margin:0}
+.state .l{display:block;padding:0 12px 0 calc(12px + 4ch);text-indent:-4ch;white-space:pre-wrap;overflow-wrap:anywhere}
+.state .l.chg{background:rgba(255,214,90,.20);box-shadow:inset 3px 0 0 #ffd65a}
+.state .l.add{background:rgba(92,220,140,.16);box-shadow:inset 3px 0 0 #5cdc8c}
+.state .l.gone{color:#ff8fa3;text-decoration:line-through;opacity:.8}
+@media (prefers-reduced-motion:no-preference){.state .l.chg,.state .l.add{animation:glow 1.6s ease-out}}
+@keyframes glow{from{background:rgba(255,214,90,.55)}}
+.k-key{color:#9fd3ff}.k-str{color:#b5f0a8}.k-num{color:#ffc27a}.k-kw{color:#ff9bd2}.k-mute{color:var(--code-mute)}
+
+.callout{border-left:4px solid var(--maroon);background:var(--maroon-soft);padding:10px 13px;border-radius:0 10px 10px 0;font-size:15px;margin:10px 0}
+.callout.blue{border-color:var(--blue);background:var(--blue-soft)}
+.callout.green{border-color:var(--green);background:var(--green-soft)}
+.callout.amber{border-color:#c98a10;background:var(--amber-soft)}
+
+/* ---------- code views + editor ---------- */
+.code{font-family:var(--mono);font-size:13px;line-height:1.6;background:var(--code-bg);color:var(--code-ink);border-radius:10px;margin:0;overflow:auto;max-height:460px;padding:10px 0;tab-size:4}
+.code .ln{display:block;padding:0 14px;white-space:pre;min-height:1.6em}
+.code.num{counter-reset:ln}
+.code.num .ln::before{counter-increment:ln;content:counter(ln);display:inline-block;width:2.4em;margin-right:12px;text-align:right;color:#4d5780;user-select:none}
+.code .ln.hl{background:rgba(255,214,90,.14)}
+.code .ln.errl{background:rgba(255,90,110,.22)}
+.t-kw{color:#ff9bd2}.t-str{color:#b5f0a8}.t-num{color:#ffc27a}.t-com{color:#7d88b3;font-style:italic}.t-fn{color:#8fd0ff}.t-bi{color:#c9b3ff}.t-st{color:#ffe08a}.t-op{color:#dfe6ff}
+.ed{display:grid;grid-template-columns:auto minmax(0,1fr);background:var(--code-bg);border-radius:10px;overflow:hidden;border:2px solid transparent}
+.ed:focus-within{border-color:#6f86e8}
+.ed-gut{font-family:var(--mono);font-size:13.5px;line-height:1.6;color:#4d5780;text-align:right;padding:10px 8px 10px 12px;user-select:none;white-space:pre;overflow:hidden;background:#0c1128}
+.ed-main{position:relative;min-height:120px;overflow:hidden}
+.ed-hl,.ed-ta{font-family:var(--mono);font-size:13.5px;line-height:1.6;padding:10px 12px;margin:0;white-space:pre;tab-size:4;letter-spacing:0;word-spacing:0}
+.ed-hl{position:absolute;inset:0;color:var(--code-ink);pointer-events:none;overflow:hidden}
+.ed-hl .ln{display:block;min-height:1.6em}
+.ed-hl .ln.errl{background:rgba(255,90,110,.25)}
+.ed-ta{position:relative;display:block;width:100%;height:100%;min-height:120px;border:0;outline:0;resize:none;background:transparent;color:transparent;caret-color:#fff;overflow:auto;-webkit-text-fill-color:transparent}
+.ed-ta::selection{background:rgba(120,150,255,.45);-webkit-text-fill-color:transparent}
+.ed-note{font-size:12.5px;color:var(--muted);margin-top:4px}
+.console{font-family:var(--mono);font-size:13px;background:#070a18;color:#d6ddff;border-radius:10px;padding:10px 12px;white-space:pre-wrap;min-height:44px;max-height:240px;overflow:auto;margin:8px 0 0}
+.console .e{color:#ff9aa8}
+.console .o{color:#b5f0a8}
+.explain{font-size:14.5px;background:var(--amber-soft);border-radius:10px;padding:9px 12px;margin-top:8px}
+
+/* ---------- labs ---------- */
+.lab{margin-bottom:22px}
+.labgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
+.labgrid .code{font-size:12.5px}
+@media (max-width:1100px){.labgrid{grid-template-columns:minmax(0,1fr)}}
+.labgrid>div,.grid2>div,.grid-ed>div{min-width:0}
+.lab-head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
+.lab-head .badge{font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--line-2);color:var(--muted)}
+.lab-head .badge.pass{background:var(--green-soft);color:var(--green)}
+.results{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:5px}
+.results li{display:grid;grid-template-columns:22px 1fr;gap:8px;font-size:14.5px;align-items:start}
+.results .ic{font-weight:700}
+.results li.ok .ic{color:var(--green)}
+.results li.no .ic{color:var(--red)}
+.results li.skip{color:var(--muted)}
+.mem{display:flex;flex-wrap:wrap;gap:18px;align-items:center;background:#fbfcff;border:1.5px dashed var(--line);border-radius:12px;padding:12px 14px;margin-top:10px;font-size:14px}
+.mem .names{display:grid;gap:10px}
+.mem .nm{font-family:var(--mono);font-weight:700;background:#fff;border:1.5px solid var(--ink);border-radius:6px;padding:2px 9px;display:inline-block}
+.mem .arrow{font-size:20px;color:var(--muted)}
+.mem .obj{border:2px solid var(--blue);border-radius:10px;background:#fff;padding:6px 10px;font-family:var(--mono);font-size:12.5px;min-width:150px}
+.mem .obj .oid{font-size:11px;color:var(--muted);display:block}
+.mem .obj.text{border-color:var(--green);word-break:break-all;max-width:320px}
+.mem .shared{border-color:var(--red)}
+.mem .col{display:grid;gap:8px;justify-items:start}
+.mem .cap{flex-basis:100%;margin:0;color:var(--muted)}
+.hint{font-size:14.5px;background:var(--amber-soft);border-radius:10px;padding:9px 12px;margin-top:8px}
+/* ---------- rulebook ---------- */
+.recipe{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px;margin:0}
+.recipe dt{font-family:var(--mono);font-weight:700;color:var(--blue)}
+.recipe dd{margin:0;color:var(--ink)}
+.field{display:grid;gap:4px;margin-bottom:12px}
+.field label{font-weight:600;font-size:15px}
+.field .help{font-size:13px;color:var(--muted)}
+.field input,.field textarea{border:1.5px solid var(--line);border-radius:8px;padding:9px 11px;background:#fff}
+.field textarea{min-height:64px;resize:vertical}
+.auto-rules{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:15px}
+.auto-rules li{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:center}
+.auto-rules img{width:24px;height:24px;image-rendering:pixelated}
+.game-q{margin-bottom:18px}
+.game-q h4{font-size:1.02rem;margin-bottom:6px}
+.status-pill{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--line-2);color:var(--muted)}
+.status-pill.ok{background:var(--green-soft);color:var(--green)}
+
+/* ---------- end ---------- */
+.endgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.endgrid{grid-template-columns:1fr}}
+.breakdown{width:100%;border-collapse:collapse;font-size:14.5px}
+.breakdown td{padding:5px 0;border-top:1px solid var(--line)}
+.breakdown td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.confirm{border:1.5px solid var(--amber);background:var(--amber-soft);border-radius:12px;padding:12px 14px;margin-top:10px}
+
+@media (max-width:520px){
+  body{font-size:16px}
+  .wrap{padding:28px 16px 70px}
+  h1{font-size:1.7rem}
+  h2{font-size:1.35rem}
+  .stepper{margin:0 -16px 18px;padding:8px 16px}
+  .step .sname{display:none}
+  .step{padding:4px 8px 4px 5px}
+  .points{font-size:13px}
+  .card{padding:14px 14px}
+  .hero-art img{width:32px;height:32px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+
+
+/* =================== Packet Trail =================== */
+.qgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.qgrid{grid-template-columns:minmax(0,1fr)}}
+.qgrid>div{min-width:0}
+.mapcard{position:sticky;top:66px;padding:12px}
+@media (max-width:900px){.mapcard{position:static}}
+.map-h{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:0 0 8px}
+.map-wrap{background:var(--screen);border-radius:12px;padding:6px;overflow:hidden}
+svg.netmap{display:block;width:100%;height:auto;max-height:52vh}
+.netmap .ln{stroke:#8a93ad;stroke-width:4;stroke-linecap:round}
+.netmap .ln.air{stroke:#2cc0ff;stroke-width:3;stroke-dasharray:3 7}
+.netmap .ln.trail{stroke:#ffe066}
+.netmap .ln.ahead{stroke:#ffe066;stroke-width:2;stroke-dasharray:8 6;opacity:.8}
+.netmap .tile{fill:#1d1838;stroke:#5b6485;stroke-width:2.5}
+.netmap .t-router .tile,.netmap .t-internet .tile{stroke:#c9d1e6}
+.netmap .t-hacker .tile,.netmap .evil .tile{stroke:#ef3b4f}
+.netmap .t-laptop .tile,.netmap .t-phone .tile,.netmap .t-server .tile,.netmap .t-printer .tile{stroke:#3f7cff}
+.netmap .hi .tile{stroke:#ffe066;stroke-width:4}
+.netmap .warn .tile{stroke:#ff9f43;stroke-width:4}
+.netmap .warn .ip{fill:#ff9f43}
+.netmap image{image-rendering:pixelated}
+.netmap .nm{fill:#fff;font:700 17px "IBM Plex Sans",sans-serif;text-anchor:middle;paint-order:stroke;stroke:#100d22;stroke-width:4px}
+.netmap .ip{fill:#9fd3ff;font:600 14.5px var(--mono);text-anchor:middle;paint-order:stroke;stroke:#100d22;stroke-width:4px}
+.netmap .evil .nm,.netmap .t-hacker .ip{fill:#ff8fa3}
+.netmap .eye circle,.netmap .tapmark circle{fill:#ef3b4f}
+.netmap .mark circle{fill:#ffe066;stroke:#100d22;stroke-width:2}
+.netmap .mark text{font:800 14px "IBM Plex Sans",sans-serif;fill:#100d22}
+.netmap .wlock{font-size:14px}
+.netmap .pk-ring{fill:rgba(255,224,102,.25);stroke:#ffe066;stroke-width:2}
+@media (prefers-reduced-motion:no-preference){.netmap .pk-ring{animation:pulse 1.4s ease-in-out infinite}}
+@keyframes pulse{50%{fill:rgba(255,224,102,.05)}}
+.netmap .bub rect{fill:#fff;stroke:#100d22;stroke-width:1.5}
+.netmap .bub text{font:600 15px var(--mono);fill:#101a3f}
+.netmap .bub.bad rect{fill:#ffd9dd;stroke:#b3261e}
+.netmap .bub.meh rect{fill:#fff4d6;stroke:#8a5a00}
+.netmap .bub.end-delivered rect{fill:#e1f2e6;stroke:#1f7a3d}
+.netmap .bub.end-dropped rect,.netmap .bub.end-refused rect{fill:#fbe3e1;stroke:#b3261e}
+.netmap .bub.end-at rect{fill:#e9edf8;stroke:#1f3fae}
+.map-note{margin:6px 2px 0;color:var(--muted)}
+.env{border:2px solid #d6b65a;background:#fffaf0;border-radius:12px;padding:10px 12px;margin-top:10px}
+.env.locked{border-color:#2f9e5b;background:#f3fbf5}
+.env-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.env-h img{width:26px;height:26px;image-rendering:pixelated}
+.env-h .small{color:var(--muted)}
+.env-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+@media (max-width:560px){.env-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hf,.env-pay{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 8px;min-width:0}
+.hl{display:block;font:700 10.5px var(--mono);color:var(--muted);letter-spacing:.06em}
+.hv{display:block;font:600 13.5px var(--mono);overflow-wrap:anywhere}
+.env-pay{margin-top:6px}
+.hf.chg,.env-pay.chg{background:#fff0b8;border-color:#e0a100}
+@media (prefers-reduced-motion:no-preference){.hf.chg{animation:glowy 1s ease-out}}
+@keyframes glowy{from{background:#ffe066}}
+.rtables{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.rtab{border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13px;min-width:180px}
+.rtab.fixed{border-color:var(--green)}
+.rt-h{font-weight:700;padding:4px 8px;background:var(--line-2);border-radius:8px 8px 0 0}
+.rtab table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:12.5px}
+.rtab td{padding:3px 8px;border-top:1px solid var(--line-2)}
+.rtab tr.bad td{background:var(--red-soft);color:var(--red);font-weight:700}
+.qtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.dots{display:flex;gap:6px}
+.dot{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);background:#fff;font-weight:700;font-size:14px;color:var(--muted)}
+.dot.cur{border-color:var(--blue);color:var(--blue)}
+.dot.ok{background:var(--green);border-color:var(--green);color:#fff}
+.dot.half{background:#e0a100;border-color:#e0a100;color:#fff}
+.dot.miss{background:var(--red);border-color:var(--red);color:#fff}
+.dot:disabled{opacity:.45;cursor:not-allowed}
+.qnum{margin:12px 0 4px}
+.qtext{font-size:1.08rem;font-weight:600;line-height:1.5;margin-bottom:12px}
+.qtext:focus{outline:none}
+.opts{display:grid;gap:8px}
+.opt{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;text-align:left;padding:11px 13px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font-size:15.5px;line-height:1.45}
+.opt .ol{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--line-2);font-weight:700;font-size:13.5px;color:var(--muted)}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt:disabled{cursor:default;color:var(--ink)}
+.opt.right{border-color:var(--green);background:var(--green-soft)}
+.opt.right .ol{background:var(--green);color:#fff}
+.opt.wrong{border-color:var(--red);background:var(--red-soft);opacity:.85}
+.opt.wrong .ol{background:var(--red);color:#fff}
+.opt.reveal{border-color:var(--green);border-style:dashed}
+.qbtns{margin-top:12px;justify-content:flex-end}
+.fb:focus{outline:2px solid var(--blue);outline-offset:2px}
+
+#map-card,#qcard{scroll-margin-top:64px}
+@media (max-width:760px){
+  .map-wrap{overflow-x:auto;overscroll-behavior-x:contain}
+  svg.netmap{min-width:720px;max-height:none}
+  .map-wrap::after{content:"swipe the map sideways ↔";display:block;text-align:center;font-size:11.5px;color:#9d97c9;padding:2px 0 0;position:sticky;left:0;width:100%}
+}
+
+/* =================== The Seized Drive =================== */
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.grid2>div{min-width:0}
+@media (max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.stop{animation:fadein .25s ease}
+.stop-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:6px}
+.callout{border-left:4px solid var(--maroon);background:var(--maroon-soft);border-radius:0 12px 12px 0}
+.card-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.card-h h3{margin:0}
+.finish-card{border-color:var(--maroon)}
+img.spr{width:22px;height:22px}
+
+/* tasks + questions */
+.tasks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.tasks li{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:start;font-size:15px}
+.tasks .box{width:20px;height:20px;border-radius:6px;border:2px solid var(--line);display:inline-grid;place-items:center;margin-top:2px;font-size:13px;color:#fff}
+.tasks li.ok .box{background:var(--green);border-color:var(--green)}
+.tasks li.ok .box::after{content:"✓";font-weight:700}
+.tasks li.bad .box{background:var(--red);border-color:var(--red)}
+.tasks .tp{color:var(--muted);font-size:13.5px;white-space:nowrap}
+.q{margin-bottom:14px}
+.q .qt{font-weight:600;margin-bottom:8px}
+.choices{display:grid;gap:7px}
+.choice{text-align:left;padding:10px 13px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font-size:15.5px}
+.choice:hover:not(:disabled){border-color:var(--blue)}
+.choice.right{border-color:var(--green);background:var(--green-soft)}
+.choice.wrong{border-color:var(--red);background:var(--red-soft)}
+.choice:disabled{cursor:default;color:var(--ink)}
+.cmark{font-weight:700;margin-right:7px}
+.choice.right .cmark{color:var(--green)}.choice.wrong .cmark{color:var(--red)}
+.fb{padding:10px 13px;border-radius:10px;background:var(--blue-soft);margin-top:8px;font-size:15px;overflow-wrap:anywhere}
+.fb.good{background:var(--green-soft)}.fb.bad{background:var(--red-soft)}.fb.warn{background:var(--amber-soft)}
+.mono{font-family:var(--mono)}
+.okv{color:var(--green);font-weight:700}
+.bad{color:var(--red);font-weight:700}
+
+/* order list (custody steps, timeline) */
+.orderlist{display:grid;gap:8px}
+.oitem{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;cursor:grab}
+.oitem.dragging{opacity:.5}
+.oitem.over{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-soft)}
+.ohandle{color:var(--muted);cursor:grab;font-weight:700}
+.onum{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--blue-soft);color:var(--blue);font-weight:700;font-size:13px}
+.otext{font-size:15px}
+.otime{font-family:var(--mono);color:var(--blue)}
+.omove{display:flex;gap:4px}
+.mini{border:1px solid var(--line);background:#fff;border-radius:6px;width:30px;height:30px;font-size:14px;line-height:1;padding:0;color:var(--muted)}
+.mini:hover:not(:disabled){color:var(--ink);border-color:var(--ink)}
+.mini:disabled{opacity:.35;cursor:default}
+
+/* stop 1 images */
+.imgrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:640px){.imgrow{grid-template-columns:minmax(0,1fr)}}
+.imcopy{display:flex;flex-direction:column;gap:5px;align-items:flex-start;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px}
+.imcopy:hover{border-color:var(--blue)}
+.imcopy code{background:var(--code-bg);color:var(--code-ink);border-radius:5px;padding:2px 7px;font-size:13px}
+.imcopy .imh{font-weight:700;font-size:14px}
+.imcopy .immatch{font-size:12.5px;color:var(--muted)}
+.imcopy.picked{border-color:var(--green);background:var(--green-soft)}
+.imcopy.wrongpick{border-color:var(--amber);background:var(--amber-soft)}
+
+/* stop 2 logs */
+.s2-controls{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.ctl{display:inline-flex;gap:6px;align-items:center;font-size:14px;font-weight:600;color:var(--muted)}
+.ctl select{border:1.5px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff;font-weight:600;color:var(--ink)}
+.tb-scroll{overflow-x:auto}
+.logtab,.mantab{border-collapse:collapse;width:100%;font-size:14px;min-width:640px}
+.logtab th,.logtab td,.mantab th,.mantab td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line-2);white-space:nowrap}
+.logtab thead th,.mantab thead th{font-size:12.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.logtab tbody tr{cursor:pointer}
+.logtab tbody tr:hover{background:var(--blue-soft)}
+.logtab tr.night td{background:#fff7ec}
+.logtab tr.night:hover td{background:#ffeccd}
+.logtab tr.flagged td{background:var(--green-soft);box-shadow:inset 3px 0 0 var(--green)}
+.outp{color:var(--maroon);font-weight:700}
+.mantab tbody tr{cursor:pointer}
+.mantab tbody tr:hover{background:var(--blue-soft)}
+.mantab td.verdict{white-space:nowrap}
+.pillbtn{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 13px;font-weight:600;font-size:14px;margin:3px 4px 3px 0}
+.pillbtn:hover{border-color:var(--blue)}
+.pillbtn.picked{border-color:var(--green);background:var(--green-soft)}
+.pillbtn.wrongpick{border-color:var(--red);background:var(--red-soft)}
+
+/* stop 3 hash demo */
+.hashdemo input{width:100%;max-width:360px;border:1.5px solid var(--line);border-radius:8px;padding:9px 11px;font-family:var(--mono)}
+.hashout{margin:10px 0 4px}
+.hashout code{background:var(--code-bg);color:var(--code-ink);border-radius:6px;padding:4px 10px;font-size:15px;letter-spacing:.05em}
+
+/* stop 4 */
+.ipclass{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;border:1px solid var(--line-2);border-radius:10px;padding:8px 12px;margin-bottom:8px}
+.ipclass code{background:var(--code-bg);color:var(--code-ink);border-radius:5px;padding:2px 8px;font-size:14px}
+.iprole{font-size:13.5px;color:var(--muted)}
+.ipbtns{display:flex;gap:4px}
+.segbtn{border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:5px 12px;font-weight:600;font-size:13.5px;color:var(--muted)}
+.segbtn.on{border-color:var(--blue);background:var(--blue);color:#fff}
+.ipverdict{min-width:28px;text-align:center}
+@media (max-width:640px){.ipclass{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"ip v" "role role" "btn btn"}.ipclass code{grid-area:ip}.iprole{grid-area:role}.ipbtns{grid-area:btn}.ipverdict{grid-area:v}}
+.whoisgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+@media (max-width:760px){.whoisgrid{grid-template-columns:minmax(0,1fr)}}
+.lookupcol{display:grid;gap:8px}
+.lookbtn{text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px}
+.lookbtn:hover{border-color:var(--blue)}
+.lookbtn code{background:var(--code-bg);color:var(--code-ink);border-radius:5px;padding:2px 7px;font-size:13.5px}
+.recordcol{min-height:60px}
+.record{border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;background:#fbfcff}
+.record h4{margin-bottom:8px}
+.record dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 6px;font-size:14.5px}
+.record dt{font-weight:700;color:var(--muted)}
+.record dd{margin:0}
+.record code{background:var(--blue-soft);border-radius:5px;padding:1px 6px}
+
+/* stop 6 report */
+.field{display:grid;gap:4px;margin-bottom:12px}
+.field label{font-weight:600;font-size:15px}
+.field .help{font-size:13px;color:var(--muted)}
+.field textarea{min-height:64px;resize:vertical;border:1.5px solid var(--line);border-radius:8px;padding:9px 11px;background:#fff}
+.dstat{color:var(--green);font-weight:700}
+
+@media (max-width:520px){
+  .wrap{padding:28px 16px 70px}
+  h1{font-size:1.7rem}h2{font-size:1.35rem}
+  .stepper{margin:0 -16px 18px;padding:8px 16px}
+  .step .sname{display:none}
+}
+.logtab td.flagcell,.logtab th:first-child{width:34px;text-align:center}
+.flagmark{color:var(--green);font-weight:700}
+.logtab tr.flagged .flagmark,.mantab .verdict .bad,.mantab .verdict .okv{font-weight:700}
+.segbtn[aria-pressed="true"]{border-color:var(--blue);background:var(--blue);color:#fff}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== 1. INTRO ===== -->
+  <section class="view active" id="view-intro">
+    <div class="wrap">
+      <p class="kicker">Networking and security · Digital forensics</p>
+      <h1>The Seized Drive: a digital forensics case</h1>
+      <div class="hero-art" id="intro-art" aria-hidden="true"></div>
+      <p class="lede">You caught the hacker. Now comes the real work. He stole a file of patient records from the Northside Clinic, and it's your job to prove what he took, when it left the network, and where it went — <b>without</b> touching his systems and without ever revealing the victims' data. This is <b>digital forensics</b>: the careful, legal side of security. You have his seized laptop and a signed warrant. Work the case one step at a time.</p>
+      <div class="card callout">
+        <p style="margin:0"><b>This is not "hack him back."</b> Breaking into someone's computer is a crime even when that someone is a thief. Real investigators never do it. Everything here goes through a warrant, a forensic copy, and the courts — which is exactly why the evidence holds up.</p>
+      </div>
+      <div class="card">
+        <h3>Six steps</h3>
+        <ol class="stoplist" id="intro-stops"></ol>
+      </div>
+      <div class="card">
+        <ul class="rules">
+          <li>100 points across six steps. The points for each are shown at the top of the case.</li>
+          <li>The clock starts when you click Start and stops when you finish.</li>
+          <li>Multiple-choice questions: 3 points first try, 1 on the second, then the reason is shown.</li>
+          <li>Need more than one class? Use <b>Save and continue later</b> at the bottom of the page — a save file or code brings you back to this exact spot, and this browser also keeps your latest progress. Every resume is recorded in your result file.</li>
+          <li>At the end you see your score, and if your teacher assigned this world you download a result file to turn in, and you can download your findings report.</li>
+        </ul>
+        <div class="name-row">
+          <input id="name" type="text" placeholder="Your full name (goes on your result)" autocomplete="off" maxlength="60" aria-label="Your full name">
+          <button class="btn" id="start">Start the case</button>
+        </div>
+        <div class="err" id="name-err" hidden>Enter your name first. It goes on your result file.</div>
+      </div>
+      <div id="wyz-resume"></div>
+    </div>
+  </section>
+
+  <!-- ===== 2. WORK ===== -->
+  <section class="view" id="view-work">
+    <div class="wrap wide">
+      <nav class="stepper" aria-label="Investigation steps"><div class="stepper-in" id="stepper"></div></nav>
+
+      <!-- STOP 1 -->
+      <div class="stop" id="stop-1" hidden>
+        <div class="stop-head">
+          <p class="kicker">Step 1 of 6 · 15 points</p>
+          <h2 tabindex="-1">Chain of custody: handle the drive right</h2>
+          <p class="lede">Evidence is only worth something if you can prove nobody changed it. Before you read a single file, you have to protect the drive and make a copy you can prove is identical. Get this wrong and everything you find later can be thrown out of court.</p>
+        </div>
+        <div class="card">
+          <h3>Put the first five steps in order</h3>
+          <p class="small muted" style="margin-bottom:10px">Drag the cards, or use the ↑ ↓ buttons. Then check your order.</p>
+          <div id="s1-order"></div>
+          <div class="row" style="margin-top:10px"><button class="btn" id="s1-order-check" type="button">Check the order</button></div>
+          <div id="s1-order-note" aria-live="polite"></div>
+        </div>
+        <div class="card">
+          <h3>Prove the copy is perfect</h3>
+          <div id="s1-images"></div>
+          <div id="s1-img-note" aria-live="polite"></div>
+        </div>
+        <div class="grid2">
+          <div class="card"><h3>Checklist</h3><ul class="tasks" id="s1-tasks"></ul></div>
+          <div class="card"><h3>Think about it</h3><div id="s1-q"></div></div>
+        </div>
+        <div class="stop-foot"><span></span><button class="btn" data-go="2">Next: read the logs →</button></div>
+      </div>
+
+      <!-- STOP 2 -->
+      <div class="stop" id="stop-2" hidden>
+        <div class="stop-head">
+          <p class="kicker">Step 2 of 6 · 20 points</p>
+          <h2 tabindex="-1">Read the logs</h2>
+          <p class="lede">The laptop kept an access log: every sign-in, every file opened, every transfer, each stamped with a time in UTC. Most of it is ordinary clinic activity. Buried in it is the break-in. Filter and sort to find the two rows that don't belong.</p>
+        </div>
+        <div class="card">
+          <div class="s2-controls" id="s2-controls"></div>
+          <div class="tb-scroll"><div id="s2-table"></div></div>
+          <div id="s2-note" aria-live="polite"></div>
+        </div>
+        <div class="card">
+          <div id="s2-account"></div>
+          <div id="s2-account-note" aria-live="polite"></div>
+        </div>
+        <div class="grid2">
+          <div class="card"><h3>Checklist</h3><ul class="tasks" id="s2-tasks"></ul></div>
+          <div class="card"><h3>Think about it</h3><div id="s2-q"></div></div>
+        </div>
+        <div class="stop-foot"><button class="btn ghost" data-go="1">← Back</button><button class="btn" data-go="3">Next: verify the files →</button></div>
+      </div>
+
+      <!-- STOP 3 -->
+      <div class="stop" id="stop-3" hidden>
+        <div class="stop-head">
+          <p class="kicker">Step 3 of 6 · 15 points</p>
+          <h2 tabindex="-1">Verify the files with hashes</h2>
+          <p class="lede">A <b>hash</b> is a short fingerprint of a file: the same file always gives the same hash, and changing even one byte changes it completely. The clinic recorded a hash for every important file before the break-in. Compare them with the drive now to catch what the intruder changed — and what he left behind.</p>
+        </div>
+        <div class="card">
+          <h3>The file manifest</h3>
+          <p class="small muted" style="margin-bottom:8px">Click the file that was <b>altered</b> (its hash no longer matches), and the file that was <b>planted</b> (it has no recorded hash at all).</p>
+          <div class="tb-scroll"><div id="s3-manifest"></div></div>
+          <div id="s3-note" aria-live="polite"></div>
+        </div>
+        <div class="card">
+          <h3>Why one byte gives it away</h3>
+          <div id="s3-hashdemo" class="hashdemo"></div>
+        </div>
+        <div class="grid2">
+          <div class="card"><h3>Checklist</h3><ul class="tasks" id="s3-tasks"></ul></div>
+          <div class="card"><h3>Think about it</h3><div id="s3-q"></div></div>
+        </div>
+        <div class="stop-foot"><button class="btn ghost" data-go="2">← Back</button><button class="btn" data-go="4">Next: trace the destination →</button></div>
+      </div>
+
+      <!-- STOP 4 -->
+      <div class="stop" id="stop-4" hidden>
+        <div class="stop-head">
+          <p class="kicker">Step 4 of 6 · 20 points</p>
+          <h2 tabindex="-1">Trace where the data went</h2>
+          <p class="lede">The log showed 48 MB leaving for an outside address. Some of these addresses are <b>private</b> — they only exist inside a local network and can't be reached across the internet — and some are <b>public</b>. Sort them out, look up who owns the public ones, and find the drop server. Then do the one legal thing you're allowed to do next.</p>
+        </div>
+        <div class="card">
+          <h3>Public or private?</h3>
+          <p class="small muted" style="margin-bottom:8px">Private ranges (10.x, 172.16–31.x, 192.168.x) live inside a network. A server out on the internet needs a public address.</p>
+          <div id="s4-classify"></div><p class="sr" id="s4-classify-live" aria-live="polite"></p>
+        </div>
+        <div class="card">
+          <h3>Look it up (WHOIS)</h3>
+          <div id="s4-whois"></div>
+        </div>
+        <div class="grid2">
+          <div class="card"><h3>Checklist</h3><ul class="tasks" id="s4-tasks"></ul></div>
+          <div class="card"><h3>Think about it</h3><div id="s4-q"></div></div>
+        </div>
+        <div class="stop-foot"><button class="btn ghost" data-go="3">← Back</button><button class="btn" data-go="5">Next: build the timeline →</button></div>
+      </div>
+
+      <!-- STOP 5 -->
+      <div class="stop" id="stop-5" hidden>
+        <div class="stop-head">
+          <p class="kicker">Step 5 of 6 · 15 points</p>
+          <h2 tabindex="-1">Build the timeline</h2>
+          <p class="lede">You have pieces from three places: the sign-in log, the file system, and the network records. On their own they're just entries. Put them in the order they happened and they tell one clear story — the story you'll hand to the court.</p>
+        </div>
+        <div class="card">
+          <h3>Order the events</h3>
+          <p class="small muted" style="margin-bottom:10px">No timestamps shown — reason it out from what has to come before what. Drag the cards or use the ↑ ↓ buttons, then check.</p>
+          <div id="s5-timeline"></div>
+          <div class="row" style="margin-top:10px"><button class="btn" id="s5-check" type="button">Check the timeline</button></div>
+          <div id="s5-check-note" aria-live="polite"></div>
+        </div>
+        <div class="grid2">
+          <div class="card"><h3>Checklist</h3><ul class="tasks" id="s5-tasks"></ul></div>
+          <div class="card"><h3>Think about it</h3><div id="s5-q"></div></div>
+        </div>
+        <div class="stop-foot"><button class="btn ghost" data-go="4">← Back</button><button class="btn" data-go="6">Next: close the case →</button></div>
+      </div>
+
+      <!-- STOP 6 -->
+      <div class="stop" id="stop-6" hidden>
+        <div class="stop-head">
+          <p class="kicker">Step 6 of 6 · 15 points</p>
+          <h2 tabindex="-1">Close the case</h2>
+          <p class="lede">You know what happened. Now the parts that decide whether it counts: what keeps evidence admissible, where the law draws the line even against a criminal, and why the stolen data stays sealed. Then write up your findings.</p>
+        </div>
+        <div class="card"><h3>Think about it</h3><div id="s6-q"></div></div>
+        <div class="card">
+          <div class="card-h"><h3>Your findings report</h3></div>
+          <p class="small">Write it in your own words — short and clear, the way a real report reads. 2 points each once a box has a real answer.</p>
+          <div id="s6-report" aria-live="polite"></div>
+          <div class="row" style="margin-top:8px"><button class="btn ghost small" id="s6-export" type="button">Download my findings (.txt)</button><span class="small muted">A clean report with the facts of the case filled in.</span></div>
+        </div>
+        <div class="card finish-card">
+          <h3>Finish</h3>
+          <p class="small">Finishing makes your result file (once). Check the points at the top first.</p>
+          <button class="btn maroon" id="finish" type="button">Finish and get my result</button>
+          <div id="finish-confirm"></div>
+        </div>
+        <div class="stop-foot"><button class="btn ghost" data-go="5">← Back</button><span></span></div>
+      </div>
+      <div id="wyz-save"></div>
+    </div>
+  </section>
+
+  <!-- ===== 3. END ===== -->
+  <section class="view" id="view-end">
+    <div class="wrap">
+      <p class="kicker">The Seized Drive · complete</p>
+      <h1 id="end-h1" tabindex="-1">Case closed.</h1>
+      <p class="lede" id="end-lede"></p>
+      <div class="card"><table class="breakdown"><tbody id="end-breakdown"></tbody></table>
+        <div class="row" style="margin-top:12px"><button class="btn ghost small" id="end-export">Download my findings (.txt)</button></div>
+      </div>
+      <!-- The kit renders the standard result card (score, time, code, download) into this element. -->
+      <div id="wyz-result"></div>
+      <div class="row"><button class="btn ghost" id="again">Try again</button></div>
+      <div id="again-confirm"></div>
+    </div>
+  </section>
+</div>
+
+<!-- WYZ KIT START — do not edit; copy the whole block from kit/wyz-lesson.js (node scripts/update-kit.mjs) -->
+<script>
+/* ============================================================================
+   WYZCON LESSON KIT  v2.0
+   Every world on Wyzcon Worlds inlines this block unchanged (between the
+   WYZ KIT START and WYZ KIT END marker comments). Edit kit/wyz-lesson.js, then
+   run `node scripts/update-kit.mjs` to re-copy it into every world. It gives a
+   world five things:
+
+     1. A clock.   WYZ.start(name) when the student begins. The kit records
+                   wall-clock time and "active" time (tab visible).
+     2. A log.     WYZ.log(type, data) for anything worth remembering —
+                   answers, hints, retries. Ends up inside the result file.
+     3. A result.  WYZ.endScreen(el, {...scores}) renders the standard result
+                   card: name, score, time taken and a badge code. When the run
+                   has a teacher's key (see "Whose key") it also seals the
+                   encrypted result file the student turns in. With no key the
+                   run is a PRACTICE RUN: same card, same score, no file, and
+                   nothing leaves the browser.
+     4. Saves.     WYZ.saveable({ get, set }) tells the kit how to snapshot
+                   and restore the world's own state. The kit then offers
+                   save files (.wyzsave) and codes the student can bring
+                   back to the world, an optional autosave in this browser,
+                   and two ready-made cards: WYZ.resumeUI(el) for the intro
+                   screen and WYZ.saveUI(el) for the work screen.
+     5. Teams.     When the page has a Wyzcon API (window.WYZ_API) and a
+                   teacher has posted the world as an assignment, students can
+                   make or join a team with a code. Everyone in the team then
+                   sees the same state live (the kit shares what `get()`
+                   returns and calls `set()` on the others), every WYZ.log
+                   is tagged with who did it and streamed to the server, a
+                   floating status board shows who's in, the team's progress
+                   and the class leaderboard, and the team turns in ONE result
+                   file that every member can download. Nothing changes for a
+                   student working alone: no code, no server.
+                   The world needs no new calls; it can opt out with
+                   WYZ.lesson({ team: false }) or place the cards itself with
+                   WYZ.teamUI(el) (intro) and WYZ.boardUI(el) (work).
+
+   Whose key (new in 2.0). Kits before 2.0 carried one teacher's public key
+   inside every file. This kit carries none. A result is sealed to whichever
+   teacher's key the run was given:
+       WYZ.teacherKey(jwk)           set from code (an RSA-OAEP public key, JWK)
+       team.assignment.teacherKey    or it arrives with the assignment a team joined
+   and a run with no key is a practice run. Sealing is RSA-OAEP wrapping an
+   AES-256-GCM key; the file opens only with that teacher's private key.
+   Students can't read or edit it.
+
+   A save file is different: the world itself has to open it again, so its
+   AES key is wrapped with a key derived from the student's name and the
+   world id (the world can re-derive it) and, when there is a teacher key,
+   once more with that (so a teacher can open a save for partial credit).
+   Encryption keeps a save from being casually read or edited; it cannot stop
+   a determined student with the console, which is the same limit the result
+   file has.
+
+   `keep` (opt-in, per world): finish({ keep: {...} }) seals a second copy of
+   whatever the world passes — typically its own draft object — encrypted with
+   the student-derived key, as a SEPARATE blob with its own key. The student
+   can get that part back with WYZ.open(file) (so a world can accept its own
+   .wyz as a draft); they still cannot read or alter the graded payload, which
+   stays wrapped to the teacher only. In a practice run the file holds only
+   that student copy. What makes a run checkable is the event log: the result
+   file records every resume (which save, when it was taken, how far along it
+   was).
+
+   API (all on window.WYZ):
+     WYZ.lesson({ id, title, version, course, possible })   once, at load
+     WYZ.start(name)                                        when work begins
+     WYZ.log(type, data)                                    any time
+     WYZ.changed()        the state changed without a log (typing): autosave/sharing catch up
+     WYZ.elapsed()   -> { seconds, activeSeconds }
+     WYZ.teacherKey(jwk)  seal this run's result to this teacher (null = practice)
+     WYZ.practice    -> true when the run has no teacher key
+     WYZ.finish({ earned, possible, sections, tier, extra, keep }) -> Promise<result>
+     WYZ.endScreen(el, { earned, possible, sections, tier, extra, keep, note })
+                      -> Promise<result>   (calls finish, renders the card)
+     WYZ.download()  / WYZ.copyCode()                      after finish (not in a practice run)
+     WYZ.open(textOrEnvelope) -> Promise<{ keep, student, finished, badge }>
+                      opens the student-readable `keep` part of a result file
+
+     WYZ.saveable({ get, set, summary, autosave, shared, merge })   once, at load
+        get()        -> plain JSON-able object: the world's state
+        set(state)   -> restore it and show the work screen
+        summary()    -> optional { earned, possible, label } a teacher sees for a save
+        autosave     -> true: keep the latest save in this browser too
+        shared()     -> optional (teams): the part of the state to share live (default get())
+        merge(s)     -> optional (teams): take a teammate's shared part in (default set())
+     WYZ.save()          -> Promise<{ id, filename, text }>   seal a save
+     WYZ.downloadSave()  / WYZ.copySave()                    after save()
+     WYZ.restore(textOrEnvelope) -> Promise<info>   open a save, call set()
+     WYZ.localSave()     -> header of the save kept in this browser, or null
+     WYZ.resumeLocal()   -> Promise<info>
+     WYZ.resumeUI(el)    render the "pick up where you left off" card
+     WYZ.saveUI(el)      render the "save and continue later" card
+
+     WYZ.teamUI(el)      render the "work as a team" card (intro screen)
+     WYZ.boardUI(el)     render the team status board inline (work screen)
+     WYZ.team            -> null, or { code, name, members, you, assignment,
+                                       version, leaderboard, connected, submitted }
+     WYZ.joinTeam(code, name, role) / WYZ.createTeam(assignmentId, name, teamName, role)
+     WYZ.leaveTeam()
+
+     Live presence for walkable worlds and other "see each other" pages:
+     WYZ.sendPos(data)   send where this student's character is (coalesced, ~12/s max);
+                         relayed to teammates as-is, never stored
+     WYZ.onPeer(cb)      cb(member, data) on every teammate position; cb(member, null) when
+                         one goes offline. Returns an unsubscribe function.
+     WYZ.peers           -> { memberId: { member, data, at } } for teammates currently placed
+     WYZ.registerWorld({ state, refresh, privateKeys })
+                         the world kit tells this kit which object is the world's state,
+                         so team sharing leaves the player's position/look alone (see below)
+     WYZ.mergeInto(target, incoming)   the additive merge used for team state
+
+   Team state in a walkable world: with a world registered and no `shared`/`merge` of
+   its own on WYZ.saveable, the kit shares get() MINUS the world's private keys
+   (map, x, y, facing, look, visited, steps, cars, driving) and merges a teammate's
+   copy INTO the local state additively (objects recurse, arrays fill element by
+   element, picked/flags union; incoming wins where both have a value), then calls
+   the world's refresh() and dispatches a `wyz:merged` event on document. Nobody
+   gets teleported; coins, parts and answers are the team's.
+
+   History: 2.0 is the Wyzcon port of the HSCT lesson kit 1.3 (same clock, log,
+   saves, teams and presence), with per-teacher keys, practice runs, .wyz files
+   and no built-in server address.
+   ========================================================================== */
+(function () {
+  'use strict';
+  var KIT = '2.0';
+
+  /* The teacher's public key for this run (RSA-OAEP, JWK), or null. None is built in:
+     see "Whose key" in the header. */
+  var teacherJwk = null;
+
+  var SAVE_SALT = 'wyzcon-worlds-save-v1';   // part of the student-side key derivation
+
+  /* The Wyzcon API (teams, assignments). Set window.WYZ_API before the kit loads. With no
+     API (the public catalog, or a file opened from a folder) the team features simply don't
+     appear. ?api= is honoured on localhost only: a link must never be able to aim a
+     student's browser at somebody else's server. */
+  var QS = {};
+  try { location.search.slice(1).split('&').forEach(function (p) { if (!p) return; var i = p.indexOf('='); QS[decodeURIComponent(p.slice(0, i < 0 ? p.length : i))] = i < 0 ? '' : decodeURIComponent(p.slice(i + 1).replace(/\+/g, ' ')); }); } catch (e) {}
+  var IS_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var API = String(window.WYZ_API || (IS_LOCAL && QS.api) || '').replace(/\/+$/, '');
+  var WS_API = API.replace(/^http/, 'ws');
+  var HAS_API = !!API && /^https?:/.test(location.protocol);
+
+  var cfg = null;      // lesson config
+  var ses = null;      // current session
+  var ticker = null;   // active-time interval
+  var result = null;   // { badge, filename, text, envelope, payload }
+  var saver = null;    // { get, set, summary, autosave } from WYZ.saveable
+  var lastSave = null; // { id, filename, text, envelope }
+  var autoTimer = null;
+  var team = null;     // { code, name, token, you, members, assignment, version, state, leaderboard, status, connected, submitted, startedAt, elapsedSeconds }
+  var peers = {};      // memberId -> { member, data, at }
+  var peerCbs = [];
+  var worldReg = null; // { state: () => S, refresh, privateKeys }
+  var posPending = null, posTimer = null, lastPos = null, posKeepTimer = null;
+
+  /* ---------- small helpers ---------- */
+  var enc = new TextEncoder();
+  var dec = new TextDecoder();
+  function b64(buf) {
+    var bytes = new Uint8Array(buf), s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s);
+  }
+  function b64d(s) { var bin = atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), out = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtDuration(sec) {
+    sec = Math.max(0, Math.round(sec || 0));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    if (h) return h + ' h ' + pad(m) + ' min';
+    if (m) return m + ' min ' + pad(s) + ' s';
+    return s + ' s';
+  }
+  function fmtDate(iso) {
+    try { return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+    catch (e) { return iso; }
+  }
+  function slug(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'student'; }
+  function stamp(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes()); }
+  function normName(name) { return String(name || '').trim().replace(/\s+/g, ' '); }
+
+  /* Badge code: 8 characters from a SHA-256 of the result, shown on screen
+     so a screenshot can be matched to its file. Save ids use the same form. */
+  var ALPHABET = 'ABCDEFGHJKMNPQRSTVWXYZ23456789';
+  function badgeFrom(hashBuf) {
+    var bytes = new Uint8Array(hashBuf), out = '';
+    for (var i = 0; i < 8; i++) out += ALPHABET[bytes[i] % ALPHABET.length];
+    return out.slice(0, 4) + '-' + out.slice(4);
+  }
+
+  function needSubtle() {
+    if (!(window.crypto && crypto.subtle)) {
+      throw new Error('This page needs to be opened over https to seal results and saves. Open this world from the Wyzcon Worlds site and try again.');
+    }
+  }
+
+  /* ---------- whose key ---------- */
+  function cleanJwk(k) {
+    /* 2048-bit RSA or better; only the public parts are ever copied */
+    if (!(k && typeof k === 'object' && k.kty === 'RSA' && typeof k.n === 'string' && k.n.length >= 340 && typeof k.e === 'string')) return null;
+    return { kty: 'RSA', n: k.n, e: k.e, alg: 'RSA-OAEP-256', ext: true };
+  }
+  function setTeacherKey(jwk) {
+    if (jwk == null) { teacherJwk = null; return WYZ; }
+    var k = cleanJwk(jwk);
+    if (!k) throw new Error('WYZ.teacherKey needs an RSA public key as a JWK ({ kty, n, e }), 2048 bits or more');
+    teacherJwk = k;
+    return WYZ;
+  }
+  /* The key this run seals to: the one set from code, else the one that came with the team's assignment. */
+  function currentTeacherKey() {
+    if (teacherJwk) return teacherJwk;
+    return (team && team.assignment && cleanJwk(team.assignment.teacherKey)) || null;
+  }
+  function importTeacherKey(jwk) { return crypto.subtle.importKey('jwk', jwk, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['wrapKey']); }
+
+  /* ---------- public API ---------- */
+  function lesson(c) {
+    if (!c || !c.id || !c.title) throw new Error('WYZ.lesson needs { id, title }');
+    cfg = { version: '1.0', course: '', possible: 100, team: true };
+    for (var k in c) cfg[k] = c[k];
+    teamBoot();
+    return WYZ;
+  }
+
+  function start(name) {
+    if (!cfg) throw new Error('Call WYZ.lesson({...}) before WYZ.start(name)');
+    name = normName(name);
+    if (name.length < 2) throw new Error('WYZ.start needs the student\'s name');
+    ses = { name: name, started: new Date().toISOString(), t0: Date.now(), active: 0, events: [], resumes: [], saves: 0 };
+    result = null; lastSave = null;
+    clearInterval(ticker);
+    ticker = setInterval(function () { if (document.visibilityState === 'visible') ses.active += 1; }, 1000);
+    if (team) teamStarted();   // the team's clock, the live connection, the shared state
+    log('start');
+    return WYZ;
+  }
+
+  function log(type, data) {
+    if (!ses) return WYZ;
+    var e = { t: Math.round((Date.now() - ses.t0) / 100) / 10, type: String(type) };
+    if (data && typeof data === 'object') for (var k in data) if (k !== 't' && k !== 'type') e[k] = data[k];
+    if (team && team.you) e.who = team.you.name;
+    if (ses.events.length < 800) ses.events.push(e);
+    scheduleAutosave();
+    teamLogged(e);
+    return WYZ;
+  }
+
+  function elapsed() {
+    if (!ses) return { seconds: 0, activeSeconds: 0 };
+    return { seconds: Math.round((Date.now() - ses.t0) / 1000), activeSeconds: ses.active };
+  }
+
+  /* Build, seal, and keep the result. Resolves to { badge, filename, text, payload }. */
+  async function finish(opts) {
+    if (!cfg || !ses) throw new Error('WYZ.start(name) was never called');
+    needSubtle();
+    opts = opts || {};
+    if (team && team.submitted && result) return result;   // a teammate already turned the team in: same file for everyone
+    var tjwk = currentTeacherKey();
+    if (!tjwk && team) throw new Error('This assignment has no teacher key yet, so the team\'s result can\'t be sealed. Tell your teacher.');
+    clearInterval(ticker);
+    clearTimeout(autoTimer);
+    var finished = new Date();
+    var el = elapsed();
+    var earned = Number(opts.earned || 0), possible = Number(opts.possible || cfg.possible || 0);
+    var payload = {
+      kit: KIT,
+      lesson: { id: cfg.id, title: cfg.title, version: cfg.version, course: cfg.course },
+      student: { name: ses.name },
+      started: ses.started,
+      finished: finished.toISOString(),
+      seconds: el.seconds,
+      activeSeconds: el.activeSeconds,
+      score: { earned: earned, possible: possible, percent: possible ? Math.round(1000 * earned / possible) / 10 : null },
+      tier: opts.tier || null,
+      sections: (opts.sections || []).map(function (s) { return { id: s.id, title: s.title, earned: s.earned, possible: s.possible, status: s.status }; }),
+      extra: opts.extra || null,
+      events: ses.events,
+      resumes: ses.resumes,
+      team: team ? teamForFile() : null,
+      practice: !tjwk,
+      env: { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, ua: navigator.userAgent, url: location.href.split('?')[0] },
+    };
+    var hash = await crypto.subtle.digest('SHA-256', enc.encode(JSON.stringify(payload)));
+    var badge = badgeFrom(hash);
+    payload.badge = badge;
+
+    /* header travels in the clear but is authenticated (AES-GCM additional data) */
+    var header = { wyz: 1, kit: KIT, lesson: cfg.id, title: cfg.title, student: ses.name, finished: payload.finished, badge: badge };
+    if (team) { header.team = team.code; header.teamName = team.name; }
+    var fname = 'WYZ_' + cfg.id + '_' + (team ? 'TEAM-' + slug(team.name) : slug(ses.name)) + '_' + stamp(finished) + '.wyz';
+    if (!tjwk) {
+      /* PRACTICE RUN: no teacher key, so nothing is sealed for a teacher and nothing is sent.
+         The score and badge are on screen. If the world asked to `keep` a student copy, that
+         (and only that) goes in a file the student can bring back with WYZ.open. */
+      var ptext = null;
+      if (opts.keep !== undefined && opts.keep !== null) {
+        header.practice = true;
+        var psk = await studentKey(ses.name);
+        var pIv = crypto.getRandomValues(new Uint8Array(12));
+        var pData = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: pIv, additionalData: enc.encode(JSON.stringify(header)) }, psk, enc.encode(JSON.stringify(opts.keep)));
+        var penv = {};
+        for (var pk in header) penv[pk] = header[pk];
+        penv.keep = b64(pData); penv.keepIv = b64(pIv);
+        ptext = JSON.stringify(penv);
+      }
+      result = { badge: badge, practice: true, filename: ptext ? fname : null, text: ptext, payload: payload };
+      clearLocalSave();   // the run is over; no resuming into a finished run
+      return result;
+    }
+    var pub = await importTeacherKey(tjwk);
+    var aes = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv, additionalData: enc.encode(JSON.stringify(header)) }, aes, enc.encode(JSON.stringify(payload)));
+    var wrapped = await crypto.subtle.wrapKey('raw', aes, pub, { name: 'RSA-OAEP' });
+    var envelope = {};
+    for (var k in header) envelope[k] = header[k];
+    envelope.key = b64(wrapped); envelope.iv = b64(iv); envelope.data = b64(data);
+    if (opts.keep !== undefined && opts.keep !== null) {
+      /* a separate blob, separate key: the student can read this part back, nothing else */
+      var sk = await studentKey(ses.name);
+      var keepIv = crypto.getRandomValues(new Uint8Array(12));
+      var keepData = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: keepIv, additionalData: enc.encode(JSON.stringify(header)) }, sk, enc.encode(JSON.stringify(opts.keep)));
+      envelope.keep = b64(keepData); envelope.keepIv = b64(keepIv);
+    }
+
+    result = {
+      badge: badge,
+      practice: false,
+      filename: fname,
+      text: JSON.stringify(envelope),
+      payload: payload,
+    };
+    clearLocalSave();   // the run is over; no resuming into a finished run
+    if (team) await teamSubmit(envelope, payload);
+    return result;
+  }
+
+  function downloadBlob(text, filename) {
+    var blob = new Blob([text], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    return filename;
+  }
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) {
+      var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e2) {}
+      ta.remove(); return ok;
+    }
+  }
+  function download() {
+    if (!result) throw new Error('Nothing to download yet — call WYZ.finish first');
+    if (!result.text) throw new Error('This was a practice run: there is no result file.');
+    return downloadBlob(result.text, result.filename);
+  }
+  async function copyCode() {
+    if (!result) throw new Error('Nothing to copy yet — call WYZ.finish first');
+    if (!result.text) throw new Error('This was a practice run: there is no result code.');
+    return copyText(result.text);
+  }
+
+  /* ---------- saves ---------- */
+  function saveable(o) {
+    if (!o || typeof o.get !== 'function' || typeof o.set !== 'function') throw new Error('WYZ.saveable needs { get, set }');
+    saver = { get: o.get, set: o.set, summary: typeof o.summary === 'function' ? o.summary : null, autosave: !!o.autosave,
+      /* optional: what to SHARE with a team (default: get()) and how to take a teammate's copy in
+         (default: set()). A walkable-world lesson shares the work but not the avatar's position, say. */
+      shared: typeof o.shared === 'function' ? o.shared : null, merge: typeof o.merge === 'function' ? o.merge : null };
+    return WYZ;
+  }
+  /* The state changed without a WYZ.log (typing in a box, a slider): let the autosave and the team catch up. */
+  function changed() { scheduleAutosave(); scheduleShare(); return WYZ; }
+  function localKey() { return 'wyz:save:' + (cfg ? cfg.id : ''); }
+  function clearLocalSave() { try { localStorage.removeItem(localKey()); } catch (e) {} }
+  function scheduleAutosave() {
+    if (!saver || !saver.autosave || !ses || result || team) return;   // in a team the shared state lives on the server
+    clearTimeout(autoTimer);
+    autoTimer = setTimeout(function () {
+      buildSave().then(function (s) { try { localStorage.setItem(localKey(), s.text); } catch (e) {} }).catch(function () {});
+    }, 1500);
+  }
+  /* The student-side wrapping key: derived from name + lesson id, so the lesson can re-derive it. */
+  async function studentKey(name) {
+    var base = await crypto.subtle.importKey('raw', enc.encode(normName(name).toLowerCase() + '|' + cfg.id + '|' + SAVE_SALT), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode(SAVE_SALT + '|' + cfg.id), iterations: 50000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['wrapKey', 'unwrapKey', 'encrypt', 'decrypt']);
+  }
+  async function buildSave() {
+    if (!cfg || !ses) throw new Error('WYZ.start(name) was never called');
+    if (!saver) throw new Error('WYZ.saveable({ get, set }) was never called');
+    if (result) throw new Error('This run is finished — nothing left to save');
+    needSubtle();
+    var el = elapsed(), saved = new Date();
+    var payload = {
+      kit: KIT, kind: 'save',
+      lesson: { id: cfg.id, title: cfg.title, version: cfg.version, course: cfg.course },
+      student: { name: ses.name },
+      started: ses.started, saved: saved.toISOString(),
+      seconds: el.seconds, activeSeconds: el.activeSeconds,
+      n: ses.saves + 1,
+      summary: saver.summary ? (saver.summary() || null) : null,
+      state: JSON.parse(JSON.stringify(saver.get())),
+      events: ses.events,
+      resumes: ses.resumes,
+    };
+    var hash = await crypto.subtle.digest('SHA-256', enc.encode(JSON.stringify(payload)));
+    var id = badgeFrom(hash);
+    payload.id = id;
+    var header = { wyz: 1, kind: 'save', kit: KIT, lesson: cfg.id, title: cfg.title, student: ses.name, saved: payload.saved, id: id };
+    var aes = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv, additionalData: enc.encode(JSON.stringify(header)) }, aes, enc.encode(JSON.stringify(payload)));
+    var sk = await studentKey(ses.name);
+    var kiv = crypto.getRandomValues(new Uint8Array(12));
+    var skey = await crypto.subtle.wrapKey('raw', aes, sk, { name: 'AES-GCM', iv: kiv });
+    var tjwk = currentTeacherKey(), tkey = null;   // with a teacher key, the teacher can open the save too (partial credit)
+    if (tjwk) tkey = await crypto.subtle.wrapKey('raw', aes, await importTeacherKey(tjwk), { name: 'RSA-OAEP' });
+    var envelope = {};
+    for (var k in header) envelope[k] = header[k];
+    envelope.key = b64(skey); envelope.kiv = b64(kiv); if (tkey) envelope.tkey = b64(tkey); envelope.iv = b64(iv); envelope.data = b64(data);
+    return { id: id, filename: 'WYZ-SAVE_' + cfg.id + '_' + slug(ses.name) + '_' + stamp(saved) + '.wyzsave', text: JSON.stringify(envelope), envelope: envelope, payload: payload };
+  }
+  async function save() {
+    var s = await buildSave();
+    ses.saves = s.payload.n;
+    lastSave = s;
+    log('save', { id: s.id });
+    if (saver.autosave) { try { localStorage.setItem(localKey(), s.text); } catch (e) {} }
+    return { id: s.id, filename: s.filename, text: s.text };
+  }
+  function downloadSave() { if (!lastSave) throw new Error('Nothing saved yet — call WYZ.save first'); return downloadBlob(lastSave.text, lastSave.filename); }
+  async function copySave() { if (!lastSave) throw new Error('Nothing saved yet — call WYZ.save first'); return copyText(lastSave.text); }
+
+  var CRYPTO_FIELDS = { key: 1, kiv: 1, tkey: 1, iv: 1, data: 1, keep: 1, keepIv: 1 };
+  function headerOf(env) { var h = {}; for (var k in env) if (!CRYPTO_FIELDS[k]) h[k] = env[k]; return h; }
+  /* Open the student-readable part of a finished result file (sealed with finish({ keep })). */
+  async function open(input) {
+    if (!cfg) throw new Error('Call WYZ.lesson({...}) first');
+    needSubtle();
+    var env = parseEnvelope(input);
+    if (!env || env.wyz !== 1 || !(env.data || env.keep)) throw new Error('That is not a result file.');
+    if (env.kind === 'save') throw new Error('That is a save file, not a result.');
+    if (env.lesson !== cfg.id) throw new Error('That result is from a different lesson (' + esc(env.title || env.lesson) + ').');
+    if (!env.keep) throw new Error('That result file has no student copy inside it (it was made before this lesson kept one).');
+    try {
+      var sk = await studentKey(env.student);
+      var plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(env.keepIv), additionalData: enc.encode(JSON.stringify(headerOf(env))) }, sk, b64d(env.keep));
+      return { keep: JSON.parse(dec.decode(plain)), student: env.student, finished: env.finished, badge: env.badge };
+    } catch (e) {
+      throw new Error('Could not open that result file: it was changed after it was made.');
+    }
+  }
+  function parseEnvelope(input) {
+    if (input && typeof input === 'object') return input;
+    var t = String(input || '').trim();
+    var i = t.indexOf('{"wyz"'); if (i > 0) t = t.slice(i);
+    try { return JSON.parse(t); } catch (e) { throw new Error('That is not a save file or save code.'); }
+  }
+  /* Open a save made by this lesson and hand its state to the lesson. */
+  async function restore(input) {
+    if (!cfg) throw new Error('Call WYZ.lesson({...}) first');
+    if (!saver) throw new Error('WYZ.saveable({ get, set }) was never called');
+    needSubtle();
+    var env = parseEnvelope(input);
+    if (!env || env.wyz !== 1 || !env.data) throw new Error('That is not a save file or save code.');
+    if (env.kind !== 'save') throw new Error('That is a finished result file, not a save. Results can\'t be resumed.');
+    if (env.lesson !== cfg.id) throw new Error('That save is from a different lesson (' + esc(env.title || env.lesson) + ').');
+    var header = headerOf(env);
+    var payload;
+    try {
+      var sk = await studentKey(env.student);
+      var aes = await crypto.subtle.unwrapKey('raw', b64d(env.key), sk, { name: 'AES-GCM', iv: b64d(env.kiv) }, { name: 'AES-GCM' }, false, ['decrypt']);
+      var plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(env.iv), additionalData: enc.encode(JSON.stringify(header)) }, aes, b64d(env.data));
+      payload = JSON.parse(dec.decode(plain));
+    } catch (e) {
+      throw new Error('Could not open that save. It was changed after it was made, or it belongs to a different lesson.');
+    }
+    if (payload.id !== env.id) throw new Error('Could not open that save: its id does not match its contents.');
+    /* rebuild the session so the clock keeps counting from where it stopped */
+    var now = Date.now();
+    ses = {
+      name: payload.student.name, started: payload.started,
+      t0: now - Number(payload.seconds || 0) * 1000, active: Number(payload.activeSeconds || 0),
+      events: Array.isArray(payload.events) ? payload.events : [],
+      resumes: (Array.isArray(payload.resumes) ? payload.resumes : []).concat([{ id: payload.id, savedAt: payload.saved, savedSeconds: payload.seconds, savedEvents: (payload.events || []).length, n: payload.n, version: payload.lesson && payload.lesson.version, resumedAt: new Date(now).toISOString() }]),
+      saves: Number(payload.n || 0),
+    };
+    result = null; lastSave = null;
+    clearInterval(ticker);
+    ticker = setInterval(function () { if (document.visibilityState === 'visible') ses.active += 1; }, 1000);
+    log('resume', { id: payload.id, savedAt: payload.saved });
+    saver.set(payload.state);
+    return { id: payload.id, name: ses.name, savedAt: payload.saved, seconds: payload.seconds, summary: payload.summary || null, resumes: ses.resumes.length };
+  }
+  function localSave() {
+    if (!cfg) return null;
+    try {
+      var t = localStorage.getItem(localKey()); if (!t) return null;
+      var env = JSON.parse(t);
+      if (!env || env.kind !== 'save' || env.lesson !== cfg.id) return null;
+      return { id: env.id, student: env.student, savedAt: env.saved, text: t };
+    } catch (e) { return null; }
+  }
+  function resumeLocal() { var l = localSave(); if (!l) return Promise.reject(new Error('No save in this browser.')); return restore(l.text); }
+
+  /* ======================================================================
+     TEAMS
+     A team is a room on the Wyzcon API with a join code. Joining happens on
+     the intro screen (REST); once the student presses Start the kit opens a
+     websocket to the room and from then on:
+       - every WYZ.log is also sent to the room (tagged with the member)
+       - after any log, the lesson's get() state is shared (debounced); when a
+         teammate's state arrives, set() is called here, so every screen shows
+         the same thing. Last write wins; a write based on an old version
+         gets the current state back instead.
+       - presence, the team's progress (summary()) and the class leaderboard
+         feed the status board
+       - finish() seals ONE file for the team, posts it, and every member's
+         kit receives it and can download it
+     ====================================================================== */
+  var SOCK = null, sockTimer = null, sockTries = 0, heartTimer = null, stateTimer = null, pollTimer = null, applying = false, lastShared = '';
+  var feed = [];            // last few events from the room, for the board
+  var openAssignments = null;  // for this lesson, from the API (null = not asked yet)
+  var boardEls = [];        // every element showing the board (inline + floating)
+  var teamCardEl = null;
+
+  function teamKey() { return 'wyz:team:' + (cfg ? cfg.id : ''); }
+  function teamOn() { return !!(cfg && cfg.team !== false && HAS_API); }
+  function api(path, opts) {
+    opts = opts || {};
+    var init = { method: opts.method || 'GET', headers: { 'Accept': 'application/json' }, credentials: 'omit', mode: 'cors' };
+    if (opts.body !== undefined) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opts.body); }
+    return fetch(API + '/api' + path, init).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+        if (!r.ok) { var msg = (j && (j.detail || j.non_field_errors || firstError(j))) || ('Request failed (' + r.status + ')'); var err = new Error(Array.isArray(msg) ? msg[0] : msg); err.status = r.status; throw err; }
+        return j;
+      });
+    });
+  }
+  function firstError(j) { if (!j || typeof j !== 'object') return null; for (var k in j) { var v = j[k]; return (Array.isArray(v) ? v[0] : v); } return null; }
+
+  function setTeam(data) {
+    var t = data.team || {};
+    team = {
+      code: t.code, name: t.name, token: data.token, you: data.member, members: t.members || [],
+      assignment: data.assignment || null, version: t.version || 0, state: t.state === undefined ? null : t.state,
+      leaderboard: data.leaderboard || null, status: t.status, progress: t.progress || null,
+      startedAt: t.startedAt, elapsedSeconds: t.elapsedSeconds || 0, connected: false, submitted: t.status === 'submitted',
+    };
+    try { sessionStorage.setItem(teamKey(), JSON.stringify({ code: team.code, token: team.token, name: team.you && team.you.name })); } catch (e) {}
+    renderTeamCard(); renderBoards();
+    return team;
+  }
+  function forgetTeam() {
+    try { sessionStorage.removeItem(teamKey()); } catch (e) {}
+    closeSocket();
+    team = null; feed = [];
+    Object.keys(peers).forEach(function (id) { var pm = peers[id].member; delete peers[id]; firePeer(pm, null); });
+    renderTeamCard(); renderBoards();
+  }
+
+  /* On load: a code in the URL, or a team this browser joined earlier (a refresh). */
+  function teamBoot() {
+    if (!teamOn()) return;
+    var saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(teamKey()) || 'null'); } catch (e) {}
+    if (saved && saved.code && saved.token) {
+      api('/teams/' + saved.code + '/?token=' + encodeURIComponent(saved.token)).then(function (d) {
+        setTeam(d);
+        if (ses) teamStarted();   // already started (hot reload of the kit) — unlikely, harmless
+      }).catch(function () { try { sessionStorage.removeItem(teamKey()); } catch (e) {} renderTeamCard(); });
+    }
+    api('/assignments/open/?lesson=' + encodeURIComponent(cfg.id)).then(function (list) {
+      openAssignments = Array.isArray(list) ? list : [];
+      renderTeamCard();
+    }).catch(function () { openAssignments = []; renderTeamCard(); });
+  }
+
+  function createTeam(assignmentId, name, teamName, role) {
+    return api('/teams/', { method: 'POST', body: { assignment: assignmentId, name: name, team: teamName || '', role: role || '' } }).then(setTeam);
+  }
+  function joinTeam(code, name, role) {
+    var saved = null; try { saved = JSON.parse(sessionStorage.getItem(teamKey()) || 'null'); } catch (e) {}
+    var body = { code: code, name: name, role: role || '' };
+    if (saved && saved.token) body.token = saved.token;
+    return api('/teams/join/', { method: 'POST', body: body }).then(setTeam);
+  }
+  function leaveTeam() {
+    if (!team) return Promise.resolve();
+    var t = team;
+    forgetTeam();
+    return api('/teams/' + t.code + '/leave/', { method: 'POST', body: { token: t.token } }).catch(function () {});
+  }
+
+  /* Start pressed while in a team: use the team clock, connect, apply the shared state. */
+  function teamStarted() {
+    if (!team || !ses) return;
+    if (team.you && normName(team.you.name).toLowerCase() !== ses.name.toLowerCase()) {
+      ses.events.push({ t: 0, type: 'name-mismatch', typed: ses.name, member: team.you.name });
+      ses.name = team.you.name;   // the file is the team's; the member name is what the room knows
+    }
+    ses.t0 = Date.now() - Number(team.elapsedSeconds || 0) * 1000;
+    ses.started = team.startedAt || ses.started;
+    openSocket();
+    if (team.state != null && saver) {
+      var s = team.state;
+      setTimeout(function () { applyState(s); }, 0);   // after the lesson's own Start handler has rendered
+    }
+  }
+
+  function applyState(state) {
+    if (!saver) return;
+    applying = true;
+    try {
+      lastShared = JSON.stringify(state);
+      var incoming = JSON.parse(lastShared);
+      if (saver.merge) saver.merge(incoming);
+      else if (worldReg) { mergeInto(saver.get(), incoming); if (worldReg.refresh) worldReg.refresh(); try { document.dispatchEvent(new CustomEvent('wyz:merged', { detail: incoming })); } catch (e2) {} }
+      else saver.set(incoming);
+    } catch (e) { console.warn('WYZ team: could not apply shared state', e); }
+    applying = false;
+    renderBoards();
+  }
+
+  function openSocket() {
+    if (!team || SOCK) return;
+    var url = WS_API + '/ws/team/' + team.code + '/?token=' + encodeURIComponent(team.token);
+    var ws;
+    try { ws = new WebSocket(url); } catch (e) { return; }
+    SOCK = ws;
+    ws.onopen = function () {
+      sockTries = 0; team.connected = true; sendStatus(ses ? 'work' : 'intro'); renderBoards();
+      clearInterval(heartTimer); heartTimer = setInterval(function () { send({ type: 'heartbeat', activeSeconds: ses ? ses.active : 0 }); }, 15000);
+      /* changes a lesson makes without logging (a "Next" button, a slider) still reach the team */
+      clearInterval(pollTimer); pollTimer = setInterval(function () { if (!applying && !stateTimer) shareState(true); }, 2500);
+      /* my position again every few seconds, so a teammate who reconnects sees me */
+      clearInterval(posKeepTimer); posKeepTimer = setInterval(function () { if (lastPos) sendPosNow(lastPos); expirePeers(); }, 4000);
+      if (lastPos) sendPosNow(lastPos);
+    };
+    ws.onmessage = function (ev) { var m; try { m = JSON.parse(ev.data); } catch (e) { return; } onRoom(m); };
+    ws.onclose = function (ev) {
+      if (SOCK === ws) SOCK = null;
+      clearInterval(heartTimer);
+      if (team) team.connected = false;
+      renderBoards();
+      if (!team || ev.code === 4401 || ev.code === 4403 || ev.code === 4404) return;
+      var wait = Math.min(15000, 1000 * Math.pow(2, sockTries++));
+      clearTimeout(sockTimer); sockTimer = setTimeout(openSocket, wait);
+    };
+    ws.onerror = function () {};
+  }
+  function closeSocket() { clearTimeout(sockTimer); clearInterval(heartTimer); clearInterval(pollTimer); clearInterval(posKeepTimer); clearTimeout(stateTimer); clearTimeout(posTimer); stateTimer = null; posTimer = null; if (SOCK) { var s = SOCK; SOCK = null; try { s.close(); } catch (e) {} } }
+  function send(m) { if (SOCK && SOCK.readyState === 1) { try { SOCK.send(JSON.stringify(m)); return true; } catch (e) {} } return false; }
+  function sendStatus(phase) { send({ type: 'status', phase: phase }); }
+
+  function onRoom(m) {
+    if (!team) return;
+    switch (m.type) {
+      case 'hello':
+        team.members = m.members || team.members; team.leaderboard = m.leaderboard || team.leaderboard;
+        if (m.team) { team.name = m.team.name || team.name; team.status = m.team.status; team.progress = m.team.progress || team.progress; }
+        if (m.version > team.version && m.state != null) { team.version = m.version; team.state = m.state; if (ses) applyState(m.state); }
+        else team.version = Math.max(team.version, m.version || 0);
+        break;
+      case 'presence':
+        team.members = m.members || team.members; if (m.status) team.status = m.status;
+        (team.members || []).forEach(function (mem) { if ((!mem.online || mem.leftAt) && peers[mem.id]) { delete peers[mem.id]; firePeer(mem, null); } });
+        if (lastPos) sendPosNow(lastPos);   // a newcomer needs to see where I am
+        break;
+      case 'pos':
+        if (m.member && team.you && m.member.id !== team.you.id) {
+          var pd = {}; for (var pk in m) if (pk !== 'type' && pk !== 'member') pd[pk] = m[pk];
+          peers[m.member.id] = { member: m.member, data: pd, at: Date.now() };
+          firePeer(m.member, pd);
+        }
+        return;   // positions don't redraw the board
+      case 'event':
+        if (!(m.member && team.you && m.member.id === team.you.id)) pushFeed(m);
+        break;
+      case 'state':
+        if (m.by && team.you && m.by.id === team.you.id && !m.stale) { team.version = m.version; team.progress = m.summary || team.progress; break; }
+        team.version = m.version; team.state = m.state; team.progress = m.summary || team.progress;
+        if (ses && m.state != null) applyState(m.state);
+        if (m.stale) pushFeed({ member: { name: 'Team' }, kind: 'synced', data: null, at: new Date().toISOString() });
+        break;
+      case 'leaderboard': team.leaderboard = m.teams; break;
+      case 'submitted': onTeamSubmitted(m); break;
+      case 'closed': pushFeed({ member: { name: 'Teacher' }, kind: 'closed', data: { reason: m.reason } }); team.status = 'closed'; closeSocket(); break;
+      case 'error': console.warn('WYZ team:', m.detail); break;
+    }
+    renderBoards();
+  }
+  function pushFeed(m) { feed.push({ who: m.member ? m.member.name : '', kind: m.kind, data: m.data, at: m.at || new Date().toISOString() }); if (feed.length > 8) feed.shift(); }
+
+  /* Called by log(): stream the event, then share the state a moment later. */
+  function teamLogged(e) {
+    if (!team || !ses || applying) return;
+    send({ type: 'event', t: e.t, kind: e.type, data: eventData(e), activeSeconds: ses.active });
+    if (e.type === 'start') sendStatus('work');
+    scheduleShare();
+  }
+  function eventData(e) { var d = {}; for (var k in e) if (k !== 't' && k !== 'type' && k !== 'who') d[k] = e[k]; return d; }
+  function scheduleShare() {
+    if (!team || !saver || !ses || result || team.submitted) return;
+    clearTimeout(stateTimer);
+    stateTimer = setTimeout(function () { stateTimer = null; shareState(); }, 400);
+  }
+  function shareState(onlyIfChanged) {
+    if (!team || !saver || !ses || applying || result || team.submitted) return;
+    var json; try { json = JSON.stringify(saver.shared ? saver.shared() : worldReg ? stripWorld(saver.get()) : saver.get()); } catch (e) { return; }
+    if (json === undefined || (onlyIfChanged && json === lastShared)) return;
+    lastShared = json;
+    var state = JSON.parse(json);
+    var summary = null; try { summary = saver.summary ? saver.summary() : null; } catch (e) {}
+    team.state = state; if (summary) team.progress = summary;
+    send({ type: 'state', version: team.version, state: state, summary: summary });
+  }
+
+  function teamForFile() {
+    return {
+      code: team.code, name: team.name, assignment: team.assignment ? { id: team.assignment.id, title: team.assignment.title } : null,
+      submittedBy: team.you ? team.you.name : null, version: team.version,
+      members: (team.members || []).map(function (m) { return { name: m.name, role: m.role || null, joinedAt: m.joinedAt, leftAt: m.leftAt || null, events: m.events, activeSeconds: m.activeSeconds }; }),
+    };
+  }
+  async function teamSubmit(envelope, payload) {
+    if (!team) return;
+    var summary = { earned: payload.score.earned, possible: payload.score.possible, percent: payload.score.percent, tier: payload.tier, seconds: payload.seconds, activeSeconds: payload.activeSeconds };
+    try {
+      await api('/teams/' + team.code + '/submit/', { method: 'POST', body: { token: team.token, envelope: envelope, summary: summary } });
+      team.submitted = true; team.status = 'submitted';
+    } catch (e) {
+      /* the file is still good; the student submits it by hand */
+      ses.events.push({ t: 0, type: 'team-submit-failed', error: String(e.message || e) });
+      throw new Error('Your result file is ready, but it could not be sent to your team\'s room (' + (e.message || e) + '). Download it and turn it in to your teacher.');
+    }
+    sendStatus('end');
+    renderBoards();
+  }
+  /* A teammate finished: everyone gets the same file. */
+  function onTeamSubmitted(m) {
+    team.submitted = true; team.status = 'submitted';
+    pushFeed({ member: m.by, kind: 'submitted', data: { badge: m.badge }, at: m.at });
+    if (!result && m.envelope) {
+      var env = m.envelope;
+      result = { badge: env.badge, filename: 'WYZ_' + env.lesson + '_TEAM-' + slug(env.teamName || team.name) + '_' + stamp(new Date(env.finished || Date.now())) + '.wyz', text: JSON.stringify(env), payload: null, byTeammate: m.by ? m.by.name : null };
+      clearInterval(ticker); clearTimeout(autoTimer); clearLocalSave();
+    }
+  }
+
+  /* ---------- peers (live positions) ---------- */
+  function firePeer(member, data) { peerCbs.forEach(function (cb) { try { cb(member, data); } catch (e) { console.warn('WYZ onPeer callback failed', e); } }); }
+  function expirePeers() {
+    var now = Date.now();
+    Object.keys(peers).forEach(function (id) { if (now - peers[id].at > 15000) { var pm = peers[id].member; delete peers[id]; firePeer(pm, null); } });
+  }
+  function sendPosNow(data) { lastPos = data; var m = { type: 'pos' }; for (var k in data) m[k] = data[k]; send(m); }
+  /* coalesced: the last position in any 80 ms window is the one that goes out */
+  function sendPos(data) {
+    if (!team || !data) return WYZ;
+    posPending = data;
+    if (!posTimer) posTimer = setTimeout(function () { posTimer = null; var d = posPending; posPending = null; if (d) sendPosNow(d); }, 80);
+    return WYZ;
+  }
+  function onPeer(cb) {
+    if (typeof cb !== 'function') return function () {};
+    peerCbs.push(cb);
+    Object.keys(peers).forEach(function (id) { cb(peers[id].member, peers[id].data); });   // catch up
+    return function () { var i = peerCbs.indexOf(cb); if (i >= 0) peerCbs.splice(i, 1); };
+  }
+  var WORLD_PRIVATE = ['map', 'x', 'y', 'facing', 'look', 'visited', 'steps', 'cars', 'driving'];
+  function registerWorld(o) {
+    if (!o || typeof o.state !== 'function') return WYZ;
+    worldReg = { state: o.state, refresh: o.refresh || null, privateKeys: o.privateKeys || WORLD_PRIVATE };
+    return WYZ;
+  }
+  /* a deep copy of the lesson state with the world's private keys left out */
+  function stripWorld(full) {
+    var ws = worldReg && worldReg.state();
+    var priv = (worldReg && worldReg.privateKeys) || WORLD_PRIVATE;
+    function copy(v) {
+      if (v === null || typeof v !== 'object') return v;
+      if (Array.isArray(v)) return v.map(copy);
+      var out = {};
+      for (var k in v) { if (v === ws && priv.indexOf(k) >= 0) continue; out[k] = copy(v[k]); }
+      return out;
+    }
+    return copy(full);
+  }
+  /* Merge `incoming` into `target` in place. Objects recurse; arrays fill element by element;
+     a value in incoming replaces the local one, but a missing/null incoming value never erases
+     a local one. Returns target. Used for team state so two students' work adds up. */
+  function mergeInto(target, incoming) {
+    if (target === null || typeof target !== 'object' || incoming === null || typeof incoming !== 'object') return target;
+    if (Array.isArray(target) && Array.isArray(incoming)) {
+      for (var i = 0; i < incoming.length; i++) {
+        var iv = incoming[i];
+        if (iv == null) continue;
+        if (typeof iv === 'object' && target[i] && typeof target[i] === 'object') mergeInto(target[i], iv);
+        else target[i] = iv;
+      }
+      return target;
+    }
+    for (var k in incoming) {
+      var v = incoming[k];
+      if (v == null) { if (!(k in target)) target[k] = v; continue; }
+      if (typeof v === 'object' && target[k] && typeof target[k] === 'object' && Array.isArray(v) === Array.isArray(target[k])) mergeInto(target[k], v);
+      else target[k] = (typeof v === 'object') ? JSON.parse(JSON.stringify(v)) : v;
+    }
+    return target;
+  }
+
+  /* ---------- team UI: the intro card ---------- */
+  function nameField() { return document.querySelector('#name, input[name="name"], input[name="student"], #student-name, #fullname'); }
+  function roleOptions(sel) { return ['', 'Programmer', 'Presenter', 'Project Manager'].map(function (r) { return '<option value="' + esc(r) + '"' + (r === sel ? ' selected' : '') + '>' + (r || 'Role (optional)') + '</option>'; }).join(''); }
+
+  function teamUI(el) {
+    el = elOf(el, 'WYZ.teamUI');
+    teamCardEl = el;
+    renderTeamCard();
+    return WYZ;
+  }
+  function renderTeamCard() {
+    var el = teamCardEl;
+    if (!el || !teamOn()) { if (el) el.innerHTML = ''; return; }
+    injectCss();
+    var hasAssignments = openAssignments && openAssignments.length > 0;
+    var urlCode = (QS.team || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (urlCode.length === 6) urlCode = urlCode.slice(0, 3) + '-' + urlCode.slice(3);
+    var wantsTeam = !!(team || urlCode || QS.assignment || hasAssignments);
+    if (!wantsTeam) { el.innerHTML = ''; return; }   // nothing posted for this lesson: stay out of the way
+    var nf = nameField(), typed = nf ? normName(nf.value) : '';
+    if (team) {
+      var mem = (team.members || []).filter(function (m) { return !m.leftAt; });
+      el.innerHTML = '<div class="wyz-card wyz-team">'
+        + '<h3>Your team: ' + esc(team.name) + '</h3>'
+        + '<p class="wyz-sub">' + (team.assignment ? esc(team.assignment.title) + ' · ' : '') + 'Team code <code class="wyz-code">' + esc(team.code) + '</code> <button type="button" class="wyz-btn wyz-alt wyz-sm wyz-team-copy">Copy code</button></p>'
+        + '<div class="wyz-members">' + mem.map(function (m) { return '<span class="wyz-member' + (m.online ? ' on' : '') + (team.you && m.id === team.you.id ? ' me' : '') + '"><i></i>' + esc(m.name) + (m.role ? ' <small>' + esc(m.role) + '</small>' : '') + '</span>'; }).join('') + '</div>'
+        + '<p class="wyz-sub">' + (team.submitted ? 'This team has already turned in its result.' : 'Share the code with your teammates. When everyone is in, press <b>Start</b>: you all see the same lesson, live. You can also start now and they can join as you go.') + '</p>'
+        + '<div class="wyz-actions"><button type="button" class="wyz-btn wyz-alt wyz-sm wyz-team-leave">Leave this team</button></div>'
+        + '<p class="wyz-status" aria-live="polite"></p></div>';
+      el.querySelector('.wyz-team-copy').onclick = function () { copyText(team.code).then(function (ok) { var s = el.querySelector('.wyz-status'); s.className = 'wyz-status ' + (ok ? 'ok' : 'bad'); s.textContent = ok ? 'Code copied.' : 'Copy failed — read it out: ' + team.code; }); };
+      el.querySelector('.wyz-team-leave').onclick = function () { if (ses) { if (!confirm('Leave the team? Your teammates keep going without you.')) return; } leaveTeam(); };
+      if (nf && team.you && !typed) nf.value = team.you.name;
+      return;
+    }
+    var pick = '';
+    if (hasAssignments) {
+      var pre = QS.assignment || '';
+      pick = openAssignments.length === 1
+        ? '<input type="hidden" class="wyz-team-asg" value="' + esc(openAssignments[0].id) + '">'
+        : '<select class="wyz-team-asg" aria-label="Assignment">' + openAssignments.map(function (a) { return '<option value="' + esc(a.id) + '"' + (a.id === pre ? ' selected' : '') + '>' + esc(a.title) + (a.klass ? ' — ' + esc(a.klass) : '') + '</option>'; }).join('') + '</select>';
+    }
+    var single = hasAssignments && openAssignments.every(function (a) { return !a.groupMode; });
+    el.innerHTML = '<div class="wyz-card wyz-team">'
+      + '<h3>' + (single ? 'Join the assignment' : 'Work as a team') + '</h3>'
+      + '<p class="wyz-sub">' + (hasAssignments ? esc(openAssignments[0].title) + (openAssignments.length > 1 ? ' and ' + (openAssignments.length - 1) + ' more' : '') + ' is open for this lesson. ' : '') + (single ? 'Your teacher will see your progress live.' : 'One of you makes the team and shares the code; the others join with it. Everyone sees the same screen, and the team turns in one result.') + '</p>'
+      + '<div class="wyz-resume-row"><input type="text" class="wyz-team-name" placeholder="Your full name" value="' + esc(typed) + '" aria-label="Your full name" autocomplete="off"><select class="wyz-team-role" aria-label="Role">' + roleOptions('') + '</select></div>'
+      + (single ? '' : '<div class="wyz-resume-row"><input type="text" class="wyz-team-code" placeholder="Team code, like K7P-3QX" value="' + esc(urlCode) + '" maxlength="7" aria-label="Team code" autocomplete="off" spellcheck="false"><button type="button" class="wyz-btn wyz-sm wyz-team-join">Join team</button></div>')
+      + (hasAssignments ? '<div class="wyz-resume-row">' + pick + (single ? '' : '<input type="text" class="wyz-team-team" placeholder="Team name (optional)" maxlength="60" aria-label="Team name">') + '<button type="button" class="wyz-btn wyz-alt wyz-sm wyz-team-create">' + (single ? 'Join' : 'Create a team') + '</button></div>' : '<p class="wyz-sub">No team assignment is posted for this lesson right now; you can still join a team with a code.</p>')
+      + '<p class="wyz-status" aria-live="polite"></p></div>';
+    var status = el.querySelector('.wyz-status');
+    var nameIn = el.querySelector('.wyz-team-name'), roleIn = el.querySelector('.wyz-team-role');
+    function myName() { var n = normName(nameIn.value); if (n.length < 2) { status.className = 'wyz-status bad'; status.textContent = 'Type your full name first.'; nameIn.focus(); return null; } if (nf) nf.value = n; return n; }
+    function fail(e) { status.className = 'wyz-status bad'; status.textContent = e && e.message ? e.message : String(e); }
+    var jb = el.querySelector('.wyz-team-join');
+    if (jb) jb.onclick = function () { var n = myName(); if (!n) return; var c = el.querySelector('.wyz-team-code').value; if (!c.trim()) { fail(new Error('Enter the team code your teammate shared.')); return; } status.className = 'wyz-status'; status.textContent = 'Joining…'; joinTeam(c, n, roleIn.value).then(function () { renderTeamCard(); }).catch(fail); };
+    var cb = el.querySelector('.wyz-team-create');
+    if (cb) cb.onclick = function () { var n = myName(); if (!n) return; var a = el.querySelector('.wyz-team-asg').value; var tn = el.querySelector('.wyz-team-team'); status.className = 'wyz-status'; status.textContent = 'Making your team…'; createTeam(a, n, tn ? tn.value : '', roleIn.value).then(function () { renderTeamCard(); }).catch(fail); };
+    if (nf) nf.addEventListener('input', function () { if (!team) nameIn.value = nf.value; });
+    if (urlCode && jb && typed) jb.focus();
+  }
+
+  /* ---------- team UI: the status board ---------- */
+  function boardUI(el) {
+    el = elOf(el, 'WYZ.boardUI');
+    if (boardEls.indexOf(el) < 0) boardEls.push(el);
+    renderBoards();
+    return WYZ;
+  }
+  function fmtEvent(f) {
+    var bits = [];
+    if (f.data && typeof f.data === 'object') for (var k in f.data) { var v = f.data[k]; if (v == null || typeof v === 'object') continue; bits.push(k + ' ' + String(v).slice(0, 18)); if (bits.length >= 3) break; }
+    return esc(f.who ? f.who + ' · ' : '') + '<b>' + esc(f.kind) + '</b>' + (bits.length ? ' <span>' + esc(bits.join(', ')) + '</span>' : '');
+  }
+  function boardHtml() {
+    if (!team) return '';
+    var p = team.progress || {}, pct = p.possible ? Math.round(100 * (p.earned || 0) / p.possible) : null;
+    var mem = (team.members || []).filter(function (m) { return !m.leftAt; });
+    var lb = team.leaderboard;
+    var html = '<div class="wyz-board-head"><span><b>' + esc(team.name) + '</b> <code>' + esc(team.code) + '</code></span><span class="wyz-conn ' + (team.connected ? 'on' : '') + '">' + (team.submitted ? 'Submitted' : team.connected ? 'Live' : 'Reconnecting…') + '</span></div>'
+      + '<div class="wyz-members">' + mem.map(function (m) { return '<span class="wyz-member' + (m.online ? ' on' : '') + (team.you && m.id === team.you.id ? ' me' : '') + '" title="' + esc(m.events) + ' actions"><i></i>' + esc(m.name.split(' ')[0]) + (m.role ? ' <small>' + esc(m.role) + '</small>' : '') + '<em>' + esc(m.events) + '</em></span>'; }).join('') + '</div>';
+    if (pct != null || p.label) html += '<div class="wyz-prog"><div class="wyz-prog-bar"><i style="width:' + (pct || 0) + '%"></i></div><span>' + (pct != null ? esc(p.earned) + ' / ' + esc(p.possible) + ' (' + pct + '%)' : '') + (p.label ? ' · ' + esc(p.label) : '') + '</span></div>';
+    if (lb && lb.length) {
+      html += '<table class="wyz-lb"><thead><tr><th>#</th><th>Team</th><th>Progress</th><th></th></tr></thead><tbody>' + lb.slice(0, 10).map(function (r, i) {
+        var mine = r.name === team.name;
+        return '<tr' + (mine ? ' class="me"' : '') + '><td>' + (i + 1) + '</td><td>' + esc(r.name) + ' <small>' + esc(r.online) + '/' + esc(r.members) + ' on</small></td><td>' + (r.percent != null ? esc(r.percent) + '%' : '—') + (r.label ? ' <small>' + esc(r.label) + '</small>' : '') + '</td><td>' + (r.status === 'submitted' ? '✓ done' : r.status === 'working' ? 'working' : '') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    }
+    if (feed.length) html += '<ul class="wyz-feed">' + feed.slice().reverse().map(function (f) { return '<li>' + fmtEvent(f) + '</li>'; }).join('') + '</ul>';
+    if (team.submitted && result) html += '<div class="wyz-actions"><button type="button" class="wyz-btn wyz-sm wyz-board-dl">Download the team\'s result file</button></div><p class="wyz-sub">' + (result.byTeammate ? esc(result.byTeammate) + ' turned the team in. ' : '') + 'Code <code>' + esc(result.badge) + '</code>. Turn it in to your teacher (every member can turn in the same file).</p>';
+    return html;
+  }
+  function renderBoards() {
+    var html = boardHtml();
+    boardEls.forEach(function (el) {
+      if (!document.body.contains(el)) return;
+      el.innerHTML = html ? '<div class="wyz-card wyz-board">' + html + '</div>' : '';
+      var b = el.querySelector('.wyz-board-dl'); if (b) b.onclick = function () { download(); };
+    });
+    renderFloat(html);
+  }
+  var floatEl = null, floatOpen = true;
+  /* when a lesson puts part of itself full screen (a world), the panel has to live inside that element to stay visible */
+  document.addEventListener('fullscreenchange', function () { if (floatEl) (document.fullscreenElement || document.body).appendChild(floatEl); });
+  function renderFloat(html) {
+    if (!html || !ses) { if (floatEl) floatEl.style.display = 'none'; return; }
+    if (!floatEl) {
+      injectCss();
+      floatEl = document.createElement('div'); floatEl.className = 'wyz-float'; floatEl.setAttribute('aria-live', 'polite');
+      document.body.appendChild(floatEl);
+    }
+    floatEl.style.display = '';
+    var pct = team && team.progress && team.progress.possible ? Math.round(100 * (team.progress.earned || 0) / team.progress.possible) : null;
+    var online = (team.members || []).filter(function (m) { return m.online && !m.leftAt; }).length;
+    floatEl.innerHTML = '<button type="button" class="wyz-float-tab"><i class="' + (team.connected ? 'on' : '') + '"></i>Team · ' + online + ' online' + (pct != null ? ' · ' + pct + '%' : '') + (team.submitted ? ' · submitted' : '') + '<span>' + (floatOpen ? '▾' : '▴') + '</span></button>'
+      + '<div class="wyz-float-body"' + (floatOpen ? '' : ' hidden') + '><div class="wyz-card wyz-board">' + html + '</div></div>';
+    floatEl.querySelector('.wyz-float-tab').onclick = function () { floatOpen = !floatOpen; renderFloat(html); };
+    var b = floatEl.querySelector('.wyz-board-dl'); if (b) b.onclick = function () { download(); };
+  }
+
+  /* ---------- the standard end screen ---------- */
+  var CSS = '.wyz-card{--wyz-ink:#1e1b4b;--wyz-mute:#5b6485;--wyz-line:#d9d6ee;--wyz-accent:var(--wyz-color,#7c3aed);--wyz-ok:#1f7a3d;--wyz-bad:#b3261e;'
+    + 'font-family:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;color:var(--wyz-ink);background:#fff;border:1px solid var(--wyz-line);border-left:6px solid var(--wyz-accent);border-radius:12px;padding:20px 22px;margin:20px 0;line-height:1.45}'
+    + '.wyz-card *{box-sizing:border-box}.wyz-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--wyz-mute)}.wyz-head b{color:var(--wyz-accent)}'
+    + '.wyz-name{font-size:22px;font-weight:700;margin:6px 0 2px}.wyz-score{font-size:15px;margin:0 0 12px}.wyz-score b{font-size:28px;font-weight:700}.wyz-score .wyz-tier{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--wyz-accent);color:#fff;font-size:13px;font-weight:600;vertical-align:middle}'
+    + '.wyz-facts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 14px;font-size:14px}.wyz-facts dt{color:var(--wyz-mute)}.wyz-facts dd{margin:0}.wyz-facts code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;letter-spacing:.08em;font-weight:600}'
+    + '.wyz-secs{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 14px}.wyz-secs td{padding:5px 0;border-top:1px solid var(--wyz-line)}.wyz-secs td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}'
+    + '.wyz-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.wyz-btn{font:600 15px "IBM Plex Sans","Segoe UI",system-ui,sans-serif;padding:11px 18px;border-radius:8px;border:2px solid var(--wyz-accent);background:var(--wyz-accent);color:#fff;cursor:pointer}.wyz-btn:hover{filter:brightness(.92)}.wyz-btn.wyz-alt{background:transparent;color:var(--wyz-accent)}.wyz-btn:focus-visible{outline:3px solid #c4b5fd;outline-offset:2px}.wyz-btn:disabled{opacity:.55;cursor:wait}'
+    + '.wyz-note{margin:12px 0 0;font-size:13.5px;color:var(--wyz-mute)}.wyz-status{margin:8px 0 0;font-size:14px;min-height:1.4em}.wyz-status.ok{color:var(--wyz-ok)}.wyz-status.bad{color:var(--wyz-bad)}'
+    /* save / resume cards */
+    + '.wyz-card.wyz-save{border-left-color:var(--wyz-mute)}.wyz-card h3{margin:0 0 4px;font-size:17px}.wyz-card .wyz-sub{margin:0 0 10px;font-size:13.5px;color:var(--wyz-mute)}'
+    + '.wyz-resume-local{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--wyz-line);border-radius:8px;margin:0 0 10px;font-size:14px}'
+    + '.wyz-resume-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.wyz-resume-row input[type=file]{font-size:13px;max-width:100%}.wyz-resume-row textarea{flex:1;min-width:200px;min-height:40px;font:13px ui-monospace,Menlo,Consolas,monospace;padding:6px 8px;border:1px solid var(--wyz-line);border-radius:6px;resize:vertical}'
+    + '.wyz-btn.wyz-sm{font-size:13.5px;padding:7px 12px}'
+    /* teams */
+    + '.wyz-card.wyz-team{border-left-color:var(--wyz-accent)}.wyz-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:17px;font-weight:700;letter-spacing:.12em;padding:2px 8px;border:1px dashed var(--wyz-line);border-radius:6px}'
+    + '.wyz-resume-row input[type=text],.wyz-resume-row select{font:14px "IBM Plex Sans","Segoe UI",system-ui,sans-serif;padding:8px 10px;border:1px solid var(--wyz-line);border-radius:6px;min-width:0}.wyz-resume-row input[type=text]{flex:1;min-width:140px}.wyz-team-code{text-transform:uppercase;letter-spacing:.1em;font-family:ui-monospace,Menlo,Consolas,monospace;max-width:170px}'
+    + '.wyz-members{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.wyz-member{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border:1px solid var(--wyz-line);border-radius:999px;font-size:13.5px;background:#fff}.wyz-member i{width:8px;height:8px;border-radius:50%;background:#c3c9dd}.wyz-member.on i{background:var(--wyz-ok);box-shadow:0 0 0 3px rgba(31,122,61,.15)}.wyz-member.me{border-color:var(--wyz-accent)}.wyz-member small{color:var(--wyz-mute)}.wyz-member em{font-style:normal;font-size:11px;color:var(--wyz-mute);background:var(--wyz-line);border-radius:999px;padding:0 6px}'
+    + '.wyz-board{font-size:14px;padding:14px 16px;margin:0}.wyz-board-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.wyz-board-head code{font-size:12px;letter-spacing:.08em;color:var(--wyz-mute)}.wyz-conn{font-size:12px;color:var(--wyz-mute)}.wyz-conn.on{color:var(--wyz-ok)}'
+    + '.wyz-prog{display:flex;align-items:center;gap:10px;margin:6px 0 8px;font-size:13px}.wyz-prog-bar{flex:1;height:8px;background:var(--wyz-line);border-radius:999px;overflow:hidden}.wyz-prog-bar i{display:block;height:100%;background:var(--wyz-accent);transition:width .4s}'
+    + '.wyz-lb{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 8px}.wyz-lb th{text-align:left;font-weight:600;color:var(--wyz-mute);padding:2px 4px;border-bottom:1px solid var(--wyz-line)}.wyz-lb td{padding:3px 4px;border-bottom:1px solid var(--wyz-line)}.wyz-lb tr.me td{background:rgba(124,58,237,.07);font-weight:600}.wyz-lb small{color:var(--wyz-mute);font-weight:400}'
+    + '.wyz-feed{list-style:none;margin:4px 0 0;padding:0;font-size:12.5px;color:var(--wyz-mute);max-height:120px;overflow:auto}.wyz-feed li{padding:2px 0;border-top:1px dotted var(--wyz-line)}.wyz-feed b{color:var(--wyz-ink);font-weight:600}'
+    + '.wyz-float{position:fixed;right:12px;bottom:12px;z-index:9999;width:min(360px,calc(100vw - 24px));font-family:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;color:#1e1b4b}.wyz-float-tab{width:100%;display:flex;align-items:center;gap:8px;font:600 13.5px "IBM Plex Sans","Segoe UI",system-ui,sans-serif;padding:9px 12px;border:1px solid #d3d9ee;border-radius:10px 10px 0 0;background:var(--wyz-color,#7c3aed);color:#fff;cursor:pointer}.wyz-float-tab i{width:8px;height:8px;border-radius:50%;background:#f3b43d}.wyz-float-tab i.on{background:#5ee08a}.wyz-float-tab span{margin-left:auto}.wyz-float-body{background:#fff;border:1px solid #d3d9ee;border-top:0;border-radius:0 0 10px 10px;max-height:min(60vh,520px);overflow:auto;box-shadow:0 14px 40px rgba(16,26,63,.18)}.wyz-float-body .wyz-board{border:0;border-radius:0}'
+    + '@media (max-width:480px){.wyz-float{right:6px;bottom:6px}}'
+    + '@media print{.wyz-actions,.wyz-note,.wyz-status,.wyz-save,.wyz-float{display:none}}';
+  function injectCss() {
+    if (document.getElementById('wyz-kit-css')) return;
+    var s = document.createElement('style'); s.id = 'wyz-kit-css'; s.textContent = CSS; document.head.appendChild(s);
+  }
+  function elOf(el, what) { if (typeof el === 'string') el = document.querySelector(el); if (!el) throw new Error(what + ' needs an element'); return el; }
+
+  /* Renders the card into `el` and seals the result. Resolves with the result. */
+  async function endScreen(el, opts) {
+    el = elOf(el, 'WYZ.endScreen');
+    injectCss();
+    opts = opts || {};
+    var elp = elapsed();
+    var possible = Number(opts.possible || cfg.possible || 0), earned = Number(opts.earned || 0);
+    var pct = possible ? Math.round(100 * earned / possible) : null;
+    var secs = (opts.sections || []).map(function (s) {
+      var right = s.status != null ? esc(s.status) : (s.possible != null ? esc(s.earned) + ' / ' + esc(s.possible) : esc(s.earned));
+      return '<tr><td>' + esc(s.title) + '</td><td>' + right + '</td></tr>';
+    }).join('');
+    var resumed = ses && ses.resumes.length ? '<dt>Resumed</dt><dd>' + ses.resumes.length + ' time' + (ses.resumes.length === 1 ? '' : 's') + ' from a save</dd>' : '';
+    var teamLine = team ? '<dt>Team</dt><dd>' + esc(team.name) + ' <code>' + esc(team.code) + '</code> — ' + esc((team.members || []).filter(function (m) { return !m.leftAt; }).map(function (m) { return m.name; }).join(', ')) + '</dd>' : '';
+    var practice = !currentTeacherKey();
+    var hasKeep = opts.keep !== undefined && opts.keep !== null;
+    var note = practice
+      ? 'Practice run: your score is shown here and nothing was sent or stored anywhere. When a teacher assigns this world, you get a result file to turn in.' + (hasKeep ? ' The file below is your own copy of your work, which this world can open again.' : '')
+      : (opts.note || (team ? 'This is the team\'s result: one file, every member can download it and turn it in. The file is encrypted: only your teacher can open it.' : 'Turn the file in where your teacher asked. If downloads are blocked, copy the code and paste it instead. The file is encrypted: only your teacher can open it.'));
+    el.innerHTML = '<div class="wyz-card">'
+      + '<div class="wyz-head"><span><b>Wyzcon Worlds</b> ' + (practice ? 'practice run' : 'result') + '</span><span>' + esc(cfg.title) + '</span></div>'
+      + '<div class="wyz-name">' + esc(team ? team.name : (ses ? ses.name : '')) + '</div>'
+      + '<div class="wyz-score"><b>' + esc(earned) + '</b> / ' + esc(possible) + (pct != null ? ' <span>(' + pct + '%)</span>' : '') + (opts.tier ? '<span class="wyz-tier">' + esc(opts.tier) + '</span>' : '') + '</div>'
+      + '<dl class="wyz-facts"><dt>Finished</dt><dd>' + esc(fmtDate(new Date().toISOString())) + '</dd>'
+      + '<dt>Time taken</dt><dd>' + esc(fmtDuration(elp.seconds)) + (elp.activeSeconds < elp.seconds - 60 ? ' <span style="color:var(--wyz-mute)">(' + esc(fmtDuration(elp.activeSeconds)) + ' with the tab open)</span>' : '') + '</dd>'
+      + resumed + teamLine
+      + '<dt>Code</dt><dd><code class="wyz-badge">........</code></dd></dl>'
+      + (secs ? '<table class="wyz-secs"><tbody>' + secs + '</tbody></table>' : '')
+      + (practice
+        ? (hasKeep ? '<div class="wyz-actions"><button type="button" class="wyz-btn wyz-alt wyz-dl" disabled>Download your copy</button></div>' : '')
+        : '<div class="wyz-actions"><button type="button" class="wyz-btn wyz-dl" disabled>Download your result file</button><button type="button" class="wyz-btn wyz-alt wyz-copy" disabled>Copy result code</button></div>')
+      + '<p class="wyz-note">' + esc(note) + '</p>'
+      + '<p class="wyz-status" aria-live="polite">' + (practice ? 'Adding up your score…' : 'Preparing your result file…') + '</p>'
+      + '</div>';
+    var status = el.querySelector('.wyz-status'), dl = el.querySelector('.wyz-dl'), cp = el.querySelector('.wyz-copy');
+    try {
+      var r = await finish(opts);
+      el.querySelector('.wyz-badge').textContent = r.badge;
+      if (r.practice) {
+        status.className = 'wyz-status ok'; status.textContent = 'Practice run complete.';
+        if (dl) { dl.disabled = false; dl.onclick = function () { try { download(); status.textContent = 'Downloaded ' + r.filename + '.'; } catch (e) { status.className = 'wyz-status bad'; status.textContent = e.message; } }; }
+        return r;
+      }
+      status.textContent = (r.byTeammate ? r.byTeammate + ' turned the team in. ' : '') + 'Ready: ' + r.filename;
+      if (team) sendStatus('end');
+      dl.disabled = false; cp.disabled = false;
+      dl.onclick = function () { try { download(); status.className = 'wyz-status ok'; status.textContent = 'Downloaded ' + r.filename + ' — now turn it in.'; } catch (e) { status.className = 'wyz-status bad'; status.textContent = e.message; } };
+      cp.onclick = async function () { var ok = await copyCode(); status.className = 'wyz-status ' + (ok ? 'ok' : 'bad'); status.textContent = ok ? 'Code copied — paste it where your teacher asked.' : 'Copy failed. Use the download instead.'; };
+      return r;
+    } catch (e) {
+      status.className = 'wyz-status bad';
+      status.textContent = e.message || String(e);
+      throw e;
+    }
+  }
+
+  /* ---------- the standard resume card (intro screen) ---------- */
+  /* opts.onResume(info) runs after a successful restore (the lesson's set() has already run). */
+  function resumeUI(el, opts) {
+    el = elOf(el, 'WYZ.resumeUI');
+    injectCss();
+    opts = opts || {};
+    var local = localSave();
+    el.innerHTML = '<div class="wyz-card wyz-save">'
+      + '<h3>Pick up where you left off</h3>'
+      + '<p class="wyz-sub">Saved earlier? Open your save file, paste your save code' + (local ? ', or continue the save kept in this browser' : '') + '. The clock continues from where it stopped.</p>'
+      + (local ? '<div class="wyz-resume-local"><span><b>' + esc(local.student) + '</b> · saved ' + esc(fmtDate(local.savedAt)) + ' · <code>' + esc(local.id) + '</code></span><span><button type="button" class="wyz-btn wyz-sm wyz-res-local">Continue</button> <button type="button" class="wyz-btn wyz-alt wyz-sm wyz-res-forget">Forget it</button></span></div>' : '')
+      + '<div class="wyz-resume-row"><input type="file" class="wyz-res-file" accept=".wyzsave,.json,.txt" aria-label="Save file"></div>'
+      + '<div class="wyz-resume-row"><textarea class="wyz-res-code" placeholder="…or paste a save code here" aria-label="Save code"></textarea><button type="button" class="wyz-btn wyz-alt wyz-sm wyz-res-paste">Open code</button></div>'
+      + '<p class="wyz-status" aria-live="polite"></p>'
+      + '</div>';
+    var status = el.querySelector('.wyz-status');
+    function go(text) {
+      status.className = 'wyz-status'; status.textContent = 'Opening…';
+      return restore(text).then(function (info) {
+        status.className = 'wyz-status ok'; status.textContent = 'Welcome back, ' + info.name + '. Continuing from ' + fmtDate(info.savedAt) + '.';
+        if (opts.onResume) opts.onResume(info);
+      }).catch(function (e) { status.className = 'wyz-status bad'; status.textContent = e.message || String(e); });
+    }
+    var f = el.querySelector('.wyz-res-file');
+    f.onchange = function () { var file = f.files && f.files[0]; if (!file) return; file.text().then(go); f.value = ''; };
+    el.querySelector('.wyz-res-paste').onclick = function () { var t = el.querySelector('.wyz-res-code').value.trim(); if (t) go(t); };
+    if (local) {
+      el.querySelector('.wyz-res-local').onclick = function () { go(local.text); };
+      el.querySelector('.wyz-res-forget').onclick = function () { clearLocalSave(); resumeUI(el, opts); };
+    }
+    /* the team card lives right under the resume card unless the lesson placed it itself */
+    if (teamOn() && !teamCardEl) {
+      var tc = document.getElementById('wyz-team');
+      if (!tc) { tc = document.createElement('div'); tc.id = 'wyz-team'; el.insertAdjacentElement('afterend', tc); }
+      teamCardEl = tc;
+      renderTeamCard();
+    }
+    return WYZ;
+  }
+
+  /* ---------- the standard save card (work screen) ---------- */
+  function saveUI(el) {
+    el = elOf(el, 'WYZ.saveUI');
+    injectCss();
+    if (team) {   // a team's progress lives on the server and on every member's screen; nothing to save
+      el.innerHTML = '<div class="wyz-card wyz-save"><h3>Team mode</h3><p class="wyz-sub">You\'re working as <b>' + esc(team.name) + '</b>. Everything you do here shows up on your teammates\' screens and is kept on the server, so there is nothing to save: close the tab and come back to the lesson, join with the same code, and you\'re where the team is.</p></div>';
+      return WYZ;
+    }
+    var auto = saver && saver.autosave;
+    el.innerHTML = '<div class="wyz-card wyz-save">'
+      + '<h3>Save and continue later</h3>'
+      + '<p class="wyz-sub">' + (auto ? 'Your progress is also kept in this browser automatically. To continue on another device, ' : 'To continue later, ') + 'download a save file or copy a save code, then open it from the lesson\'s start screen. Saves are encrypted; every resume is recorded in your result file.</p>'
+      + '<div class="wyz-actions"><button type="button" class="wyz-btn wyz-sm wyz-sv-dl">Download save file</button><button type="button" class="wyz-btn wyz-alt wyz-sm wyz-sv-copy">Copy save code</button></div>'
+      + '<p class="wyz-status" aria-live="polite">' + (ses && ses.saves ? 'Last save: #' + ses.saves : '') + '</p>'
+      + '</div>';
+    var status = el.querySelector('.wyz-status');
+    el.querySelector('.wyz-sv-dl').onclick = function () {
+      save().then(function (s) { downloadSave(); status.className = 'wyz-status ok'; status.textContent = 'Saved: ' + s.filename + ' (' + s.id + '). Keep that file.'; })
+        .catch(function (e) { status.className = 'wyz-status bad'; status.textContent = e.message || String(e); });
+    };
+    el.querySelector('.wyz-sv-copy').onclick = function () {
+      save().then(function (s) { return copySave().then(function (ok) { status.className = 'wyz-status ' + (ok ? 'ok' : 'bad'); status.textContent = ok ? 'Save code copied (' + s.id + '). Paste it somewhere you can find it — a doc, an email to yourself.' : 'Copy failed. Use the download instead.'; }); })
+        .catch(function (e) { status.className = 'wyz-status bad'; status.textContent = e.message || String(e); });
+    };
+    return WYZ;
+  }
+
+  var WYZ = {
+    kit: KIT,
+    lesson: lesson, start: start, log: log, changed: changed, elapsed: elapsed,
+    teacherKey: setTeacherKey,
+    get practice() { return !currentTeacherKey(); },
+    finish: finish, download: download, copyCode: copyCode, endScreen: endScreen, open: open,
+    saveable: saveable, save: save, downloadSave: downloadSave, copySave: copySave, restore: restore,
+    localSave: localSave, resumeLocal: resumeLocal, clearLocalSave: clearLocalSave, resumeUI: resumeUI, saveUI: saveUI,
+    teamUI: teamUI, boardUI: boardUI, joinTeam: joinTeam, createTeam: createTeam, leaveTeam: leaveTeam, api: API,
+    sendPos: sendPos, onPeer: onPeer, registerWorld: registerWorld, mergeInto: mergeInto,
+    get peers() { return peers; },
+    get team() { return team ? { code: team.code, name: team.name, members: team.members, you: team.you, assignment: team.assignment, version: team.version, leaderboard: team.leaderboard, connected: team.connected, submitted: team.submitted } : null; },
+    get result() { return result; },
+    get session() { return ses ? { name: ses.name, started: ses.started, resumes: ses.resumes.length, saves: ses.saves, team: team ? team.code : null } : null; },
+    fmtDuration: fmtDuration,
+  };
+  window.WYZ = WYZ;
+})();
+</script>
+<!-- WYZ KIT END -->
+
+<script>
+/* ---------- pixel sprites (12 x 12). Each letter is a color; '.' is empty. ---------- */
+const PAL = {
+  k: '#1b1530', w: '#ffffff', a: '#c9d1e6', A: '#8a93ad', z: '#4a5270', h: '#2c3350',
+  B: '#3f7cff', N: '#1d45b8', f: '#2cc0ff', F: '#1789c7', g: '#35e07a', G: '#1f8f4a',
+  y: '#f2c230', Y: '#c98a10', r: '#ef3b4f', R: '#b3172d', p: '#6d5a8c', P: '#3b2f52', e: '#7dff9b',
+  s: '#f5c7a0', o: '#ff9f43', c: '#e8ecf7',
+};
+const SPRITES = {
+  laptop: [
+    '............',
+    '.kkkkkkkkkk.',
+    '.kBBBBBBBBk.',
+    '.kBfBBBBBBk.',
+    '.kBBfBBBBBk.',
+    '.kBBBBBBBBk.',
+    '.kBBBBBBBBk.',
+    '.kkkkkkkkkk.',
+    'kaaaaaaaaaak',
+    'kaAAzzzzAAak',
+    '.kkkkkkkkkk.',
+    '............',
+  ],
+  phone: [
+    '...kkkkkk...',
+    '...khhhhk...',
+    '...kBBBBk...',
+    '...kBfBBk...',
+    '...kBBfBk...',
+    '...kBBBBk...',
+    '...kBBBBk...',
+    '...kBBBBk...',
+    '...kBBBBk...',
+    '...khaahk...',
+    '...khhhhk...',
+    '...kkkkkk...',
+  ],
+  server: [
+    '..kkkkkkkk..',
+    '..khhhhhhk..',
+    '..khgGhzhk..',
+    '..kkkkkkkk..',
+    '..khhhhhhk..',
+    '..khgGhzhk..',
+    '..kkkkkkkk..',
+    '..khhhhhhk..',
+    '..khgGhzhk..',
+    '..kkkkkkkk..',
+    '..kz....zk..',
+    '..kk....kk..',
+  ],
+  printer: [
+    '............',
+    '...kkkkkk...',
+    '...kwwwwk...',
+    '...kwAAwk...',
+    '.kkkkkkkkkk.',
+    '.kaaaaaaaak.',
+    '.kaaaaagyak.',
+    '.kAAAAAAAAk.',
+    '.kkwwwwwwkk.',
+    '...kwAAwk...',
+    '...kwwwwk...',
+    '...kkkkkk...',
+  ],
+  switch: [
+    '............',
+    '............',
+    '............',
+    'kkkkkkkkkkkk',
+    'khhhhhhhhhhk',
+    'khkgkgkgkgGk',
+    'khkzkzkzkzhk',
+    'khhhhhhhhhhk',
+    'kkkkkkkkkkkk',
+    '.kk......kk.',
+    '............',
+    '............',
+  ],
+  wifi: [
+    '............',
+    '..ffffffff..',
+    '.f........f.',
+    'f..ffffff..f',
+    '..f......f..',
+    '....ffff....',
+    '.....kk.....',
+    '.....ak.....',
+    '.kkkkkkkkkk.',
+    '.kaaaaaaaak.',
+    '.kagaaaaaak.',
+    '.kkkkkkkkkk.',
+  ],
+  router: [
+    '...kkkkkk...',
+    '..kRRRRRRk..',
+    '.kRRRwRRRRk.',
+    'kRRRwwwRRRRk',
+    'kRwRRwRRwRRk',
+    'kwwwRRRRwwwk',
+    'kRwRRwRRwRRk',
+    'kRRRRwRRRRRk',
+    '.kRRwwwRRRk.',
+    '..kRRwRRRk..',
+    '...kkkkkk...',
+    '............',
+  ],
+  internet: [
+    '............',
+    '....kkkk....',
+    '...kccccck..',
+    '..kcccccccck',
+    '.kkcccfccccck'.slice(0, 12),
+    'kcccccccccck',
+    'kccfccccfcck',
+    'kcccccccccck',
+    '.kccccccccck'.slice(0, 12),
+    '..kkkkkkkkk.',
+    '............',
+    '............',
+  ],
+  hacker: [
+    '....kkkk....',
+    '...kPPPPk...',
+    '..kPPPPPPk..',
+    '..kPkkkkPk..',
+    '..kPkekePk..',
+    '..kPkkkkPk..',
+    '..kPPPPPPk..',
+    '.kPPPPPPPPk.',
+    'kPPkkkkkkPPk',
+    'kPkaaaaaakPk',
+    'kPkaAAAAakPk',
+    'kkkkkkkkkkkk',
+  ],
+  lock: [
+    '....kkkk....',
+    '...kaaaak...',
+    '..kak..kak..',
+    '..kak..kak..',
+    '..kak..kak..',
+    '.kkkkkkkkkk.',
+    '.kyyyyyyyyk.',
+    '.kyyykkyyyk.',
+    '.kyyykkyyyk.',
+    '.kyyyykyyyk.',
+    '.kYYYYYYYYk.',
+    '.kkkkkkkkkk.',
+  ],
+  packet: [
+    '............',
+    '............',
+    'kkkkkkkkkkkk',
+    'kwkwwwwwwkwk',
+    'kwwkwwwwkwwk',
+    'kwwwkwwkwwwk',
+    'kwwwwkkwwwwk',
+    'kwwwwwwwwwwk',
+    'kwwwwwwwwwwk',
+    'kkkkkkkkkkkk',
+    '............',
+    '............',
+  ],
+  lockedpacket: [
+    '............',
+    '............',
+    'kkkkkkkkkkkk',
+    'kykyyyyyykyk',
+    'kyykyyyykyyk',
+    'kyyykkkkyyyk',
+    'kyyyykkyyyyk',
+    'kyyyykkyyyyk',
+    'kyyyyyyyyyyk',
+    'kkkkkkkkkkkk',
+    '............',
+    '............',
+  ],
+  drive: [
+    '............',
+    '.kkkkkkkkkk.',
+    '.khhhhhhhhk.',
+    '.khaaaaaahk.',
+    '.khaAAAAahk.',
+    '.khaaaaaahk.',
+    '.khhhhhhhhk.',
+    '.khzhhhhzhk.',
+    '.khzhgghzhk.',
+    '.khhhhhhhhk.',
+    '.kkkkkkkkkk.',
+    '............',
+  ],
+  magnify: [
+    '..kkkk......',
+    '.kwwwwk.....',
+    'kwffffwk....',
+    'kwfccfwk....',
+    'kwffffwk....',
+    'kwffffwk....',
+    '.kwwwwkk....',
+    '..kkkkkk....',
+    '.....kkkk...',
+    '......kkkk..',
+    '.......kkk..',
+    '............',
+  ],
+  folder: [
+    '............',
+    '..kkkk......',
+    '.kyyyyk.....',
+    'kyyyyyyyyyk.',
+    'kyYYYYYYYYk.',
+    'kyyyyyyyyyk.',
+    'kyyyyyyyyyk.',
+    'kyYYYYYYYYk.',
+    'kyyyyyyyyyk.',
+    'kkkkkkkkkkk.',
+    '............',
+    '............',
+  ],
+  doc: [
+    '.kkkkkkkk...',
+    '.kwwwwwkkk..',
+    '.kwwwwwkAk..',
+    '.kwkkwwkkk..',
+    '.kwwwwwwwk..',
+    '.kwkkkkwwk..',
+    '.kwwwwwwwk..',
+    '.kwkkkkwwk..',
+    '.kwwwwwwwk..',
+    '.kwkkwwwwk..',
+    '.kwwwwwwwk..',
+    '.kkkkkkkkk..',
+  ],
+  clock: [
+    '...kkkkkk...',
+    '.kkwwwwwwkk.',
+    '.kwwwkwwwwk.',
+    'kwwwwkwwwwwk',
+    'kwwwwkwwwwwk',
+    'kwwwwkkwwwwk',
+    'kwwwwwwkwwwk',
+    'kwwwwwwwwwwk',
+    'kwwwwwwwwwwk',
+    '.kwwwwwwwwk.',
+    '.kkwwwwwwkk.',
+    '...kkkkkk...',
+  ],
+  shield: [
+    '..kkkkkkkk..',
+    '.kBBBBBBBBk.',
+    'kBBBBBBBBBBk',
+    'kBBBwwwBBBBk',
+    'kBBwBBBwBBBk',
+    'kBBBBBBwBBBk',
+    'kBBBBBwBBBBk',
+    'kBBwBBwBBBBk',
+    '.kBwwwBBBBk.',
+    '.kBBBBBBBBk.',
+    '..kBBBBBBk..',
+    '...kBBBBk...',
+  ],
+  fingerprint: [
+    '..kkkkkkkk..',
+    '.kkzzzzzzkk.',
+    'kkzkkzzkkzkk',
+    'kzkzkkzkzkzk',
+    'kzkzkzkzkzzk',
+    'kzkzkzkzkzzk',
+    'kzkzkzkzkzzk',
+    'kzkzkkzkzkzk',
+    'kkzkkzzkkzkk',
+    '.kkzzzzzzkk.',
+    '..kkkkkkkk..',
+    '............',
+  ],
+  suspect: [
+    '...kkkkkk...',
+    '..kPPPPPPk..',
+    '..kPhhhhPk..',
+    '..khsssshk..',
+    '..hsrssrsh..',
+    '..hssssssh..',
+    '..khsssshk..',
+    '...khhhhk...',
+    '..kPPPPPPk..',
+    '.kPPPPPPPPk.',
+    '.kPzPPPPzPk.',
+    '.kk......kk.',
+  ],
+};
+
+/* ---------- shared helpers: escaping + sprite data URLs ---------- */
+const escHTML = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const SPRITE_URL = {};
+function spriteURL(kind) {
+  if (SPRITE_URL[kind]) return SPRITE_URL[kind];
+  const rows = SPRITES[kind];
+  const c = document.createElement('canvas');
+  c.width = 48; c.height = 48;
+  const g = c.getContext('2d');
+  rows.forEach((row, y) => { for (let x = 0; x < 12; x++) { const ch = row[x]; if (ch && ch !== '.') { g.fillStyle = PAL[ch]; g.fillRect(x * 4, y * 4, 4, 4); } } });
+  SPRITE_URL[kind] = c.toDataURL();
+  return SPRITE_URL[kind];
+}
+function spriteImg(kind, cls) { return `<img class="spr ${cls || ''}" src="${spriteURL(kind)}" alt="" draggable="false">`; }
+const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* =====================================================================
+   THE CASE. Everything is fictional. All IPs use the ranges reserved for
+   documentation (RFC 5737): 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24.
+   Internal clinic addresses are private (10.0.0.0/8).
+   The logs, hashes, IP records and timeline all line up with each other.
+   ===================================================================== */
+const CASE = {
+  victim: 'Northside Community Clinic',
+  stolen: 'patients_2026.csv',
+  stolenDesc: 'a file of patient records (names, dates of birth, medical notes)',
+  suspect: 'gh0stmoth',
+  evidence: 'EV-04',           // the seized laptop
+  account: 'nrivera',          // the phished staff account the intruder used
+  day: '2026-03-14',
+  dropIP: '198.51.100.23',
+  loginIP: '203.0.113.47',
+  internalNet: '10.0.0.0/8',
+};
+
+/* ---------- Stop 1: the correct first steps ---------- */
+const CUSTODY_STEPS = [
+  { id: 'photo', t: 'Photograph the laptop exactly as it was found', why: 'Records the scene before anyone touches anything.' },
+  { id: 'block', t: 'Connect it through a write-blocker', why: 'Lets you read the drive without changing a single byte on it.' },
+  { id: 'image', t: 'Make a forensic image (a bit-for-bit copy of the whole drive)', why: 'You investigate the copy, so the original is never at risk.' },
+  { id: 'hash', t: 'Hash the original drive and the image, and check they match', why: 'A matching hash proves the copy is identical to the original.' },
+  { id: 'work', t: 'Do all of your investigating on the copy', why: 'The sealed original stays untouched as the reference.' },
+];
+
+/* three images of the drive; one copy is corrupt (its hash won't match) */
+const IMAGE_CHECK = {
+  original: 'a91f4c… e7b2',
+  copies: [
+    { id: 'A', label: 'Copy A (USB dock)', hash: 'a91f4c… e7b2', ok: true },
+    { id: 'B', label: 'Copy B (network share)', hash: 'a91f4c… e7b2', ok: true },
+    { id: 'C', label: 'Copy C (old cable)', hash: '5d0be1… 9x44', ok: false },
+  ],
+};
+
+/* ---------- Stop 2: the access log (all times UTC) ---------- */
+const LOGS = [
+  { t: '08:02', user: 'kpatel', event: 'sign-in', ip: '10.0.0.14', bytes: 0, out: false },
+  { t: '08:47', user: 'nrivera', event: 'sign-in', ip: '10.0.0.21', bytes: 0, out: false },
+  { t: '09:15', user: 'kpatel', event: 'file read: schedule.xlsx', ip: '10.0.0.14', bytes: 42000, out: false },
+  { t: '11:30', user: 'jmalik', event: 'sign-in', ip: '10.0.0.31', bytes: 0, out: false },
+  { t: '13:05', user: 'nrivera', event: 'sign-out', ip: '10.0.0.21', bytes: 0, out: false },
+  { t: '17:48', user: 'jmalik', event: 'sign-out', ip: '10.0.0.31', bytes: 0, out: false },
+  { t: '02:11', user: 'nrivera', event: 'sign-in', ip: '203.0.113.47', bytes: 0, out: false, night: true, key: 'login' },
+  { t: '02:19', user: 'nrivera', event: 'file read: patients_2026.csv', ip: '203.0.113.47', bytes: 50100000, out: false, night: true, key: 'read' },
+  { t: '02:23', user: 'nrivera', event: 'archive created: patients.zip', ip: '203.0.113.47', bytes: 48200000, out: false, night: true, key: 'zip' },
+  { t: '02:31', user: 'nrivera', event: 'outbound transfer → 198.51.100.23:443', ip: '198.51.100.23', bytes: 48200000, out: true, night: true, key: 'exfil' },
+  { t: '02:34', user: 'nrivera', event: 'sign-out', ip: '203.0.113.47', bytes: 0, out: false, night: true, key: 'logout' },
+];
+
+/* ---------- Stop 3: the file manifest (known-good hashes vs. what's on the copy now) ---------- */
+const MANIFEST = [
+  { name: 'patients_2026.csv', good: '7f3a…d90c', now: '7f3a…d90c' },
+  { name: 'schedule.xlsx', good: 'b1e0…4a77', now: 'b1e0…4a77' },
+  { name: 'access.log', good: 'c4d9…1f20', now: 'c4d9…1f20' },
+  { name: 'billing.db', good: '2a88…6b13', now: '9c15…0e4e', tampered: true },   // hash changed → altered
+  { name: 'cleanup.bat', good: null, now: 'e77b…33af', planted: true },          // not in the manifest → planted
+];
+
+/* ---------- Stop 4: the IP records ---------- */
+const IPS = [
+  { ip: '10.0.0.21', kind: 'private', role: 'The clinic PC the account normally uses', whois: null },
+  { ip: '203.0.113.47', kind: 'public', role: 'Where the 2 a.m. sign-in came from', whois: { owner: 'VaultVPN Ltd', country: 'RO', abuse: 'abuse@vaultvpn.example', note: 'A VPN provider — hides the real location.' } },
+  { ip: '198.51.100.23', kind: 'public', role: 'Where the stolen file was sent', whois: { owner: 'Havenhost B.V.', country: 'NL', abuse: 'abuse@havenhost.example', note: 'A server-hosting company. This is the drop server.' } },
+  { ip: '192.168.1.5', kind: 'private', role: "A home-router address — can't be reached across the internet", whois: null },
+];
+
+/* ---------- Stop 5: the timeline events (shuffled for the student to order) ---------- */
+const TIMELINE = [
+  { id: 'login', t: '02:11', label: 'Someone signs in as nrivera from a VPN address (203.0.113.47), at 2 a.m.' },
+  { id: 'read', t: '02:19', label: 'The account opens the patient file, patients_2026.csv' },
+  { id: 'zip', t: '02:23', label: 'The file is compressed into patients.zip' },
+  { id: 'exfil', t: '02:31', label: '48 MB is sent out to 198.51.100.23 on port 443' },
+  { id: 'logout', t: '02:34', label: 'The account signs out' },
+  { id: 'wipe', t: '02:35', label: 'A script, cleanup.bat, is run to try to erase the tracks' },
+];
+
+/* ---------- questions (3 points first try, 1 on the second). Options are
+   shuffled per session, and lengths are mixed so you can't guess by size. */
+const Q = {
+  s1a: {
+    id: 's1a', q: 'Why do forensic analysts investigate a copy of the drive instead of the original?',
+    a: ['Copies can be searched much faster than the original drive can, which saves time', 'Opening files changes a drive, so working on the original would alter the evidence', 'The original has to be returned to the suspect right away once it is booked in', 'A copy can store more data than the original drive was ever able to hold'],
+    right: 1, fb: 'Just opening or searching a drive writes new data to it (timestamps, temp files). Change the original and the defense can argue you planted or altered the evidence. So you prove the copy is identical, seal the original, and work on the copy.',
+  },
+  s1b: {
+    id: 's1b', q: 'You hash the original drive and the image, and the two hashes are identical. What has that proven?',
+    a: ['That the drive is completely free of viruses and other malware that could spread', 'That the copy is an exact, unchanged duplicate of the original drive', 'That the suspect is the person who is guilty of stealing the missing file', 'That none of the files on the drive were protected with encryption'],
+    right: 1, fb: 'A hash is like a fingerprint for data: same data in, same hash out. Identical hashes mean the copy matches the original bit for bit, so anything you find on the copy was really on the original.',
+  },
+  s2a: {
+    id: 's2a', q: 'At 02:31 the log shows 48 MB leaving the network, outbound, to an outside address. In an investigation, what is that most likely to be?',
+    a: ['A normal software update quietly downloading in the background overnight', 'Data being stolen (exfiltrated) off the network', 'The user backing up their files to the clinic server as usual', 'A printer on the network sending a large document to be printed'],
+    right: 1, fb: 'Outbound means data leaving the network. A large outbound transfer to an unknown outside address, at 2 a.m., right after the patient file was opened and zipped, is the classic shape of exfiltration — data being taken out.',
+  },
+  s2b: {
+    id: 's2b', q: 'Every timestamp in this log is written in UTC, not local time. Why do systems log in UTC?',
+    a: ['UTC is the only time format that every computer in the world is able to read', 'So that logs from different computers can be lined up on one shared clock', 'To hide the true local time of the break-in from any investigator later', 'Because UTC is the time zone used by the news and by most official reports'],
+    right: 1, fb: 'A break-in can touch servers in several time zones. If each logged its own local time, lining events up would be a mess. One shared clock (UTC) lets you put every event in the right order.',
+  },
+  s3a: {
+    id: 's3a', q: 'The file billing.db now has a different hash than the clinic recorded before the break-in. What does that tell you?',
+    a: ['The file was deleted from the drive at some point during the break-in', 'The file was changed after the clinic first recorded its hash', 'The program that calculates the hash is broken or out of date', 'The file is now noticeably bigger than it used to be before'],
+    right: 1, fb: 'A hash changes if even one byte of the file changes. A different hash from the known-good one means the file was altered. It does not tell you what changed — just that it is no longer the original.',
+  },
+  s3b: {
+    id: 's3b', q: 'You change a single character in a file and its hash becomes completely different, not just a little different. Why is that useful?',
+    a: ['It makes the file take up far less room on the drive, which speeds up copying', 'A tiny change is impossible to hide, so a matching hash is strong proof', 'It scrambles the file so that nobody without the key can read it', 'It makes the whole computer run faster while the file is open'],
+    right: 1, fb: 'Because one changed byte flips the whole hash, you cannot quietly tweak a file and keep its hash. That is exactly why a matching hash is trusted as proof a file is unchanged.',
+  },
+  s4a: {
+    id: 's4a', q: 'One candidate address is 192.168.1.5, a private address. Why can it not be the server the data was sent to across the internet?',
+    a: ['Private addresses are far too slow to carry a file that large across the world', 'Private addresses only work inside a local network, not across the internet', 'Private addresses are always fake ones typed in by attackers to mislead you', 'Private addresses can only ever be owned and used by the government'],
+    right: 1, fb: 'Ranges like 10.x, 172.16–31.x and 192.168.x are private: reused inside millions of home and office networks and not routable on the public internet. The drop server has to be a public address.',
+  },
+  s4b: {
+    id: 's4b', q: 'The data was sent out on port 443. Why might the attacker have chosen that port?',
+    a: ['Port 443 is the only port on a firewall that is allowed to carry large files', 'Port 443 is normal HTTPS web traffic, so the transfer blends in', 'Traffic sent on port 443 is impossible for any firewall or tool to log', 'Sending data on port 443 makes the whole transfer download much faster'],
+    right: 1, fb: 'Port 443 is ordinary encrypted web traffic. Firewalls almost always allow it, and a transfer on 443 looks like someone visiting websites — a common trick to make stolen data slip out unnoticed.',
+  },
+  s4c: {
+    id: 's4c', q: 'You look up who owns the drop server address and get a hosting company and its abuse contact. What is the right next move?',
+    a: ['Log into the hosting company yourself and quietly delete the stolen file off their server', 'Send a legal preservation request so the host saves the data and logs as evidence', 'Post the server address online so that other people can go and attack it too', 'Ignore it, because the stolen file is certainly already long gone by now anyway'],
+    right: 1, fb: 'You go through the proper channel: ask the host, in writing and through legal process, to preserve the account and its logs. Breaking into their server yourself — even to stop a thief — would be a crime and would ruin the case.',
+  },
+  s5a: {
+    id: 's5a', q: 'Your timeline was built by lining up entries from the sign-in log, the file system, and the network records. Why pull from several sources instead of one?',
+    a: ['Because any single source of evidence is always wrong in some important way', 'Each source shows one piece; together they tell the whole story', 'Because pulling from several sources makes the final report much longer', 'Because investigators are paid more money for every source they cite'],
+    right: 1, fb: 'The login log shows who and when; the file system shows what was opened; the network records show where it went. Cross-checking them turns scattered entries into one story that is much harder to dispute.',
+  },
+  s5b: {
+    id: 's5b', q: 'The order — sign in, open the file, zip it, send it out, then run a cleanup script — matters to the case. What does that sequence show?',
+    a: ['It shows that the whole thing was a harmless accident by a tired employee', 'A deliberate series of steps: get in, take the data, then hide it', 'It shows that the clinic network was running unusually slowly that night', 'It shows that two completely different people must have been involved'],
+    right: 1, fb: 'Intent shows up in the order. Opening the exact patient file, compressing it, sending it out, then running a script to erase the tracks is a planned theft, not a mistake — and the cleanup step shows the person knew it was wrong.',
+  },
+  s6a: {
+    id: 's6a', q: 'Which of these would most likely make your evidence inadmissible (thrown out of court)?',
+    a: ['Writing down every step you took, with the exact times and matching hashes', 'Working on the original drive with no write-blocker, so it got changed', 'Keeping the original drive sealed the whole time in a locked evidence room', 'Asking a second analyst on the team to double-check all of your work'],
+    right: 1, fb: 'Break the chain of custody — change the original, or lose track of who had the evidence — and the court can no longer trust that what you found was really there. That can throw out the whole case.',
+  },
+  s6b: {
+    id: 's6b', q: 'You discover the suspect\'s own drop server, still online, holding the stolen file. Can you break into it to delete the data?',
+    a: ['Yes, because he is a criminal, so at this point basically anything is fair game', 'Yes, as long as you are careful enough about it that no one ever finds out you did it', 'No — breaking into any computer is a crime, even a criminal\'s; go through the courts', 'Only if you make your own copy of the stolen data first, before you delete it'],
+    right: 2, fb: 'This is the whole reason we reframed the mission. "Hacking back" is itself a crime, and it would destroy your case and put you on the wrong side of the law. You preserve, document, and let warrants and the courts do the taking-down.',
+  },
+  s6c: {
+    id: 's6c', q: 'The stolen file is full of patients\' private medical records. Why can\'t you show it around or post what you found to prove the theft?',
+    a: ['It is boring, and honestly nobody following along with the case would want to read all of it', 'It is the victims\' private data and sealed evidence; sharing it would harm them again', 'The file is simply far too large to attach and share with other people', 'It is written in a code that no one has been able to crack open yet'],
+    right: 1, fb: 'The victims were already harmed once. The records stay sealed evidence, handled only by the people the case allows. Leaking them "to prove it" would harm the patients again and could get the case thrown out.',
+  },
+};
+
+/* ---------- Stop 6: the findings report fields ---------- */
+const REPORT_FIELDS = [
+  { k: 'what', label: 'What was taken?', help: 'Name the file and what kind of data it held.', pts: 2 },
+  { k: 'when', label: 'When did it leave the network, and how do you know?', help: 'Give the time and the log entry that shows it.', pts: 2 },
+  { k: 'where', label: 'Where did it go, and how did you keep the evidence trustworthy?', help: 'The destination, plus what you did to prove nothing was altered.', pts: 2 },
+];
+
+/* =====================================================================
+   SHARED UI: element lookup, questions, checklists, an order-list, a toy
+   hash, and a small download helper. Reused by every stop.
+   ===================================================================== */
+const $ = (id) => document.getElementById(id);
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function show(id) { document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === id)); window.scrollTo(0, 0); }
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+/* multiple choice: 3 points first try, 1 on the second */
+function renderQuestion(host, q, store, onAnswer) {
+  const st = store[q.id] || (store[q.id] = { tries: 0, picked: [], right: false, pts: 0 });
+  if (!st.order) { st.order = shuffle(q.a.map((_, i) => i)); }   // shuffle option positions once
+  host.innerHTML = `<div class="q"><p class="qt">${q.qHTML || escHTML(q.q)}</p><div class="choices">${st.order.map((k) => {
+    const p = st.picked.includes(k);
+    const mark = p ? (k === q.right ? '<span class="cmark" aria-hidden="true">✓</span><span class="sr"> (correct)</span>' : '<span class="cmark" aria-hidden="true">✗</span><span class="sr"> (wrong)</span>') : '';
+    return `<button type="button" class="choice${p ? (k === q.right ? ' right' : ' wrong') : ''}" data-k="${k}" ${st.right || p ? 'disabled' : ''}>${mark}${escHTML(q.a[k])}</button>`;
+  }).join('')}</div><div class="fb-host" aria-live="polite"></div></div>`;
+  const fbHost = host.querySelector('.fb-host');
+  if (st.right) fbHost.innerHTML = `<div class="fb good"><b>${st.tries === 1 ? 'Right, first try.' : 'Right.'}</b> ${q.fb}</div>`;
+  else if (st.tries) fbHost.innerHTML = `<div class="fb bad">Not that one. Try another (${st.tries === 1 ? 'you can still get 1 of the 3 points' : 'no points left on this one, but pick the right one to see why'}).</div>`;
+  host.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => {
+    const k = +b.dataset.k;
+    st.tries++; st.picked.push(k);
+    if (k === q.right) { st.right = true; st.pts = st.tries === 1 ? 3 : st.tries === 2 ? 1 : 0; }
+    WYZ.log('answer', { q: q.id, picked: k, right: k === q.right, tries: st.tries });
+    renderQuestion(host, q, store, onAnswer);
+    const next = host.querySelector('.choice:not(:disabled)') || host.querySelector('.fb');
+    if (next) { if (!next.matches('button')) next.tabIndex = -1; next.focus(); }
+    if (onAnswer) onAnswer();
+  }));
+}
+const qPts = (store, id) => (store[id] ? store[id].pts : 0);
+function qBlock(host, ids, store, onAnswer) {
+  host.innerHTML = ids.map((id) => `<div data-q="${id}"></div>`).join('');
+  ids.forEach((id) => renderQuestion(host.querySelector(`[data-q="${id}"]`), Q[id], store, onAnswer));
+}
+
+function taskList(ul, items) {
+  ul.innerHTML = items.map((t) => `<li class="${t.ok ? 'ok' : t.bad ? 'bad' : ''}"><span class="box" aria-hidden="true"></span><span>${t.html}<span class="sr">${t.ok ? ' (done)' : ' (not done yet)'}</span></span><span class="tp">${t.pts != null ? (t.ok ? '+' + t.pts : t.pts + ' pt' + (t.pts === 1 ? '' : 's')) : ''}</span></li>`).join('');
+}
+
+function download(name, text, type) {
+  const blob = new Blob([text], { type: type || 'text/plain' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/* a tiny, fake hash just for the "change one character" demo. Real hashes
+   (SHA-256) are 64 hex digits; this is 8 so it fits on screen. */
+function toyHash(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  h >>>= 0;
+  let out = (h >>> 0).toString(16).padStart(8, '0');
+  // mix a second round so it looks 16 wide and changes a lot
+  let h2 = h ^ 0x9e3779b9;
+  for (let i = str.length - 1; i >= 0; i--) { h2 ^= str.charCodeAt(i); h2 = Math.imul(h2, 0x85ebca6b); }
+  out += (h2 >>> 0).toString(16).padStart(8, '0');
+  return out;
+}
+
+/* ---------- an ordered list you can drag, or move with the keyboard ---------- */
+class OrderList {
+  constructor(host, items, opts) {
+    this.host = host; this.items = items.slice(); this.opts = opts || {};
+    host.classList.add('orderlist'); host.setAttribute('role', 'list');
+    this.render();
+  }
+  get order() { return this.items.map((i) => i.id); }
+  set(ids) { this.items.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); this.render(); }
+  move(from, to) {
+    if (to < 0 || to >= this.items.length) return;
+    const [it] = this.items.splice(from, 1);
+    this.items.splice(to, 0, it);
+    this.render(true, to);
+    if (this.opts.onChange) this.opts.onChange(this.order);
+  }
+  render(focusMove, focusIdx) {
+    const h = this.host;
+    h.innerHTML = this.items.map((it, i) => `<div class="oitem" role="listitem" draggable="true" data-i="${i}">
+      <span class="ohandle" aria-hidden="true">⋮⋮</span>
+      <span class="onum">${i + 1}</span>
+      <span class="otext">${it.time ? `<b class="otime">${escHTML(it.time)}</b> ` : ''}${escHTML(it.label || it.t)}</span>
+      <span class="omove"><button type="button" class="mini" data-up="${i}" aria-label="Move ‘${escHTML(it.label || it.t)}’ up" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="mini" data-down="${i}" aria-label="Move ‘${escHTML(it.label || it.t)}’ down" ${i === this.items.length - 1 ? 'disabled' : ''}>↓</button></span>
+    </div>`).join('');
+    h.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => this.move(+b.dataset.up, +b.dataset.up - 1));
+    h.querySelectorAll('[data-down]').forEach((b) => b.onclick = () => this.move(+b.dataset.down, +b.dataset.down + 1));
+    h.querySelectorAll('.oitem').forEach((el) => {
+      el.addEventListener('dragstart', (e) => { this.drag = +el.dataset.i; el.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
+      el.addEventListener('dragend', () => { el.classList.remove('dragging'); h.querySelectorAll('.oitem').forEach((x) => x.classList.remove('over')); });
+      el.addEventListener('dragover', (e) => { e.preventDefault(); el.classList.add('over'); });
+      el.addEventListener('dragleave', () => el.classList.remove('over'));
+      el.addEventListener('drop', (e) => { e.preventDefault(); const to = +el.dataset.i; if (this.drag != null && this.drag !== to) this.move(this.drag, to); this.drag = null; });
+    });
+    if (focusMove) {
+      const row = h.querySelector(`.oitem[data-i="${focusIdx}"]`);
+      const btn = row && (row.querySelector('[data-up]:not(:disabled)') || row.querySelector('[data-down]:not(:disabled)'));
+      if (btn) btn.focus();
+    }
+  }
+}
+
+/* =====================================================================
+   THE SIX STOPS of the investigation. Each has init (once), enter (on show),
+   and sNPts (its score). L holds all the lesson state.
+   ===================================================================== */
+const arrEq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/* ============================ STOP 1 ============================ */
+let ORD1 = null;
+function initStop1() {
+  const start = shuffle(CUSTODY_STEPS);
+  if (arrEq(start.map((s) => s.id), CUSTODY_STEPS.map((s) => s.id))) start.reverse();
+  ORD1 = new OrderList($('s1-order'), start, { onChange: () => { if (s1OrderRight()) checkS1Order(); else $('s1-order-note').innerHTML = ''; renderS1(); } });
+  $('s1-order-check').onclick = () => { checkS1Order(true); renderS1(); };
+  $('s1-images').innerHTML = `<p class="small muted" style="margin:0 0 8px">The original drive hashes to <code>${IMAGE_CHECK.original}</code>. You made three copies. Two match; one was made over a bad cable and is corrupt. Click the copy you must throw out.</p>
+    <div class="imgrow">${IMAGE_CHECK.copies.map((c) => `<button type="button" class="imcopy" data-id="${c.id}"><span class="imh">${escHTML(c.label)}</span><code>${escHTML(c.hash)}</code><span class="immatch">${c.hash === IMAGE_CHECK.original ? '✓ matches the original' : 'compare with the original…'}</span></button>`).join('')}</div>`;
+  $('s1-images').querySelectorAll('.imcopy').forEach((b) => b.addEventListener('click', () => pickImage(b.dataset.id)));
+  qBlock($('s1-q'), ['s1a', 's1b'], L.s1.q, renderS1);
+}
+function pickImage(id, quiet) {   // quiet: replayed from a save, no log
+  const c = IMAGE_CHECK.copies.find((x) => x.id === id);
+  const b = $('s1-images').querySelector(`.imcopy[data-id="${id}"]`);
+  $('s1-images').querySelectorAll('.imcopy').forEach((x) => x.classList.remove('picked', 'wrongpick'));
+  if (!c.ok) { L.s1.badImage = true; b.classList.add('picked'); }
+  else { b.classList.add('wrongpick'); }
+  $('s1-img-note').innerHTML = c.ok
+    ? `<div class="fb warn"><b>That copy is fine.</b> Its hash matches the original exactly, so it is a perfect duplicate. Look for the one that does <em>not</em> match.</div>`
+    : `<div class="fb good"><b>Correct — throw out Copy ${c.id}.</b> Its hash is different from the original, so it is not an exact duplicate. A hash catches even a single flipped bit.</div>`;
+  if (!quiet) WYZ.log('image', { id: c.id, ok: c.ok });
+  renderS1();
+}
+function s1OrderRight() { return ORD1 && arrEq(ORD1.order, CUSTODY_STEPS.map((s) => s.id)); }
+function checkS1Order(announce, quiet) {
+  const right = s1OrderRight();
+  const note = $('s1-order-note');
+  if (right) note.innerHTML = `<div class="fb good"><b>That's the right order.</b> ${CUSTODY_STEPS.map((s, i) => `${i + 1}. ${escHTML(s.t.split(' (')[0])}`).join(' → ')}. Photograph, protect, copy, prove the copy, then work on the copy.</div>`;
+  else if (announce) note.innerHTML = `<div class="fb bad">Not yet. Think it through: you record the scene first, make it impossible to change the drive, then copy it, then prove the copy is identical — and only then start digging.</div>`;
+  if (!quiet) WYZ.log('custody_order', { right });
+}
+function s1Pts() { return (s1OrderRight() ? 6 : 0) + (L.s1.badImage ? 3 : 0) + qPts(L.s1.q, 's1a') + qPts(L.s1.q, 's1b'); }
+function renderS1() {
+  taskList($('s1-tasks'), [
+    { ok: s1OrderRight(), html: 'Put the first five steps in the right order', pts: 6 },
+    { ok: !!L.s1.badImage, html: 'Spot the corrupt copy by its hash', pts: 3 },
+    { ok: qPts(L.s1.q, 's1a') > 0, html: 'Why work on a copy?', pts: 3 },
+    { ok: qPts(L.s1.q, 's1b') > 0, html: 'What a matching hash proves', pts: 3 },
+  ]);
+  renderStepper();
+}
+function enterStop1() { renderS1(); }
+
+/* ============================ STOP 2 ============================ */
+let s2Filter = { user: 'all', out: false, sort: 'time' };
+function initStop2() {
+  const users = ['all'].concat([...new Set(LOGS.map((l) => l.user))]);
+  $('s2-controls').innerHTML = `
+    <label class="ctl">Account <select id="s2-user">${users.map((u) => `<option value="${u}">${u === 'all' ? 'everyone' : u}</option>`).join('')}</select></label>
+    <label class="ctl"><input type="checkbox" id="s2-out"> outbound only</label>
+    <label class="ctl">Sort <select id="s2-sort"><option value="time">by time</option><option value="bytes">by size (biggest first)</option></select></label>
+    <button class="btn ghost small" id="s2-clear" type="button">Reset</button>`;
+  $('s2-user').onchange = (e) => { s2Filter.user = e.target.value; if (e.target.value === CASE.account) L.s2.filtered = true; drawLogs(); renderS2(); };
+  $('s2-out').onchange = (e) => { s2Filter.out = e.target.checked; drawLogs(); };
+  $('s2-sort').onchange = (e) => { s2Filter.sort = e.target.value; if (e.target.value === 'bytes') L.s2.sorted = true; drawLogs(); renderS2(); };
+  $('s2-clear').onclick = () => { s2Filter = { user: 'all', out: false, sort: 'time' }; $('s2-user').value = 'all'; $('s2-out').checked = false; $('s2-sort').value = 'time'; drawLogs(); };
+  $('s2-account').innerHTML = `<p class="small" style="margin:0 0 6px"><b>Whose account did the night-time activity use?</b></p>` +
+    [...new Set(LOGS.map((l) => l.user))].map((u) => `<button type="button" class="pillbtn" data-u="${u}">${u}</button>`).join('');
+  $('s2-account').querySelectorAll('[data-u]').forEach((b) => b.addEventListener('click', () => pickAccount(b.dataset.u)));
+  drawLogs();
+  qBlock($('s2-q'), ['s2a', 's2b'], L.s2.q, renderS2);
+}
+function pickAccount(u, quiet) {   // quiet: replayed from a save, no log
+  const ok = u === CASE.account;
+  const b = $('s2-account').querySelector(`[data-u="${u}"]`);
+  $('s2-account').querySelectorAll('.pillbtn').forEach((x) => x.classList.remove('picked', 'wrongpick'));
+  b.classList.add(ok ? 'picked' : 'wrongpick');
+  if (ok) L.s2.account = true;
+  $('s2-account-note').innerHTML = ok
+    ? `<div class="fb good"><b>Yes — nrivera.</b> But look at the address: the daytime nrivera sign-ins come from inside the clinic (10.0.0.21), and the 2 a.m. one comes from an outside VPN. Same account, very different place. The account was almost certainly phished.</div>`
+    : `<div class="fb bad">Check the night-time rows again — every one of them is on the same account.</div>`;
+  if (!quiet) WYZ.log('account', { u, ok });
+  renderS2();
+}
+function drawLogs() {
+  let rows = LOGS.map((l, i) => ({ l, i }));
+  if (s2Filter.user !== 'all') rows = rows.filter((r) => r.l.user === s2Filter.user);
+  if (s2Filter.out) rows = rows.filter((r) => r.l.out);
+  rows.sort((a, b) => s2Filter.sort === 'bytes' ? b.l.bytes - a.l.bytes : a.l.t.localeCompare(b.l.t));
+  const mb = (n) => n >= 1000000 ? (n / 1000000).toFixed(1) + ' MB' : n ? (n / 1000).toFixed(0) + ' KB' : '—';
+  L.s2.flags = L.s2.flags || {};
+  $('s2-table').innerHTML = `<table class="logtab"><thead><tr><th scope="col">Flag</th><th scope="col">Time (UTC)</th><th scope="col">Account</th><th scope="col">What happened</th><th scope="col">Address</th><th scope="col">Direction</th><th scope="col">Size</th></tr></thead>
+    <tbody>${rows.map(({ l, i }) => {
+      const rid = l.key || ('n' + i);
+      const flagged = L.s2.flags[rid];
+      return `<tr class="${l.night ? 'night' : ''} ${flagged ? 'flagged' : ''}" tabindex="0" role="button" aria-pressed="${flagged ? 'true' : 'false'}" data-rid="${rid}" data-night="${l.night ? 1 : 0}" aria-label="${escHTML(l.t + ' UTC, ' + l.user + ', ' + l.event + ', from ' + l.ip + (l.out ? ', outbound' : ', inbound') + (l.bytes ? ', ' + mb(l.bytes) : '') + (flagged ? '. Flagged.' : ''))}">
+        <td class="flagcell">${flagged ? '<span class="flagmark">⚑</span>' : ''}</td><td class="mono">${escHTML(l.t)}</td><td>${escHTML(l.user)}</td><td>${escHTML(l.event)}</td><td class="mono">${escHTML(l.ip)}</td><td>${l.out ? '<span class="outp">outbound ↗</span>' : 'inbound'}</td><td class="mono">${mb(l.bytes)}</td>
+      </tr>`;
+    }).join('')}</tbody></table>${rows.length === 0 ? '<p class="small muted">No rows match. Reset the filters.</p>' : ''}`;
+  $('s2-table').querySelectorAll('tr[role="button"]').forEach((tr) => {
+    const click = () => flagRow(tr.dataset.rid, tr.dataset.night === '1');
+    tr.addEventListener('click', click);
+    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); click(); } });
+  });
+}
+function flagRow(rowId, night) {
+  const note = $('s2-note');
+  L.s2.flags = L.s2.flags || {};
+  L.s2.flags[rowId] = !L.s2.flags[rowId];   // clicking toggles the flag on/off
+  const on = L.s2.flags[rowId];
+  if (rowId === 'login') note.innerHTML = on ? `<div class="fb good"><b>Flagged.</b> A sign-in at 02:11 from an outside VPN address, when the clinic is closed. The real nrivera signs in from inside during the day. (This is one of the two rows to flag.)</div>` : '';
+  else if (rowId === 'exfil') note.innerHTML = on ? `<div class="fb good"><b>Flagged.</b> 48 MB leaving the network, outbound, to an outside server — minutes after the patient file was opened and zipped. That's the data walking out the door. (This is the other one.)</div>` : '';
+  else if (on) note.innerHTML = night
+    ? `<div class="fb warn"><b>That's part of the break-in too</b>, but it isn't one of the two rows you were asked to flag: the <em>sign-in</em> and the <em>outbound transfer</em>. Click it again to un-flag it.</div>`
+    : `<div class="fb warn">That's normal activity: a staff member, during the day, from inside the clinic (a 10.0.0.x address). Click it again to un-flag it.</div>`;
+  else note.innerHTML = '';
+  WYZ.log('flag', { rowId, on });
+  drawLogs(); renderS2();
+}
+function s2WrongFlagged() { const f = L.s2.flags || {}; return Object.keys(f).some((k) => f[k] && k !== 'login' && k !== 'exfil'); }
+function s2Pts() { const f = L.s2.flags || {}, clean = !s2WrongFlagged(); return ((f.login && clean) ? 3 : 0) + ((f.exfil && clean) ? 3 : 0) + (L.s2.account ? 2 : 0) + (L.s2.filtered ? 3 : 0) + (L.s2.sorted ? 3 : 0) + qPts(L.s2.q, 's2a') + qPts(L.s2.q, 's2b'); }
+function renderS2() {
+  taskList($('s2-tasks'), [
+    { ok: (L.s2.flags && L.s2.flags.login && !s2WrongFlagged()), html: 'Flag the out-of-place 2 a.m. <b>sign-in</b> (click the row)' + ((L.s2.flags && L.s2.flags.login && s2WrongFlagged()) ? ' <span class="small" style="color:var(--red)">— un-flag the rows that don\'t belong first</span>' : ''), pts: 3 },
+    { ok: (L.s2.flags && L.s2.flags.exfil && !s2WrongFlagged()), html: 'Flag the <b>outbound transfer</b> where the data left', pts: 3 },
+    { ok: !!L.s2.filtered, html: 'Use the <b>Account</b> filter to show only <code>nrivera</code>', pts: 3 },
+    { ok: !!L.s2.sorted, html: 'Sort <b>by size</b> to bring the big transfer to the top', pts: 3 },
+    { ok: !!L.s2.account, html: 'Name the account that was used', pts: 2 },
+    { ok: qPts(L.s2.q, 's2a') > 0 && qPts(L.s2.q, 's2b') > 0, html: 'Answer both questions', pts: 6 },
+  ]);
+  renderStepper();
+}
+function enterStop2() { drawLogs(); renderS2(); }
+
+/* ============================ STOP 3 ============================ */
+function initStop3() {
+  drawManifest();
+  // toy-hash demo
+  $('s3-hashdemo').innerHTML = `<label class="small" for="s3-hin"><b>Try it.</b> Type something, then change one character and watch the whole fingerprint change.</label>
+    <input id="s3-hin" type="text" value="patients_2026.csv" maxlength="40" autocomplete="off" spellcheck="false">
+    <p class="hashout">fingerprint: <code id="s3-hout"></code></p>
+    <p class="small muted" id="s3-hnote">This is a tiny demo hash so it fits on screen. A real one (SHA-256) is 64 characters — same idea, much harder to fake.</p>`;
+  const inp = $('s3-hin');
+  const upd = () => {
+    const h = toyHash(inp.value);
+    $('s3-hout').textContent = h;
+    L.s3.hashes.add(h);
+    if (L.s3.hashes.size >= 2) L.s3.demo = true;
+    renderS3();
+  };
+  inp.addEventListener('input', upd); upd(); L.s3.hashes = new Set();
+  qBlock($('s3-q'), ['s3a', 's3b'], L.s3.q, renderS3);
+}
+function flagFile(i) {
+  const f = MANIFEST[i];
+  const note = $('s3-note');
+  L.s3.flags = L.s3.flags || {};
+  L.s3.flags[i] = !L.s3.flags[i];
+  const on = L.s3.flags[i];
+  if (f.tampered) note.innerHTML = on ? `<div class="fb good"><b>Altered file flagged.</b> ${escHTML(f.name)} hashes differently now than the clinic recorded before the break-in. Something changed inside it.</div>` : '';
+  else if (f.planted) note.innerHTML = on ? `<div class="fb good"><b>Planted file flagged.</b> ${escHTML(f.name)} has no recorded hash at all — it wasn't on the drive before. A cleanup script the intruder dropped in.</div>` : '';
+  else if (on) note.innerHTML = `<div class="fb warn">Those two hashes are identical, so ${escHTML(f.name)} is unchanged. Click it again to un-flag it, and look for a row where the two don't match, and a row with no recorded hash at all.</div>`;
+  else note.innerHTML = '';
+  drawManifest();
+  WYZ.log('file', { name: f.name, on });
+  renderS3();
+}
+function s3WrongFlagged() { const f = L.s3.flags || {}; return MANIFEST.some((m, i) => f[i] && !m.tampered && !m.planted); }
+function drawManifest() {
+  L.s3.flags = L.s3.flags || {};
+  $('s3-manifest').innerHTML = `<table class="mantab"><thead><tr><th scope="col">File</th><th scope="col">Recorded before the break-in</th><th scope="col">On the drive now</th><th scope="col">Verdict</th></tr></thead>
+    <tbody>${MANIFEST.map((f, i) => `<tr tabindex="0" role="button" aria-pressed="${L.s3.flags[i] ? 'true' : 'false'}" data-i="${i}" aria-label="${escHTML(f.name)}, recorded ${f.good || 'not recorded'}, now ${f.now}${L.s3.flags[i] ? '. Flagged.' : ''}">
+      <td class="mono">${escHTML(f.name)}</td><td class="mono">${escHTML(f.good || '— not recorded —')}</td><td class="mono">${escHTML(f.now)}</td><td class="verdict">${L.s3.flags[i] ? (f.tampered ? '<span class="bad">altered ⚑</span>' : f.planted ? '<span class="bad">not recorded ⚑</span>' : '<span class="okv">unchanged ⚑</span>') : ''}</td></tr>`).join('')}</tbody></table>`;
+  $('s3-manifest').querySelectorAll('tr[role="button"]').forEach((tr) => {
+    const click = () => flagFile(+tr.dataset.i);
+    tr.addEventListener('click', click);
+    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); click(); } });
+  });
+}
+function s3Pts() { const f = L.s3.flags || {}, clean = !s3WrongFlagged(); const tamp = MANIFEST.findIndex((m) => m.tampered), plant = MANIFEST.findIndex((m) => m.planted); return ((f[tamp] && clean) ? 3 : 0) + ((f[plant] && clean) ? 3 : 0) + (L.s3.demo ? 3 : 0) + qPts(L.s3.q, 's3a') + qPts(L.s3.q, 's3b'); }
+function renderS3() {
+  taskList($('s3-tasks'), [
+    { ok: (L.s3.flags && L.s3.flags[MANIFEST.findIndex((m) => m.tampered)] && !s3WrongFlagged()), html: 'Find the <b>altered</b> file (its hash changed)' + (s3WrongFlagged() ? ' <span class="small" style="color:var(--red)">— un-flag the unchanged files first</span>' : ''), pts: 3 },
+    { ok: (L.s3.flags && L.s3.flags[MANIFEST.findIndex((m) => m.planted)] && !s3WrongFlagged()), html: 'Find the <b>planted</b> file (no recorded hash)', pts: 3 },
+    { ok: !!L.s3.demo, html: 'Change one character and watch the fingerprint change', pts: 3 },
+    { ok: qPts(L.s3.q, 's3a') > 0 && qPts(L.s3.q, 's3b') > 0, html: 'Answer both questions', pts: 6 },
+  ]);
+  renderStepper();
+}
+function enterStop3() { renderS3(); }
+
+/* ============================ STOP 4 ============================ */
+function initStop4() {
+  $('s4-classify').innerHTML = IPS.map((ip, i) => `<div class="ipclass" data-i="${i}">
+    <code>${escHTML(ip.ip)}</code><span class="iprole">${escHTML(ip.role)}</span>
+    <span class="ipbtns" role="group" aria-label="Is ${escHTML(ip.ip)} public or private?"><button type="button" class="segbtn" data-i="${i}" data-v="public" aria-pressed="false">public</button><button type="button" class="segbtn" data-i="${i}" data-v="private" aria-pressed="false">private</button></span>
+    <span class="ipverdict"></span></div>`).join('');
+  $('s4-classify').querySelectorAll('.segbtn').forEach((b) => b.addEventListener('click', () => classifyIP(+b.dataset.i, b.dataset.v)));
+  // whois lookup + drop server + preservation contact
+  $('s4-whois').innerHTML = `<div class="whoisgrid"><div class="lookupcol">
+      <p class="small" style="margin:0 0 6px"><b>Look up an address.</b> Click one to see who owns it.</p>
+      ${IPS.filter((ip) => ip.kind === 'public').map((ip) => `<button type="button" class="lookbtn" data-ip="${ip.ip}"><code>${escHTML(ip.ip)}</code> <span class="small muted">${escHTML(ip.role)}</span></button>`).join('')}
+    </div><div class="recordcol" id="s4-record" aria-live="polite"><p class="small muted">No address selected.</p></div></div>`;
+  $('s4-whois').querySelectorAll('.lookbtn').forEach((b) => b.addEventListener('click', () => showWhois(b.dataset.ip)));
+  qBlock($('s4-q'), ['s4a', 's4b', 's4c'], L.s4.q, renderS4);
+}
+function classifyIP(i, v, quiet) {   // quiet: replayed from a save, no log
+  L.s4.cls[i] = v;
+  const row = $('s4-classify').querySelector(`.ipclass[data-i="${i}"]`);
+  row.querySelectorAll('.segbtn').forEach((x) => { const sel = x.dataset.v === v; x.classList.toggle('on', sel); x.setAttribute('aria-pressed', sel ? 'true' : 'false'); });
+  const ok = v === IPS[i].kind;
+  row.querySelector('.ipverdict').innerHTML = ok ? '<span class="okv">✓</span>' : '<span class="bad">try again</span>';
+  if (IPS.every((ip, k) => L.s4.cls[k] === ip.kind)) L.s4.classified = true;
+  if (!quiet) {
+    const st = $('s4-classify-live'); if (st) st.textContent = `${IPS[i].ip} marked ${v}: ${ok ? 'correct' : 'try again'}.`;
+    WYZ.log('ipclass', { ip: IPS[i].ip, v, ok });
+  }
+  renderS4();
+}
+function showWhois(ip, quiet) {   // quiet: replayed from a save, no log
+  const rec = IPS.find((x) => x.ip === ip);
+  L.s4.looked = L.s4.looked || {}; L.s4.looked[ip] = true; L.s4.shown = ip;
+  const w = rec.whois;
+  const isDrop = ip === CASE.dropIP;
+  $('s4-record').innerHTML = `<div class="record">
+    <h4>WHOIS · <code>${escHTML(ip)}</code></h4>
+    <dl><dt>Owner</dt><dd>${escHTML(w.owner)}</dd><dt>Country</dt><dd>${escHTML(w.country)}</dd><dt>Abuse contact</dt><dd><code>${escHTML(w.abuse)}</code></dd></dl>
+    <p class="small muted">${escHTML(w.note)}</p>
+    <div class="row" style="margin-top:8px">
+      <button type="button" class="btn small ${isDrop ? '' : 'ghost'}" id="s4-mark">${L.s4.drop === ip ? '✓ marked as the drop server' : 'Mark this as the drop server'}</button>
+    </div>
+    <div id="s4-preserve"></div>
+  </div>`;
+  $('s4-mark').onclick = () => {
+    if (isDrop) { L.s4.drop = ip; showWhois(ip); renderS4(); }
+    else { $('s4-preserve').innerHTML = `<div class="fb warn">That address is the VPN the sign-in came through — it only hides where the person was. The <em>data</em> went somewhere else. Look up the other address.</div>`; }
+  };
+  if (isDrop && L.s4.drop === ip) {
+    $('s4-preserve').innerHTML = `<p class="small" style="margin:10px 0 6px"><b>Who do you send the evidence-preservation request to?</b></p>
+      <div class="row">${IPS.filter((x) => x.whois).map((x) => `<button type="button" class="pillbtn" data-a="${x.whois.abuse}">${escHTML(x.whois.abuse)}</button>`).join('')}<button type="button" class="pillbtn" data-a="self">just log in and delete it myself</button></div>
+      <div id="s4-preserve-note"></div>`;
+    $('s4-preserve').querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => pickPreserve(b.dataset.a)));
+  }
+  if (!quiet) WYZ.log('whois', { ip });
+  renderS4();
+}
+function pickPreserve(val, quiet) {   // quiet: replayed from a save, no log
+  const b = $('s4-preserve').querySelector(`[data-a="${val}"]`); if (!b) return;
+  $('s4-preserve').querySelectorAll('.pillbtn').forEach((x) => x.classList.remove('picked', 'wrongpick'));
+  if (val === 'abuse@havenhost.example') { L.s4.preserve = true; b.classList.add('picked'); $('s4-preserve-note').innerHTML = `<div class="fb good"><b>Right.</b> Havenhost owns the drop server, so its abuse team is who you ask — in writing, through legal process — to preserve the account and its logs as evidence.</div>`; }
+  else if (val === 'self') { b.classList.add('wrongpick'); $('s4-preserve-note').innerHTML = `<div class="fb bad"><b>No.</b> Logging into someone else's server is illegal, even to stop a thief. Do that and you've committed a crime and wrecked the case. Go through the host and the courts.</div>`; }
+  else { b.classList.add('wrongpick'); $('s4-preserve-note').innerHTML = `<div class="fb warn">That's the VPN provider from the sign-in, not the server that holds the stolen file. Send it to whoever owns the drop server.</div>`; }
+  if (!quiet) WYZ.log('preserve', { val });
+  renderS4();
+}
+function s4Pts() { return (L.s4.classified ? 5 : 0) + (L.s4.drop === CASE.dropIP ? 3 : 0) + (L.s4.preserve ? 3 : 0) + qPts(L.s4.q, 's4a') + qPts(L.s4.q, 's4b') + qPts(L.s4.q, 's4c'); }
+function renderS4() {
+  taskList($('s4-tasks'), [
+    { ok: !!L.s4.classified, html: 'Sort all four addresses into <b>public</b> or <b>private</b>', pts: 5 },
+    { ok: L.s4.drop === CASE.dropIP, html: 'Look up the addresses and mark the <b>drop server</b>', pts: 3 },
+    { ok: !!L.s4.preserve, html: 'Pick who to send the <b>preservation request</b> to', pts: 3 },
+    { ok: qPts(L.s4.q, 's4a') > 0 && qPts(L.s4.q, 's4b') > 0 && qPts(L.s4.q, 's4c') > 0, html: 'Answer all three questions', pts: 9 },
+  ]);
+  renderStepper();
+}
+function enterStop4() { renderS4(); }
+
+/* ============================ STOP 5 ============================ */
+let ORD5 = null;
+function initStop5() {
+  const start = shuffle(TIMELINE).map((e) => ({ id: e.id, label: e.label }));   // no times shown: order by reasoning
+  if (arrEq(start.map((s) => s.id), TIMELINE.map((s) => s.id))) start.reverse();
+  ORD5 = new OrderList($('s5-timeline'), start, { onChange: () => { L.s5.checked = false; $('s5-check-note').innerHTML = ''; } });
+  $('s5-check').onclick = () => s5Check();
+  qBlock($('s5-q'), ['s5a', 's5b'], L.s5.q, renderS5);
+}
+function s5Check(quiet) {   // quiet: replayed from a save, no log
+  const right = arrEq(ORD5.order, TIMELINE.map((e) => e.id));
+  L.s5.checked = true;
+  if (right) {
+    L.s5.ordered = true;
+    $('s5-check-note').innerHTML = `<div class="fb good"><b>That's the sequence.</b> ${TIMELINE.map((e) => `<span class="tl-t">${escHTML(e.t)}</span>`).join(' → ')}. Sign in, open the file, zip it, send it out, sign out, then run a script to erase the tracks. Now the log times line up with it exactly.</div>`;
+    ORD5.items = TIMELINE.map((e) => ({ id: e.id, time: e.t, label: e.label })); ORD5.render();
+  } else {
+    $('s5-check-note').innerHTML = `<div class="fb bad">Not the right order yet. Reason it out: they have to get <em>in</em> before they can open anything, the file is opened before it's zipped, it's zipped before it's sent, and covering the tracks comes last.</div>`;
+  }
+  if (!quiet) WYZ.log('timeline', { right });
+  renderS5();
+}
+function s5Pts() { return (L.s5.ordered ? 9 : 0) + qPts(L.s5.q, 's5a') + qPts(L.s5.q, 's5b'); }
+function renderS5() {
+  taskList($('s5-tasks'), [
+    { ok: !!L.s5.ordered, html: 'Put the six events in the order they happened', pts: 9 },
+    { ok: qPts(L.s5.q, 's5a') > 0 && qPts(L.s5.q, 's5b') > 0, html: 'Answer both questions', pts: 6 },
+  ]);
+  renderStepper();
+}
+function enterStop5() { renderS5(); }
+
+/* ============================ STOP 6 ============================ */
+const normText = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+function reportOK(k) {
+  const v = L.s6.report[k] || '';
+  const words = normText(v).split(' ').filter(Boolean);
+  if (v.trim().length < 25 || words.length < 5 || new Set(words).size < 4) return false;
+  return !REPORT_FIELDS.some((f) => f.k !== k && normText(L.s6.report[f.k]) === normText(v));
+}
+function initStop6() {
+  qBlock($('s6-q'), ['s6a', 's6b', 's6c'], L.s6.q, renderS6);
+  $('s6-report').innerHTML = REPORT_FIELDS.map((f) => `<div class="field"><label for="rep-${f.k}">${escHTML(f.label)} <span class="small muted">(${f.pts} pts)</span> <span class="dstat" id="rep-${f.k}-st"></span></label><span class="help">${escHTML(f.help)}</span><textarea id="rep-${f.k}" maxlength="600"></textarea></div>`).join('');
+  REPORT_FIELDS.forEach((f) => {
+    const el = $('rep-' + f.k);
+    el.value = L.s6.report[f.k] || '';
+    el.addEventListener('input', () => { L.s6.report[f.k] = el.value; renderS6(); });
+    el.addEventListener('change', () => WYZ.log('report', { k: f.k, len: el.value.length }));
+  });
+  $('s6-export').onclick = exportReport;
+}
+function s6Pts() {
+  return qPts(L.s6.q, 's6a') + qPts(L.s6.q, 's6b') + qPts(L.s6.q, 's6c') + REPORT_FIELDS.filter((f) => reportOK(f.k)).reduce((n, f) => n + f.pts, 0);
+}
+function renderS6() {
+  REPORT_FIELDS.forEach((f) => { const st = $('rep-' + f.k + '-st'); if (st) { const ok = reportOK(f.k); st.className = 'dstat' + (ok ? ' ok' : ''); st.textContent = ok ? '✓' : ''; } });
+  renderStepper();
+}
+function enterStop6() { renderS6(); }
+
+function exportReport() {
+  const r = L.s6.report, name = (L.name || 'Analyst');
+  const line = (s) => (s && s.trim() ? s.trim() : '(not written yet)');
+  const facts = [];
+  if (L.s2.account) facts.push('- Account used: ' + CASE.account + ' (an outside sign-in, not the usual clinic PC)');
+  if (L.s2.flags && L.s2.flags.exfil && !s2WrongFlagged()) facts.push('- A large outbound transfer left the network at 02:31 UTC on ' + CASE.day);
+  if (L.s3.flags && !s3WrongFlagged() && L.s3.flags[MANIFEST.findIndex((m) => m.tampered)]) facts.push('- A file on the drive was altered (its hash no longer matches the recorded one)');
+  if (L.s4.drop === CASE.dropIP) facts.push('- Drop server identified: ' + CASE.dropIP + ' (port 443)');
+  if (L.s4.preserve) facts.push('- Preservation request sent to the host through legal process (abuse@havenhost.example)');
+  if (L.s5.ordered) facts.push('- Timeline: sign in -> open patient file -> compress -> send out -> sign out -> run cleanup script');
+  if (s1OrderRight()) facts.push('- Original drive imaged through a write-blocker; image hash matches the original, so the evidence is intact');
+  facts.push('- The stolen records remain sealed evidence and were not disclosed');
+  const txt = `NORTHSIDE CLINIC — DIGITAL FORENSICS FINDINGS
+Case: theft of ${CASE.stolen} from ${CASE.victim}
+Evidence item: ${CASE.evidence} (seized laptop)
+Analyst: ${name}
+Prepared in "The Seized Drive" on Wyzcon Worlds
+
+1. WHAT WAS TAKEN
+${line(r.what)}
+
+2. WHEN IT LEFT THE NETWORK
+${line(r.when)}
+
+3. WHERE IT WENT / HOW INTEGRITY WAS PRESERVED
+${line(r.where)}
+
+--- ESTABLISHED FACTS (only the parts you worked out appear here) ---
+${facts.length ? facts.join('\n') : '(Work through the steps to fill this in.)'}
+
+Note: at no point did we access the suspect's systems ourselves. Everything went through authorization, imaging, and the courts.
+`;
+  download('forensics_findings.txt', txt, 'text/plain');
+  WYZ.log('export', {});
+}
+
+/* =====================================================================
+   MAIN: register the lesson, the intro, the stepper, scoring, the end.
+   ===================================================================== */
+WYZ.lesson({ id: 'seized-drive-forensics', title: 'The Seized Drive: a digital forensics case', version: '1.1', course: 'networking', possible: 100 });
+
+const STOPS = [
+  { n: 1, name: 'Chain of custody', short: 'Custody', pts: 15, blurb: 'You have the laptop and a warrant. Handle it so the evidence holds up.' },
+  { n: 2, name: 'Read the logs', short: 'Logs', pts: 20, blurb: 'Find the out-of-place sign-in and the moment the data left the network.' },
+  { n: 3, name: 'Verify the files', short: 'Hashes', pts: 15, blurb: 'Use hashes to find what he altered and what he planted.' },
+  { n: 4, name: 'Trace the destination', short: 'Trace', pts: 20, blurb: 'Follow the address the data went to, and do it the legal way.' },
+  { n: 5, name: 'Build the timeline', short: 'Timeline', pts: 15, blurb: 'Put the events in order into one clear story.' },
+  { n: 6, name: 'Close the case', short: 'The case', pts: 15, blurb: 'What holds up in court, where the line is, and your findings report.' },
+];
+const stopFns = (n) => ({ init: globalThis['initStop' + n], enter: globalThis['enterStop' + n], pts: globalThis['s' + n + 'Pts'] });
+let L = null, ended = false, leaving = false, workInit = false;
+
+function freshState() {
+  return {
+    stop: 1,
+    s1: { q: {} },
+    s2: { found: {}, q: {} },
+    s3: { hashes: new Set(), q: {} },
+    s4: { cls: {}, q: {} },
+    s5: { q: {} },
+    s6: { report: {}, q: {} },
+  };
+}
+
+$('intro-art').innerHTML = ['drive', 'magnify', 'folder', 'doc', 'fingerprint', 'clock', 'shield', 'server', 'suspect', 'lockedpacket'].map((k) => `<img src="${spriteURL(k)}" alt="">`).join('');
+$('intro-stops').innerHTML = STOPS.map((s) => `<li><span class="n">${s.n}</span><span><b>${s.name}.</b> <span class="muted">${s.blurb}</span></span><span class="pts">${s.pts} pts</span></li>`).join('');
+$('start').onclick = () => {
+  const name = $('name').value.trim().replace(/\s+/g, ' ');
+  if (name.length < 2) { $('name-err').hidden = false; $('name').focus(); return; }
+  $('name-err').hidden = true;
+  L = freshState(); L.name = name;
+  WYZ.start(name);
+  show('view-work');
+  initWork();
+  goStop(1);
+  WYZ.saveUI('#wyz-save');
+};
+$('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('start').click(); });
+
+/* ---------- saves ---------- */
+WYZ.saveable({
+  autosave: true,
+  get: () => ({
+    L: clone({ ...L, s3: { ...L.s3, hashes: [...L.s3.hashes] } }),   // Set -> array
+    ord1: ORD1 ? ORD1.order : null, ord5: ORD5 ? ORD5.order : null,   // the student's current card orders
+    filter: clone(s2Filter),
+    s3text: workInit ? $('s3-hin').value : '',
+  }),
+  set: (s) => {
+    const hashes = (s.L.s3 && s.L.s3.hashes) || [];
+    L = s.L; L.s3.hashes = new Set();          // initStop3 resets the set; refill it after init
+    ended = false; leaving = false;
+    show('view-work');
+    initWork();
+    L.s3.hashes = new Set(hashes);
+    // stop 1: card order, the order note if it is right, the corrupt copy if it was found
+    if (s.ord1) ORD1.set(s.ord1);
+    checkS1Order(false, true);
+    if (L.s1.badImage) pickImage('C', true);
+    // stop 2: filters, the account pick
+    s2Filter = s.filter || { user: 'all', out: false, sort: 'time' };
+    $('s2-user').value = s2Filter.user; $('s2-out').checked = !!s2Filter.out; $('s2-sort').value = s2Filter.sort;
+    drawLogs();
+    if (L.s2.account) pickAccount(CASE.account, true);
+    // stop 3: the hash demo text, the manifest flags
+    $('s3-hin').value = s.s3text || ''; $('s3-hout').textContent = toyHash($('s3-hin').value);
+    drawManifest();
+    // stop 4: public/private picks, the WHOIS record that was open, the preservation pick
+    Object.keys(L.s4.cls || {}).forEach((i) => classifyIP(+i, L.s4.cls[i], true));
+    if (L.s4.shown) showWhois(L.s4.shown, true);
+    if (L.s4.preserve) pickPreserve('abuse@havenhost.example', true);
+    // stop 5: timeline order (with times once it was solved), and its last check
+    if (L.s5.ordered) ORD5.items = TIMELINE.map((e) => ({ id: e.id, time: e.t, label: e.label }));
+    if (s.ord5) ORD5.set(s.ord5);
+    if (L.s5.checked) s5Check(true); else $('s5-check-note').innerHTML = '';
+    for (let n = 1; n <= 6; n++) globalThis['renderS' + n]();
+    goStop(L.stop);
+    WYZ.saveUI('#wyz-save');
+  },
+  summary: () => ({ earned: scoreAll().total, possible: 100, label: 'Step ' + L.stop + ' of 6' }),
+});
+WYZ.resumeUI('#wyz-resume');
+
+function scoreAll() {
+  const by = {}; let total = 0;
+  for (const s of STOPS) { const f = stopFns(s.n).pts; by[s.n] = Math.max(0, Math.min(s.pts, f ? f() : 0)); total += by[s.n]; }
+  return { by, total };
+}
+function renderStepper() {
+  if (!L || !workInit) return;
+  const sc = scoreAll();
+  $('stepper').innerHTML = STOPS.map((s) => {
+    const cls = ['step']; if (s.n === L.stop) cls.push('current'); if (sc.by[s.n] >= s.pts) cls.push('done');
+    return `<button class="${cls.join(' ')}" data-step="${s.n}" ${s.n === L.stop ? 'aria-current="step"' : ''} aria-label="Stop ${s.n}, ${escHTML(s.name)}, ${sc.by[s.n]} of ${s.pts} points"><span class="num" aria-hidden="true">${sc.by[s.n] >= s.pts ? '✓' : s.n}</span><span class="sname" aria-hidden="true">${s.short}</span><span class="spts" aria-hidden="true">${sc.by[s.n]}/${s.pts}</span></button>`;
+  }).join('') + `<span class="points">Points <b>${sc.total}</b> / 100</span>`;
+  $('stepper').querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => goStop(+b.dataset.step)));
+}
+function initWork() {
+  if (workInit) return;
+  for (let n = 1; n <= 6; n++) { const f = stopFns(n).init; if (f) f(); }
+  workInit = true; renderStepper();
+}
+function goStop(n) {
+  L.stop = n;
+  for (let i = 1; i <= 6; i++) $('stop-' + i).hidden = i !== n;
+  WYZ.log('stop', { n });
+  const f = stopFns(n).enter; if (f) f();
+  renderStepper();
+  const sin = $('stepper'), cur = sin.querySelector('.step.current');
+  if (cur && (cur.offsetLeft < sin.scrollLeft || cur.offsetLeft + cur.offsetWidth > sin.scrollLeft + sin.clientWidth - 110)) sin.scrollLeft = Math.max(0, cur.offsetLeft - 12);
+  window.scrollTo(0, 0);
+  const h = $('stop-' + n).querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+}
+document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => goStop(+b.dataset.go)));
+
+/* ---------- finish ---------- */
+function missingList() { const sc = scoreAll(); return STOPS.filter((s) => sc.by[s.n] < s.pts).map((s) => `Stop ${s.n} (${s.short}): ${sc.by[s.n]} of ${s.pts}`); }
+function tryFinish(force) {
+  const miss = missingList();
+  if (miss.length && !force) {
+    $('finish-confirm').innerHTML = `<div class="confirm"><p style="margin-top:0"><b>Points still on the table:</b></p><ul class="small">${miss.map((m) => `<li>${escHTML(m)}</li>`).join('')}</ul><p class="small">Your result file is made once. After this you can't change it without starting over.</p><div class="row"><button class="btn maroon" id="fin-yes" type="button">Finish anyway</button><button class="btn ghost" id="fin-no" type="button">Keep working</button></div></div>`;
+    $('fin-yes').onclick = () => tryFinish(true);
+    $('fin-no').onclick = () => { $('finish-confirm').innerHTML = ''; $('finish').focus(); };
+    $('fin-yes').focus();
+    return;
+  }
+  renderEnd();
+}
+$('finish').addEventListener('click', () => tryFinish(false));
+
+function cap(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; }
+function renderEnd() {
+  if (ended) return;
+  ended = true;
+  const sc = scoreAll();
+  const tier = sc.total >= 90 ? 'Case closed' : sc.total >= 70 ? 'Solid casework' : 'Reopen the case';
+  show('view-end');
+  $('end-h1').textContent = sc.total >= 90 ? 'Case closed.' : sc.total >= 70 ? 'Strong casework.' : 'Reopen the case.';
+  $('end-h1').focus();
+  $('end-lede').textContent = sc.total >= 90
+    ? 'You imaged the drive without touching it, read the logs, proved what was altered, traced where the data went, and built a timeline that holds together — all by the book.'
+    : sc.total >= 70 ? 'Good work. Your breakdown is below; the findings file has everything you established.'
+      : 'Every case gets reopened. The explanations under each step are the lesson — read back through the ones you missed.';
+  $('end-breakdown').innerHTML = STOPS.map((s) => `<tr><td>${s.n}. ${escHTML(s.name)}</td><td>${sc.by[s.n]} / ${s.pts}</td></tr>`).join('') + `<tr><td><b>Total</b></td><td><b>${sc.total} / 100</b></td></tr>`;
+  WYZ.log('finish', { total: sc.total });
+  WYZ.endScreen('#wyz-result', {
+    earned: sc.total, possible: 100, tier,
+    sections: STOPS.map((s) => ({ id: 'stop' + s.n, title: `${s.n}. ${s.name}`, earned: sc.by[s.n], possible: s.pts })),
+    extra: {
+      account_named: !!L.s2.account, drop_server_found: L.s4.drop === CASE.dropIP, preservation_contact: !!L.s4.preserve,
+      timeline_built: !!L.s5.ordered, custody_order: !!L.s1.ordered,
+      report: { what: cap(L.s6.report.what, 500), when: cap(L.s6.report.when, 500), where: cap(L.s6.report.where, 500) },
+    },
+  });
+  $('end-export').onclick = exportReport;
+}
+$('again').addEventListener('click', () => {
+  $('again-confirm').innerHTML = `<div class="confirm"><p style="margin-top:0">Start the whole case over? Your result file above is already made; download it first if you haven't.</p><div class="row"><button class="btn" id="ag-yes" type="button">Start over</button><button class="btn ghost" id="ag-no" type="button">Cancel</button></div></div>`;
+  $('ag-yes').onclick = () => { leaving = true; location.reload(); };
+  $('ag-no').onclick = () => { $('again-confirm').innerHTML = ''; $('again').focus(); };
+  $('ag-yes').focus();
+});
+window.addEventListener('beforeunload', (e) => { if (L && !ended && !leaving) { e.preventDefault(); e.returnValue = ''; } });
+
+</script>
+</body>
+</html>

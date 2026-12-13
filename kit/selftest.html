@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wyzcon kit self-test</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 32px auto; max-width: 760px; padding: 0 16px; color: #1e1b4b; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p { color: #5b6485; margin: 0 0 16px; }
+  li { margin: 4px 0; }
+  .ok::marker { color: #1f7a3d; } .ok b { color: #1f7a3d; }
+  .bad b { color: #b3261e; } .bad { background: #fdecea; }
+  #sum { font-weight: 700; font-size: 17px; margin-top: 16px; }
+  code { font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Wyzcon lesson kit self-test</h1>
+<p>Open this page after changing <code>kit/wyz-lesson.js</code>. It runs the kit for real in this browser: a practice run, a run sealed to a fresh teacher key (and opened again with the private key), saves, and the student copy. Nothing leaves the page.</p>
+<ol id="out"></ol>
+<div id="sum">Running…</div>
+<div id="card" hidden></div>
+
+<script src="./wyz-lesson.js"></script>
+<script>
+(async function () {
+  var out = document.getElementById('out'), results = [];
+  function report(name, ok, detail) {
+    results.push({ name: name, ok: ok, detail: detail || '' });
+    var li = document.createElement('li'); li.className = ok ? 'ok' : 'bad';
+    li.innerHTML = '<b>' + (ok ? 'pass' : 'FAIL') + '</b> ' + name + (detail ? ' <code>' + String(detail).replace(/</g, '&lt;') + '</code>' : '');
+    out.appendChild(li);
+  }
+  async function test(name, fn) { try { var d = await fn(); report(name, true, d); } catch (e) { report(name, false, e && e.message ? e.message : e); } }
+  function assert(cond, msg) { if (!cond) throw new Error(msg || 'assertion failed'); }
+  async function throws(fn, what) { try { await fn(); } catch (e) { return e.message; } throw new Error('expected an error: ' + what); }
+  var enc = new TextEncoder(), dec = new TextDecoder();
+  function b64d(s) { var bin = atob(s), o = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) o[i] = bin.charCodeAt(i); return o; }
+  var CRYPTO = { key: 1, kiv: 1, tkey: 1, iv: 1, data: 1, keep: 1, keepIv: 1 };
+  function headerOf(env) { var h = {}; for (var k in env) if (!CRYPTO[k]) h[k] = env[k]; return h; }
+  /* what a teacher's results page does: unwrap the AES key with the private key, then open the payload */
+  async function teacherOpen(env, priv, wrappedField) {
+    var aes = await crypto.subtle.unwrapKey('raw', b64d(env[wrappedField || 'key']), priv, { name: 'RSA-OAEP' }, { name: 'AES-GCM' }, false, ['decrypt']);
+    var plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(env.iv), additionalData: enc.encode(JSON.stringify(headerOf(env))) }, aes, b64d(env.data));
+    return JSON.parse(dec.decode(plain));
+  }
+
+  /* count network calls: the kit must make none here */
+  var calls = 0, realFetch = window.fetch;
+  window.fetch = function () { calls++; return realFetch.apply(this, arguments); };
+  var RealWS = window.WebSocket; window.WebSocket = function () { calls++; throw new Error('no sockets in the self-test'); };
+
+  var state = { answers: [], note: '' }, restored = null;
+  WYZ.lesson({ id: 'kit-selftest', title: 'Kit self-test', version: '1.0', course: 'test', possible: 30 });
+  WYZ.saveable({ get: function () { return state; }, set: function (s) { state = s; restored = JSON.parse(JSON.stringify(s)); }, summary: function () { return { earned: state.answers.length * 10, possible: 30, label: state.answers.length + ' of 3' }; } });
+
+  await test('kit is 2.x, has no server address and no team', function () {
+    assert(/^2\./.test(WYZ.kit), 'kit ' + WYZ.kit); assert(WYZ.api === '', 'api = ' + WYZ.api); assert(WYZ.team === null, 'team'); return 'kit ' + WYZ.kit;
+  });
+
+  await test('practice run: score and badge, no file, marked as practice', async function () {
+    assert(WYZ.practice === true, 'WYZ.practice should be true with no key');
+    WYZ.start('Ada Lovelace'); WYZ.log('answer', { q: 1, right: true });
+    var r = await WYZ.finish({ earned: 10, possible: 30, sections: [{ id: 'q1', title: 'One', earned: 10, possible: 10 }] });
+    assert(r.practice === true && r.text === null && r.filename === null, 'practice result should carry no file');
+    assert(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(r.badge), 'badge ' + r.badge);
+    assert(r.payload.practice === true && r.payload.score.earned === 10 && r.payload.student.name === 'Ada Lovelace', 'payload');
+    assert(r.payload.events.length === 2, 'events ' + r.payload.events.length);
+    await throws(function () { return WYZ.download(); }, 'download in practice');
+    await throws(function () { return WYZ.copyCode(); }, 'copyCode in practice');
+    return 'badge ' + r.badge;
+  });
+
+  await test('practice run with a student copy: the file holds only that copy, and opens again', async function () {
+    WYZ.start('Ada Lovelace');
+    var r = await WYZ.finish({ earned: 0, possible: 30, keep: { draft: 'my essay', n: 3 } });
+    assert(r.practice && r.text && /\.wyz$/.test(r.filename), 'file expected');
+    var env = JSON.parse(r.text);
+    assert(env.wyz === 1 && env.practice === true && env.keep && !env.data && !env.key, 'envelope shape');
+    var back = await WYZ.open(r.text);
+    assert(back.keep.draft === 'my essay' && back.keep.n === 3, 'keep came back wrong');
+    var bad = JSON.parse(r.text); bad.student = 'Someone Else';
+    await throws(function () { return WYZ.open(bad); }, 'renamed file');
+    return r.filename;
+  });
+
+  var pair = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['wrapKey', 'unwrapKey']);
+  var pubJwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
+  var other = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['wrapKey', 'unwrapKey']);
+
+  await test('teacherKey refuses a weak or malformed key', async function () {
+    await throws(function () { WYZ.teacherKey({ kty: 'RSA', n: 'abc', e: 'AQAB' }); }, 'short key');
+    await throws(function () { WYZ.teacherKey({ kty: 'EC', x: 'a', y: 'b' }); }, 'not RSA');
+    await throws(function () { WYZ.teacherKey('nope'); }, 'a string');
+    assert(WYZ.practice === true, 'a refused key must not switch practice off');
+  });
+
+  var sealed = null;
+  await test('sealed run: the file opens with that teacher\'s private key, and only that one', async function () {
+    WYZ.teacherKey(pubJwk);
+    assert(WYZ.practice === false, 'WYZ.practice should be false with a key');
+    WYZ.start('Grace Hopper'); WYZ.log('answer', { q: 1, given: 'b', right: true }); WYZ.log('hint', { q: 2 });
+    var r = await WYZ.finish({ earned: 20, possible: 30, tier: 'Pass', sections: [{ id: 'a', title: 'A', earned: 20, possible: 30 }], extra: { answers: ['b'] } });
+    assert(r.practice === false && r.text && /^WYZ_kit-selftest_Grace-Hopper_\d{4}-\d\d-\d\d_\d{4}\.wyz$/.test(r.filename), 'filename ' + r.filename);
+    var env = JSON.parse(r.text); sealed = env;
+    assert(env.wyz === 1 && env.kit === WYZ.kit && env.lesson === 'kit-selftest' && env.student === 'Grace Hopper' && env.badge === r.badge, 'header');
+    assert(env.key && env.iv && env.data && !env.practice, 'crypto fields');
+    assert(r.text.indexOf('Pass') < 0 && r.text.indexOf('"earned"') < 0, 'the score must not be readable in the file');
+    var p = await teacherOpen(env, pair.privateKey);
+    assert(p.score.earned === 20 && p.score.possible === 30 && p.tier === 'Pass' && p.badge === env.badge && p.practice === false, 'payload');
+    assert(p.events.length === 3 && p.events[1].given === 'b' && p.extra.answers[0] === 'b', 'events/extra');
+    await throws(function () { return teacherOpen(env, other.privateKey); }, 'another teacher\'s key');
+    return r.filename;
+  });
+
+  await test('an edited result file does not open', async function () {
+    var t = JSON.parse(JSON.stringify(sealed)); t.student = 'Somebody Else';
+    await throws(function () { return teacherOpen(t, pair.privateKey); }, 'changed header');
+    var t2 = JSON.parse(JSON.stringify(sealed)); t2.data = t2.data.slice(0, 20) + (t2.data[20] === 'A' ? 'B' : 'A') + t2.data.slice(21);
+    await throws(function () { return teacherOpen(t2, pair.privateKey); }, 'changed data');
+  });
+
+  await test('save and resume: state, clock and log come back; the teacher can open a save too', async function () {
+    WYZ.start('Grace Hopper'); state = { answers: ['a', 'c'], note: 'half way' }; WYZ.log('answer', { q: 2 });
+    var s = await WYZ.save();
+    assert(/^WYZ-SAVE_kit-selftest_Grace-Hopper_.*\.wyzsave$/.test(s.filename), 'save filename ' + s.filename);
+    var env = JSON.parse(s.text);
+    assert(env.wyz === 1 && env.kind === 'save' && env.key && env.kiv && env.tkey && env.data, 'save envelope');
+    var forTeacher = await teacherOpen(env, pair.privateKey, 'tkey');
+    assert(forTeacher.state.note === 'half way' && forTeacher.summary.label === '2 of 3', 'teacher view of a save');
+    state = { answers: [], note: '' }; restored = null;
+    var info = await WYZ.restore(s.text);
+    assert(restored && restored.answers.length === 2 && restored.note === 'half way', 'state not restored');
+    assert(info.name === 'Grace Hopper' && info.resumes === 1 && WYZ.session.resumes === 1, 'resume not recorded');
+    var edited = JSON.parse(s.text); edited.student = 'Ada Lovelace';
+    await throws(function () { return WYZ.restore(edited); }, 'save under another name');
+    await throws(function () { return WYZ.restore(JSON.stringify(sealed)); }, 'a result is not a save');
+    return s.id;
+  });
+
+  await test('a practice save has no teacher copy and still resumes', async function () {
+    WYZ.teacherKey(null);
+    WYZ.start('Ada Lovelace'); state = { answers: ['a'], note: 'p' };
+    var s = await WYZ.save(), env = JSON.parse(s.text);
+    assert(!env.tkey && env.key && env.kiv, 'practice save envelope');
+    restored = null; await WYZ.restore(s.text);
+    assert(restored && restored.note === 'p', 'practice save did not restore');
+  });
+
+  await test('the result card renders for a practice run and for a sealed run', async function () {
+    var card = document.getElementById('card'); card.hidden = false;
+    WYZ.start('Ada Lovelace');
+    await WYZ.endScreen(card, { earned: 30, possible: 30, tier: 'Gold' });
+    assert(/practice run/i.test(card.textContent) && !card.querySelector('.wyz-dl') && /Gold/.test(card.textContent), 'practice card');
+    WYZ.teacherKey(pubJwk); WYZ.start('Grace Hopper');
+    await WYZ.endScreen(card, { earned: 15, possible: 30 });
+    var dl = card.querySelector('.wyz-dl');
+    assert(dl && !dl.disabled && !/practice run/i.test(card.textContent) && /only your teacher can open it/.test(card.textContent), 'sealed card');
+    WYZ.teacherKey(null); card.hidden = true;
+  });
+
+  await test('the kit made no network calls', function () { assert(calls === 0, calls + ' call(s)'); });
+  window.WebSocket = RealWS; window.fetch = realFetch;
+
+  var fail = results.filter(function (r) { return !r.ok; }).length;
+  document.getElementById('sum').textContent = fail ? fail + ' of ' + results.length + ' failed' : 'All ' + results.length + ' checks passed.';
+  document.getElementById('sum').style.color = fail ? '#b3261e' : '#1f7a3d';
+  window.__selftest = { pass: results.length - fail, fail: fail, results: results };
+})();
+</script>
+</body>
+</html>

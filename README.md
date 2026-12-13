@@ -1,0 +1,118 @@
+# Wyzcon Worlds
+
+Lessons students walk into. Each world is one web page: a student types a name, does the
+work (cables a network, works a forensics case, builds a game) and gets a score. Nothing to
+install, and students never make an account.
+
+This repo is the public site and the kit every world is built on.
+
+## Where it stands
+
+Step 1 of five is done: the site, the kit and the first eight worlds. Every world runs in
+**practice mode**: the student sees a score, no result file is made, and the student's name
+and work stay in the browser. Teacher accounts, assignments and sealed results are step 2.
+`docs/ROADMAP.md` has the five steps.
+
+## Run it
+
+```
+npm install
+npm run dev        # http://localhost:5180
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | the site, with reload |
+| `npm run check` | checks the catalog, the kits, the town's doors, and that no private key is in the repo |
+| `npm run build` | runs the check, then builds to `dist/` |
+| `npm run preview` | serves `dist/` at http://localhost:5181 |
+| `npm run kits` | re-copies the kits into every world after you edit a kit |
+
+Node 22 (`.node-version`).
+
+## Where things live
+
+```
+kit/
+  wyz-lesson.js          the lesson kit: clock, log, result card, saves, teams   (kit/README.md)
+  wyz-world.js           the world kit: walkable maps                            (kit/README-world.md)
+  starters/              two working worlds to copy when you start a new one
+  selftest.html          tests the kit in a browser
+public/
+  world-files/<track>/   the worlds: one self-contained HTML file each
+  shots/                 one card picture per world (960 x 600 JPG)
+  town.html              the walkable town on the home page
+src/
+  data/worlds.js         THE CATALOG: tracks, units, worlds. The whole site reads this.
+  site/                  the pages: Landing, Catalog, WorldPage, and site.css
+  site/brand.js          name, company, contact email
+scripts/
+  port-lesson.mjs        bring a TechHub lesson over
+  update-kit.mjs         re-copy the kits into every world
+  check.mjs              npm run check
+docs/ROADMAP.md
+```
+
+Pages are `/`, `/worlds` and `/worlds/<track>/<world>`. `src/main.jsx` is the whole router.
+
+## Add a world
+
+1. Get the file in place. For a TechHub lesson:
+   `node scripts/port-lesson.mjs path/to/lesson.html --course networking`
+   and fix any `REVIEW` lines it prints. For a new world, copy a file from `kit/starters/`
+   into `public/world-files/<track>/<slug>.html`.
+2. Add it to a unit in `src/data/worlds.js`: `slug`, `title`, `kind` (`walk` or `lab`),
+   `minutes`, `summary` (one line for the card), `about` (a paragraph for its page), `skills`.
+3. Add its card picture at `public/shots/<slug>.jpg`: a screenshot of the most visual part of
+   the world, 16:10, saved at 960 x 600.
+4. `npm run check`.
+
+To change which worlds the town's doors open, edit `DOORS` in `public/town.html`. To change
+the four worlds on the home page, edit `FEATURED` in `src/data/worlds.js`. The check makes
+sure both point at worlds that exist.
+
+## Change a kit
+
+Edit `kit/wyz-lesson.js` or `kit/wyz-world.js`, bump its version, then:
+
+```
+npm run kits       # copies the new kit into every world, both starters and the town
+npm run dev        # open /kit/selftest.html: every line should say "pass"
+```
+
+Never edit the kit inside a world. The next `npm run kits` would overwrite it.
+
+## Deploy (Cloudflare Pages)
+
+- Build command: `npm run build`
+- Output directory: `dist`
+- Node version: 22 (read from `.node-version`)
+
+Cloudflare Pages serves `index.html` for any address that is not a real file, as long as the
+site has no top-level `404.html`. The router depends on that, so do not add one.
+
+The site was built to live at its own address (for example `worlds.wyzcon.com`), apart from
+any school's site.
+
+## Things to set before launch
+
+- `src/site/brand.js`: `contactEmail`. While it is empty, the custom-worlds section says
+  "Ordering opens soon" and shows no button.
+
+## Rules this repo keeps
+
+- **No student accounts and no student data.** A world takes a name and nothing else. In
+  practice mode the name never leaves the browser.
+- **No private keys in the repo.** A teacher's private key opens every result sent to that
+  teacher. `.gitignore` blocks the usual file names and `npm run check` looks for the rest.
+- **The site makes no outside requests.** Its fonts ship with it. The worlds still load their
+  fonts from Google Fonts, which is the one outside request they make (see the roadmap).
+- **Say only what is true.** The "For teachers" section lists what works today and what is
+  next. Move a line from one list to the other when it ships, and not before.
+
+## Fonts and colors
+
+Colors are the Wyzcon brand colors (`src/site/site.css`, top of the file). Headings use
+Pixelify Sans, which matches the tile worlds; text uses Atkinson Hyperlegible. Both ship
+with the site through `@fontsource`. To change a font, change the import in `src/main.jsx`
+and the `--display` or `--body` variable in `site.css`.
