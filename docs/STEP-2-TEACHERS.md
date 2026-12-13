@@ -214,8 +214,8 @@ sealed to the teacher. Before building 2b, choose one:
 ## Decided
 
 - **Where the API runs.** On its own small Hetzner cloud server, at `api.wyzcon.com`, in a US
-  location. It starts on the smallest plan (CPX02: 1 vCPU, 1 GB of memory, 20 GB of disk) and
-  is rescaled to a bigger plan when it needs it. Nothing is shared with any other project.
+  location. It starts on a small plan (CPX12: 1 vCPU, 2 GB of memory, 40 GB of disk) and is
+  rescaled to a bigger plan when it needs it. Nothing is shared with any other project.
 
 ## Hosting
 
@@ -226,9 +226,10 @@ One small server, everything in one Docker Compose project.
 - **What 2b adds.** Teams and multiplayer worlds talk over websockets, so 2b adds Django
   Channels and Redis. On a small server, serve the pages and the websockets from one ASGI
   process, not two separate ones.
-- **Memory is the limit on this plan.** Add a swap file on day one. Give every container a
-  memory limit. Keep Postgres small (a low `shared_buffers`), and two web workers at most.
-- **Build the image somewhere else** if building on the server stalls. A 1 GB server runs
+- **Memory is the limit on this plan.** 2 GB holds 2a comfortably and 2b with care. Add a swap
+  file on day one. Give every container a memory limit. Keep Postgres small (a low
+  `shared_buffers`), and two web workers at most.
+- **Build the image somewhere else** if building on the server stalls. A small server runs
   the app more easily than it builds it.
 - **Its own secrets**, in an environment file that is not in the repo.
 - **Backups.** A nightly dump of the database to storage off the server. Server snapshots are
@@ -238,8 +239,8 @@ One small server, everything in one Docker Compose project.
 
 ### When to rescale
 
-The smallest plan is for building, testing and the first few teachers. It has not been load
-tested, so do not assume a number of students.
+This plan is for building, testing and the first few teachers. It has not been load tested,
+so do not assume a number of students.
 
 - Before the first real class uses a multiplayer world, run a load test with as many fake
   students as the class has, all starting in the same minute. A class is bursty, and a live
