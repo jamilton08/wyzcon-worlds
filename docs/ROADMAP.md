@@ -14,18 +14,14 @@ What step 1 does not have, on purpose: accounts, a server, payments, result file
 
 ## 2. Teachers
 
-A teacher signs up, assigns a world to a class with a link, and gets results back.
+A teacher signs up, assigns a world to a class with a link, and gets results back that only
+that teacher can open. The design is in `docs/STEP-2-TEACHERS.md`.
 
-- Each teacher has a key pair. The public key travels with the assignment; the kit already
-  seals results to whichever key the run was given (`WYZ.teacherKey`, or
-  `team.assignment.teacherKey`).
-- A place for the teacher to open result files and saves.
-- The live board for team worlds. The team code is in the kit and needs a server:
-  the kit reads its address from `window.WYZ_API`.
-- Students still make no account. A class link and a name are all a student needs.
-
-One way to start with no server at all: the class link carries the teacher's public key, and
-the teacher opens the files students hand in. Worth trying before building accounts.
+- **2a. Assignments and results.** Teacher accounts, a key pair per teacher, an assignment
+  link per class, results collected sealed, and a grader that opens them in the teacher's
+  browser. Students still make no account: a link and a name.
+- **2b. Teams and the live board.** The team code is in the kit and the backend already.
+  It needs a decision about what the server may read while a team plays.
 
 ## 3. Studio
 
