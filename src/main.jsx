@@ -4,7 +4,7 @@ import Catalog from './site/Catalog.jsx';
 import WorldPage from './site/WorldPage.jsx';
 import NotFound from './site/NotFound.jsx';
 // Fonts ship with the site (no request to a font service).
-import '@fontsource-variable/pixelify-sans/wght.css';
+import '@fontsource-variable/oxanium/wght.css';
 import '@fontsource/atkinson-hyperlegible/latin-400.css';
 import '@fontsource/atkinson-hyperlegible/latin-700.css';
 import './site/site.css';

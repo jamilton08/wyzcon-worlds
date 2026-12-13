@@ -53,15 +53,20 @@ is left is what Wizzy says and when.
 
 ## The 3D view
 
-A preview is in: any walkable world can be drawn as low-poly 3D from the same map, with 2D as
-the fallback (`kit/README-world.md`, v0.9). Only people who open `/town?view=3d` see the
-button. Before it is offered to everyone:
+Low-poly 3D is the default look of every walkable world and of the town on the home page
+(`kit/README-world.md`, v0.10), with the 2D map as the fallback and as a button. Still to do:
 
 - Try it on real school laptops and phones. It has only been run in a test browser.
 - Give the things students sit at (racks, desks, screens) proper models; several are flat
   cutouts today.
 - Rooms: walls between rooms can hide the row behind them. Lower them or fade them.
-- Decide whether the home page town starts in 3D.
+- Small rooms sit small in the middle of the view. Bring the camera closer for them.
+- The six labs are not low-poly yet. Three of them (Save Point, Stat Check, Smart Moves) have
+  small pixel games inside: a tile board and 22 pixel sprites between them (hero, coin, slime,
+  bat, door and so on). Redraw those boards and sprites as low-poly models on the same grid, so
+  every click and every rule stays as it is. The other three (two cabling labs, the forensics
+  case) are diagrams and forms with no art to convert; the cabling ones already have walkable
+  versions (Manolo's house, parts 3 and 4).
 
 ## Smaller things, any time
 

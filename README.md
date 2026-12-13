@@ -96,6 +96,9 @@ connected to this repo, so every push to `main` builds and deploys.
 - Deploy command: `npx wrangler deploy`
 - Node version: 22 (read from `.node-version`)
 
+Branches other than `main` (every pull request) get a preview build: Cloudflare runs
+`npx wrangler preview` for them, which needs the `previews` block in `wrangler.jsonc`.
+
 `wrangler.jsonc` is what `npx wrangler deploy` reads. It says where the built site is
 (`dist`) and that any address with no file gets `index.html`, which the router depends on.
 Two things to know:
@@ -143,25 +146,34 @@ new hat or a new mascot.
 - **Wizzy inside a world** is `WYZWorld.WIZZY` in the world kit (`kit/README-world.md`, v0.8):
   the same character redrawn for the 16-pixel tile grid. The town on the home page uses it.
 
-## The 3D view (preview)
+## The 3D view
 
-A walkable world can also be drawn as low-poly 3D. Nothing about the world changes; it is a
-second way to draw the same map, and the 2D view is always there underneath.
+Walkable worlds are drawn as low-poly 3D. That is the default look (world kit 0.10): the town
+on the home page and every walkable world start in 3D. Nothing about a world changes; it is a
+second way to draw the same map, and the 2D map is always there underneath.
 
-- **Try it:** open `/town?view=3d`. From then on that browser shows a `3D` / `2D` button in
-  every walkable world. Nobody else sees the button yet.
+- **The button:** every walkable world has a `2D` / `3D` button in its top bar. The browser
+  remembers the choice. `?view=2d` or `?view=3d` in the address does the same.
 - **Where it lives:** `public/kit3d/wyz-world-3d.js` is the renderer. three.js sits beside it in
   `public/kit3d/vendor/`, copied there by `npm install` (`scripts/copy-three.mjs`); it is not
-  kept in git. The world kit holds only a small hook that loads the renderer when asked.
-- **It falls back by itself.** No WebGL, a failed load, a lost graphics context, or four
-  seconds of slow frames all put the map back in 2D with a one-line note.
-- **To offer it to everyone:** set `cfg.view3d: true` in a world, or `window.WYZ_3D = true` on
-  the page. To make a world start in 3D, `cfg.view: '3d'`.
-- **Not yet checked on a real school laptop.** Do that before turning it on for everyone.
+  kept in git. The world kit holds only a small hook that loads the renderer.
+- **It falls back by itself.** No WebGL, a failed load, a lost graphics context, or about
+  three seconds of slow frames all put the map back in 2D. After a slow or lost 3D view, that
+  browser starts in 2D from then on; the button brings 3D back.
+- **One world in 2D only:** `cfg.view3d: false`. To start one world in 2D but keep the button,
+  `cfg.view: '2d'`.
+- **The character picker** shows the same low-poly person the world will show, and the 2D
+  sprite when the world will be 2D.
+- **Card pictures:** the pictures of walkable worlds in `public/shots/` are taken in 3D.
+- **Not yet checked on a real school laptop.** It has only been run in a test browser.
 
 ## Fonts and colors
 
 Colors are the Wyzcon brand colors (`src/site/site.css`, top of the file). Headings use
-Pixelify Sans, which matches the tile worlds; text uses Atkinson Hyperlegible. Both ship
-with the site through `@fontsource`. To change a font, change the import in `src/main.jsx`
-and the `--display` or `--body` variable in `site.css`.
+Oxanium, whose letters have cut corners like the flat faces of the low-poly worlds; text
+uses Atkinson Hyperlegible. Both ship with the site through `@fontsource`. To change a font,
+change the import in `src/main.jsx` and the `--display` or `--body` variable in `site.css`.
+
+The home page's hero sits on a faceted backdrop, `src/site/facets.svg`. It is a plain
+picture made by `node scripts/make-facets.mjs` (the seed, grid and colors are at the top of
+that file). Run it again only to change the picture.
