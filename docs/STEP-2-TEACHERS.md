@@ -213,38 +213,41 @@ sealed to the teacher. Before building 2b, choose one:
 
 ## Decided
 
-- **Where the API runs.** On a Hetzner server Jonathan already runs for another of his own
-  projects, at `api.wyzcon.com`. It moves to its own server when Wyzcon grows. See "Sharing a
-  server" for the rules that keep the two apart and the move easy.
+- **Where the API runs.** On its own small Hetzner cloud server, at `api.wyzcon.com`, in a US
+  location. It starts on the smallest plan (CPX02: 1 vCPU, 1 GB of memory, 20 GB of disk) and
+  is rescaled to a bigger plan when it needs it. Nothing is shared with any other project.
 
-## Sharing a server
+## The server
 
-The API starts on a server that also runs another project. That is fine as long as the two
-stay separate in everything except the hardware.
+One small server, everything in one Docker Compose project.
 
-- **Its own Docker Compose project**, in its own folder, with its own containers and network.
-  Nothing in it refers to the other project's containers.
-- **Its own database and database user.** Its own small Postgres container is the cleanest,
-  because moving is then one volume. If memory is too tight for that, use a separate database
-  and a separate user inside the Postgres that is already there. The Wyzcon user must not be
-  able to read the other project's database, and the reverse.
-- **Its own secrets.** A different Django secret key, different database password, its own
-  environment file. Nothing copied from the other project.
-- **Its own address and certificate.** The server's web server sends `api.wyzcon.com` to the
-  Wyzcon container and nothing else.
-- **A memory limit on every Wyzcon container**, so a problem in one project cannot take the
-  other down. Check free memory before installing, and add swap if there is none.
-- **Only what 2a needs.** One web process and Postgres. No Redis, no websocket process and no
-  background worker until 2b.
-- **Its own backup.** A nightly dump of the Wyzcon database to storage off the server. Whole
-  server snapshots are a second line, not the plan.
+- **What runs in 2a.** One web process and Postgres. No Redis, no websocket process and no
+  background worker.
+- **What 2b adds.** Teams and multiplayer worlds talk over websockets, so 2b adds Django
+  Channels and Redis. On a small server, serve the pages and the websockets from one ASGI
+  process, not two separate ones.
+- **Memory is the limit on this plan.** Add a swap file on day one. Give every container a
+  memory limit. Keep Postgres small (a low `shared_buffers`), and two web workers at most.
+- **Build the image somewhere else** if building on the server stalls. A 1 GB server runs
+  the app more easily than it builds it.
+- **Its own secrets**, in an environment file that is not in the repo.
+- **Backups.** A nightly dump of the database to storage off the server. Server snapshots are
+  a second line, not the plan.
+- **Requests come only from the site's address**, and the web server in front sends
+  `api.wyzcon.com` to the app and nothing else.
 
-What sharing costs: both projects are down together when the server is, and someone who
-breaks in through either one can reach the other's files. For Wyzcon that exposes teacher
-emails and password hashes. Results stay sealed, which is what the design is for.
+### When to rescale
 
-Moving later is: start the same Compose project on the new server, restore last night's
-dump, point `api.wyzcon.com` at it.
+The smallest plan is for building, testing and the first few teachers. It has not been load
+tested, so do not assume a number of students.
+
+- Before the first real class uses a multiplayer world, run a load test with as many fake
+  students as the class has, all starting in the same minute. A class is bursty, and a live
+  lesson is the worst time to find the limit.
+- Rescaling takes a few minutes with the server off. Keep the disk at its original size when
+  moving up, so moving back down stays possible.
+- Plans are billed by the hour, so the server can be moved up for the day of a pilot and back
+  down afterwards.
 
 The privacy notice names where the server is, because schools ask.
 
