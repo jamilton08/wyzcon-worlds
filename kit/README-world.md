@@ -1,4 +1,4 @@
-# Wyzcon world kit v0.7
+# Wyzcon world kit v0.8
 
 Turns a world's work screen into a walkable top-down map. It goes with the Wyzcon lesson kit v2.0
 (`kit/README.md`): the lesson kit does the clock, the log, saves and the result; this kit replaces
@@ -6,6 +6,14 @@ Turns a world's work screen into a walkable top-down map. It goes with the Wyzco
 
 It began as the HSCT world kit v0.6. The version notes below (v0.2 to v0.6) are kept because they
 are still the best description of each feature. v0.7 changed names only: `WYZWorld`, `WYZ`, `wyz-`.
+
+New in v0.8 — Wizzy, and NPCs with their own sprite
+- `{ type: 'npc', x, y, name: 'Wizzy', art: WYZWorld.WIZZY, say: [...] }` puts Wizzy, the Wyzcon mascot,
+  in a world: the blue wizard hat with a face and a wand, drawn for the tile grid.
+- Any NPC can bring its own sprite the same way: `art: { rows: ['..BB..', ...], colors: { B: '#3aa3ee' } }`.
+  One character is one pixel, `.` is empty, up to 16 wide. It stands on its tile, centered, and bobs
+  like every other NPC. An NPC with `art` ignores `look` and `facing`.
+Everything in v0.7 works unchanged.
 
 Files
 - kit/wyz-world.js                              the kit (inline it after wyz-lesson.js, between <!-- WYZ WORLD START/END -->)

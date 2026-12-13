@@ -41,10 +41,12 @@ kit/
 public/
   world-files/<track>/   the worlds: one self-contained HTML file each
   shots/                 one card picture per world (960 x 600 JPG)
+  wizzy.png, wizzy-96.png, favicon.png, apple-touch-icon.png    Wizzy, the mascot
   town.html              the walkable town on the home page
 src/
   data/worlds.js         THE CATALOG: tracks, units, worlds. The whole site reads this.
   site/                  the pages: Landing, Catalog, WorldPage, and site.css
+  site/hat.js            the spinning Wyzcon hat
   site/brand.js          name, company, contact email
 scripts/
   port-lesson.mjs        bring a TechHub lesson over
@@ -109,6 +111,23 @@ any school's site.
   fonts from Google Fonts, which is the one outside request they make (see the roadmap).
 - **Say only what is true.** The "For teachers" section lists what works today and what is
   next. Move a line from one list to the other when it ships, and not before.
+
+## The brand: Wizzy and the hat
+
+Both come from wyzcon.com (the `wyzcon-landing` repo). Use them as they are; do not draw a
+new hat or a new mascot.
+
+- **Wizzy** is the mascot: the blue wizard hat with a face and a wand. `public/wizzy.png` is
+  the full picture, `public/wizzy-96.png` the small mark beside the name, and `favicon.png`
+  and `apple-touch-icon.png` the tab and home-screen icons. All four were cut from a frame of
+  `wyzcon-landing/public/wizzy.mp4`. To replace them with the official artwork, save it over
+  `public/wizzy.png` (transparent background) and remake the three smaller files from it.
+- **The spinning hat** on the home page is the hat from wyzcon.com's hero
+  (`wyzcon-landing/src/views/WizardHat.js`): the same points, tilt, camera, color and speed.
+  `src/site/hat.js` draws it on a 2D canvas instead of with three.js, so the site stays small
+  and the hat shows even where WebGL is off. Change the hat there and nowhere else.
+- **Wizzy inside a world** is `WYZWorld.WIZZY` in the world kit (`kit/README-world.md`, v0.8):
+  the same character redrawn for the 16-pixel tile grid. The town on the home page uses it.
 
 ## Fonts and colors
 

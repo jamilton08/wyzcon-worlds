@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
-import { Nav, Footer, Hat, useTitle } from './Layout.jsx';
+import { Nav, Footer, useTitle } from './Layout.jsx';
+import SpinningHat from './SpinningHat.jsx';
 import WorldCard from './WorldCard.jsx';
 import { BRAND, mailto } from './brand.js';
 import { COMING, FEATURED, KINDS, allWorlds, worldShot } from '../data/worlds.js';
 
 /**
- * The live town in the hero. It is a real world (public/town.html) in an iframe.
+ * The live town in the hero, with the Wyzcon hat turning on top of its screen.
+ * The town is a real world (public/town.html) in an iframe.
  * The frame grows to fit when a door card is taller than the map (phones).
  */
 function Town() {
@@ -36,6 +38,7 @@ function Town() {
   }, []);
   return (
     <figure className="town">
+      <SpinningHat className="town-hat" />
       <div className="town-screen">
         <iframe ref={frame} src="/town.html" title="Wyzcon Town, a small world you can walk around" loading="eager" />
       </div>
@@ -160,7 +163,8 @@ export default function Landing() {
                 ? <p><a className="btn btn-bright" href={custom}>Ask about a custom world</a></p>
                 : <p className="soon">Ordering opens soon. Until then, the catalog shows what a custom world can do.</p>}
             </div>
-            <div className="custom-hat"><Hat size={176} /></div>
+            <img className="custom-wizzy" src="/wizzy.png" width="483" height="580" loading="lazy"
+              alt="Wizzy, the Wyzcon mascot: a smiling blue wizard hat holding up a wand" />
           </div>
         </section>
       </main>
