@@ -1,16 +1,12 @@
 import { useEffect } from 'react';
 import { BRAND } from './brand.js';
 
-/** Wizzy's hat, drawn on a 16-pixel grid so it matches the tile worlds. */
-export function Hat({ size = 28 }) {
-  return (
-    <svg className="hat" width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
-      <path fill="#7c3aed" d="M9 1h2v1h-1v1H9zM8 3h2v2H8zM7 5h4v2H7zM6 7h6v2H6zM5 9h8v2H5z" />
-      <path fill="#a78bfa" d="M8 3h1v2H8zM7 5h1v2H7zM6 7h1v2H6zM5 9h1v2H5z" />
-      <path fill="#21d4fd" d="M2 11h13v2H2z" />
-      <path fill="#f8fafc" d="M11 1h1v1h-1zM9 6h1v1H9z" />
-    </svg>
-  );
+/**
+ * Wizzy, the Wyzcon mascot, as the small mark beside the name.
+ * The picture is public/wizzy-96.png (80 x 96); `height` is how tall to show it.
+ */
+export function Wizzy({ height = 44 }) {
+  return <img className="wizzy-mark" src="/wizzy-96.png" alt="" width="80" height="96" style={{ height, width: 'auto' }} />;
 }
 
 export function useTitle(title) {
@@ -22,7 +18,7 @@ export function Nav({ here }) {
     <header className="nav">
       <a className="skip" href="#main">Skip to the page</a>
       <div className="wrap nav-row">
-        <a className="brand" href="/"><Hat /><span>{BRAND.name}</span></a>
+        <a className="brand" href="/"><Wizzy /><span>{BRAND.name}</span></a>
         <nav aria-label="Site">
           <a href="/worlds" aria-current={here === 'worlds' ? 'page' : undefined}>Worlds</a>
           <a href="/#teachers">For teachers</a>
@@ -37,7 +33,7 @@ export function Footer() {
   return (
     <footer className="foot">
       <div className="wrap foot-row">
-        <a className="brand" href="/"><Hat size={22} /><span>{BRAND.name}</span></a>
+        <a className="brand" href="/"><Wizzy height={30} /><span>{BRAND.name}</span></a>
         <p>Worlds run in the browser. Students never make an account.</p>
         <p className="foot-fine">© {new Date().getFullYear()} {BRAND.company}</p>
       </div>

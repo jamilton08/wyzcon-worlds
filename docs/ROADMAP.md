@@ -48,7 +48,8 @@ Algebra I first.
 ## 5. Wizzy
 
 Wizzy as the guide inside every world: hints, a recap at the end, the same character from the
-town on the home page.
+town on the home page. The sprite is already in the world kit (`WYZWorld.WIZZY`, v0.8); what
+is left is what Wizzy says and when.
 
 ## Smaller things, any time
 
@@ -59,3 +60,6 @@ town on the home page.
 - The world kit's "Back to the map" button is still the old blue. Pass each world's accent
   through.
 - Card pictures are made by hand. A script could take them.
+- Move to a newer Vite. `npm install` reports two audit warnings (esbuild, and Vite through
+  it). They are about the local dev server, not the deployed site, and the fix is a major
+  Vite upgrade.

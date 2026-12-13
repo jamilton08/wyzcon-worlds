@@ -58,9 +58,9 @@ ul { margin: 0; padding: 0; list-style: none; }
 /* ---------- nav and footer ---------- */
 .nav { background: var(--midnight); color: #fff; position: relative; }
 .nav-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; flex-wrap: wrap; }
-.brand { display: inline-flex; align-items: center; gap: 10px; font: 600 1.35rem/1 var(--display); color: #fff; text-decoration: none; }
+.brand { display: inline-flex; align-items: center; gap: 8px; font: 600 1.35rem/1 var(--display); color: #fff; text-decoration: none; }
 .brand:hover { color: var(--cyan); }
-.hat { flex: none; }
+.wizzy-mark { flex: none; }
 .nav nav { display: flex; gap: 4px 22px; flex-wrap: wrap; }
 .nav nav a { color: #dcd9ff; text-decoration: none; font-weight: 700; padding: 8px 0; border-bottom: var(--step) solid transparent; }
 .nav nav a:hover { color: #fff; border-bottom-color: var(--cyan); }
@@ -88,6 +88,10 @@ ul { margin: 0; padding: 0; list-style: none; }
 .hero .btn-line:hover { color: var(--cyan); }
 
 .town { margin: 0; }
+/* The Wyzcon hat sits on the town's screen. Its canvas has empty space around the hat, so
+   the negative margins bring the brim down onto the screen's top edge. */
+.spinning-hat { display: block; touch-action: pan-y; }
+.town-hat { width: 320px; height: 266px; margin: -36px auto -47px 4px; }
 .town-screen { border: var(--step) solid var(--cyan); background: var(--night); box-shadow: calc(var(--step) * 2) calc(var(--step) * 2) 0 var(--night); line-height: 0; }
 .town-screen iframe { display: block; width: 100%; aspect-ratio: 5 / 3; border: 0; background: var(--night); }
 .town figcaption { margin-top: 18px; color: #e4e2ff; font-size: 0.98rem; max-width: 60ch; }
@@ -154,7 +158,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 /* ---------- custom ---------- */
 .custom { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 48px; align-items: center; }
-.custom-hat { image-rendering: pixelated; }
+.custom-wizzy { width: 230px; height: auto; margin-right: 24px; }
 .custom h2 { max-width: 20ch; }
 .custom p { max-width: 60ch; margin-top: 16px; color: #e4e2ff; }
 .custom .soon { color: #fff; font-weight: 700; border-left: var(--step) solid var(--cyan); padding-left: 14px; }
@@ -217,7 +221,8 @@ ul { margin: 0; padding: 0; list-style: none; }
   .hero-grid { grid-template-columns: 1fr; }
   .hero h1 { max-width: 12ch; }
   .status, .about { grid-template-columns: 1fr; }
-  .custom-hat { display: none; }
+  .custom { grid-template-columns: 1fr; }
+  .custom-wizzy { width: 150px; margin: 0; }
 }
 @media (max-width: 560px) {
   .wrap { padding: 0 16px; }
@@ -226,6 +231,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   .nav nav { gap: 4px 16px; font-size: 0.95rem; }
   .foot-fine { margin-left: 0; }
   .town-screen { box-shadow: var(--step) var(--step) 0 var(--night); }
+  .town-hat { width: 250px; height: 208px; margin: -20px auto -37px 0; }
   .world-frame iframe { min-height: 560px; }
 }
 @media (prefers-reduced-motion: reduce) {

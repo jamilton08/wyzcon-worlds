@@ -41,16 +41,19 @@ kit/
 public/
   world-files/<track>/   the worlds: one self-contained HTML file each
   shots/                 one card picture per world (960 x 600 JPG)
+  wizzy.png, wizzy-96.png, favicon.png, apple-touch-icon.png    Wizzy, the mascot
   town.html              the walkable town on the home page
 src/
   data/worlds.js         THE CATALOG: tracks, units, worlds. The whole site reads this.
   site/                  the pages: Landing, Catalog, WorldPage, and site.css
+  site/hat.js            the spinning Wyzcon hat
   site/brand.js          name, company, contact email
 scripts/
   port-lesson.mjs        bring a TechHub lesson over
   update-kit.mjs         re-copy the kits into every world
   check.mjs              npm run check
 docs/ROADMAP.md
+wrangler.jsonc           how Cloudflare serves the site
 ```
 
 Pages are `/`, `/worlds` and `/worlds/<track>/<world>`. `src/main.jsx` is the whole router.
@@ -82,17 +85,28 @@ npm run dev        # open /kit/selftest.html: every line should say "pass"
 
 Never edit the kit inside a world. The next `npm run kits` would overwrite it.
 
-## Deploy (Cloudflare Pages)
+## Deploy (Cloudflare Workers)
+
+The site is a Cloudflare Worker named `wyzcon-worlds` that serves the built files. It is
+connected to this repo, so every push to `main` builds and deploys.
 
 - Build command: `npm run build`
-- Output directory: `dist`
+- Deploy command: `npx wrangler deploy`
 - Node version: 22 (read from `.node-version`)
 
-Cloudflare Pages serves `index.html` for any address that is not a real file, as long as the
-site has no top-level `404.html`. The router depends on that, so do not add one.
+`wrangler.jsonc` is what `npx wrangler deploy` reads. It says where the built site is
+(`dist`) and that any address with no file gets `index.html`, which the router depends on.
+Two things to know:
+
+- `name` in `wrangler.jsonc` has to match the Worker's name in the Cloudflare dashboard. If
+  you rename one, rename the other.
+- Without `wrangler.jsonc`, Wrangler tries to set the project up by itself and stops with
+  "The version of Vite ... cannot be automatically configured". Keep the file.
+
+To try the site the way Cloudflare serves it: `npm run build`, then `npx wrangler dev`.
 
 The site was built to live at its own address (for example `worlds.wyzcon.com`), apart from
-any school's site.
+any school's site. Add that as a custom domain on the Worker in the Cloudflare dashboard.
 
 ## Things to set before launch
 
@@ -109,6 +123,23 @@ any school's site.
   fonts from Google Fonts, which is the one outside request they make (see the roadmap).
 - **Say only what is true.** The "For teachers" section lists what works today and what is
   next. Move a line from one list to the other when it ships, and not before.
+
+## The brand: Wizzy and the hat
+
+Both come from wyzcon.com (the `wyzcon-landing` repo). Use them as they are; do not draw a
+new hat or a new mascot.
+
+- **Wizzy** is the mascot: the blue wizard hat with a face and a wand. `public/wizzy.png` is
+  the full picture, `public/wizzy-96.png` the small mark beside the name, and `favicon.png`
+  and `apple-touch-icon.png` the tab and home-screen icons. All four were cut from a frame of
+  `wyzcon-landing/public/wizzy.mp4`. To replace them with the official artwork, save it over
+  `public/wizzy.png` (transparent background) and remake the three smaller files from it.
+- **The spinning hat** on the home page is the hat from wyzcon.com's hero
+  (`wyzcon-landing/src/views/WizardHat.js`): the same points, tilt, camera, color and speed.
+  `src/site/hat.js` draws it on a 2D canvas instead of with three.js, so the site stays small
+  and the hat shows even where WebGL is off. Change the hat there and nowhere else.
+- **Wizzy inside a world** is `WYZWorld.WIZZY` in the world kit (`kit/README-world.md`, v0.8):
+  the same character redrawn for the 16-pixel tile grid. The town on the home page uses it.
 
 ## Fonts and colors
 

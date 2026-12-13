@@ -7,7 +7,7 @@
 <!--
   WYZCON TOWN: the little walkable map on the home page.
   It is a real world built on the world kit (no lesson kit, no score, no name): four buildings,
-  and each door opens a card that links to one world in the catalog. The home page embeds this
+  Wizzy to talk to, and each door opens a card that links to one world in the catalog. The home page embeds this
   file in an iframe, so its styles and keys stay out of the site's way.
 
   To change which worlds the doors open, edit DOORS below. `npm run check` makes sure every
@@ -43,7 +43,7 @@
 <!-- WYZ WORLD START — do not edit; copy the whole block from kit/wyz-world.js (node scripts/update-kit.mjs) -->
 <script>
 /* ============================================================================
-   WYZCON WORLD KIT  v0.7  (goes with WYZCON LESSON KIT v2.0)
+   WYZCON WORLD KIT  v0.8  (goes with WYZCON LESSON KIT v2.0)
    A lesson's work screen as a small top-down world: the student makes a
    character, walks a tile map Pokémon-style, talks to NPCs, reads signs,
    enters buildings, and sits down at a desk, whiteboard or computer to do a
@@ -85,6 +85,10 @@
        { type: 'portal', x, y, to: { panel: 'quiz' } }          step on → open a panel
        { type: 'npc', x, y, name, look, facing, say }           press A facing it
            say: 'text' | ['line', 'line'] | (ctx) => string|array   (ctx = { state, world })
+           art: { rows: ['..BB..', ...], colors: { B: '#3aa3ee' } }   (v0.8) the NPC's own sprite in
+           place of a person: one character per pixel, '.' is empty, up to 16 wide. It stands
+           on its tile, centered.
+       { type: 'npc', x, y, name: 'Wizzy', art: WYZWorld.WIZZY, say }   Wizzy, the Wyzcon mascot
        { type: 'sign', x, y, text }                             press A facing it
        { type: 'hotspot', x, y, panel, label, icon,             press A facing it → panel
          locked: (ctx) => false | 'why it is locked' }          icon: desk | pc | board | chest | flag
@@ -330,6 +334,40 @@
     return cv;
   }
   function drawSprite(c, look, dir, frame, px, py) { c.drawImage(sprite(look, dir, frame), Math.round(px + 2), Math.round(py - 6)); }
+  /* v0.8: an NPC's own sprite (npc.art). Painted once from its rows, then reused. */
+  var artCache = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function artSprite(art) {
+    var hit = artCache && artCache.get(art);
+    if (hit) return hit;
+    var rows = Array.isArray(art.rows) ? art.rows : [], w = 1;
+    rows.forEach(function (r) { w = Math.max(w, String(r).length); });
+    var cv = document.createElement('canvas'); cv.width = w; cv.height = Math.max(1, rows.length);
+    var c = cv.getContext('2d'), colors = art.colors || {};
+    rows.forEach(function (r, y) { r = String(r); for (var x = 0; x < r.length; x++) { var col = colors[r[x]]; if (col) { c.fillStyle = col; c.fillRect(x, y, 1, 1); } } });
+    if (artCache) artCache.set(art, cv);
+    return cv;
+  }
+  /* Wizzy, the Wyzcon mascot: a blue wizard hat with a face and a wand. */
+  var WIZZY = {
+    rows: [
+      '..............Y.',
+      '....LB.......YYY',
+      '...LBB........Y.',
+      '...LBBB.......S.',
+      '....LBBB......S.',
+      '....LBBBB.....S.',
+      '...LBBBBBB...BS.',
+      '...LWWBWWBB..BB.',
+      '..LBWKBWKBBBBB..',
+      '..LBBBBBBBBB....',
+      '..LBKKKKKKBBB...',
+      '.LBBBKRRKBBBB...',
+      '.LBBBBBBBBBBBB..',
+      'DBBBBBBBBBBBBBBD',
+      '.DDDDDDDDDDDDDD.'
+    ],
+    colors: { B: '#3aa3ee', L: '#7fd3fb', D: '#1c5fc4', W: '#ffffff', K: '#10131f', R: '#f47c6c', Y: '#ffd84d', S: '#7a4a25' }
+  };
 
   /* ------------------------------------------------------------ the world */
   function create(cfg) {
@@ -796,7 +834,7 @@
       var drawables = [];
       map.objs.forEach(function (o) {
         if (evalProp(o.hidden)) return;
-        if (o.type === 'npc') drawables.push({ y: o.y * T, f: function () { var look = Object.assign({}, DEFAULT_LOOK, o.look || {}); var bob = Math.floor(frameClock / 600) % 2; drawSprite(ctx, look, o._face || o.facing || 'down', 0, o.x * T - ox, o.y * T - oy - bob); } });
+        if (o.type === 'npc') drawables.push({ y: o.y * T, f: function () { var bob = Math.floor(frameClock / 600) % 2; if (o.art) { var a = artSprite(o.art); ctx.drawImage(a, Math.round(o.x * T - ox + (T - a.width) / 2), Math.round(o.y * T - oy + T - a.height - bob)); return; } var look = Object.assign({}, DEFAULT_LOOK, o.look || {}); drawSprite(ctx, look, o._face || o.facing || 'down', 0, o.x * T - ox, o.y * T - oy - bob); } });
         if (o.type === 'hotspot') drawables.push({ y: o.y * T - 1, f: function () { ctx.save(); ctx.translate(o.x * T - ox, o.y * T - oy); (ICON_PAINT[o.icon] || ICON_PAINT.desk)(ctx); ctx.restore(); drawMarker(o, o.x * T - ox, o.y * T - oy); } });
         if (o.type === 'item' && !isPicked(o)) drawables.push({ y: o.y * T - 2, f: function () { var bob = Math.round(Math.sin(frameClock / 250 + o.x) * 1.5); ctx.save(); ctx.translate(o.x * T - ox, o.y * T - oy + bob); (ICON_PAINT[o.icon] || ICON_PAINT.coin)(ctx); ctx.restore(); } });
         if (o.type === 'portal' && o.to && o.to.panel) drawables.push({ y: o.y * T - 1, f: function () { drawMarker(o, o.x * T - ox, o.y * T - oy - 10); } });
@@ -956,7 +994,7 @@
     + '.hw-swatches{display:grid;gap:8px;flex:1;min-width:220px}.hw-row{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;font-size:14px}.hw-row>div{display:flex;flex-wrap:wrap;gap:5px}.hw-sw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(0,0,0,.15);cursor:pointer;padding:0}.hw-sw.none{background:repeating-linear-gradient(45deg,#ddd 0 3px,#fff 3px 6px) !important}.hw-sw.on{border-color:#101a3f;box-shadow:0 0 0 2px #fff,0 0 0 4px #1f3fae}.hw-rand{justify-self:start;font:600 13px inherit;padding:6px 11px;border-radius:999px;border:1.5px solid var(--line,#d3d9ee);background:#fff;cursor:pointer}';
   function injectCss() { if (document.getElementById('wyz-world-css')) return; var s = document.createElement('style'); s.id = 'wyz-world-css'; s.textContent = CSS; document.head.appendChild(s); }
 
-  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, version: '0.7' };
+  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, WIZZY: WIZZY, version: '0.8' };
 })();
 </script>
 <!-- WYZ WORLD END -->
@@ -1022,7 +1060,7 @@ const world = WYZWorld.create({
         { type: 'building', x: 16, y: 1, w: 4, h: 4, label: 'Game lab', color: '#7c3aed', door: { x: 17, y: 4 } },
         { type: 'portal', x: 17, y: 4, to: { panel: 'studio' } },
         { type: 'sign', x: 8, y: 7, text: ['Wyzcon Town.', 'Every building is a class you can play. Walk into a door to see what is inside.'] },
-        { type: 'npc', x: 11, y: 8, name: 'Wizzy', facing: 'left', look: { skin: '#f1c27d', hair: '#e5e7eb', shirt: '#7c3aed', pants: '#312e81', hat: '#7c3aed' },
+        { type: 'npc', x: 11, y: 8, name: 'Wizzy', art: WYZWorld.WIZZY,
           say: ['I\'m Wizzy. Welcome to town.', 'Students do the work inside the world: cable the router, read the logs, fix the bug.', 'Try a door. The Rivera home is a good first one.'] },
       ],
     },
