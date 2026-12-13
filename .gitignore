@@ -10,3 +10,7 @@ dist/
 *private-key*
 *private_key*
 *.pem
+
+# Wrangler (Cloudflare) working files
+.wrangler/
+.dev.vars*

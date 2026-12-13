@@ -1,0 +1,14 @@
+// How Cloudflare serves the site. The build makes dist/; this file tells Cloudflare what to do with it.
+// Cloudflare runs `npm run build`, then `npx wrangler deploy`, which reads this file.
+{
+  // Must match the Worker's name in the Cloudflare dashboard, or the deploy is refused.
+  "name": "wyzcon-worlds",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    // The built site.
+    "directory": "./dist",
+    // Any address that is not a real file gets index.html, and src/main.jsx reads the path.
+    // The site's router depends on this line.
+    "not_found_handling": "single-page-application"
+  }
+}

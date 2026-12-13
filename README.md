@@ -53,6 +53,7 @@ scripts/
   update-kit.mjs         re-copy the kits into every world
   check.mjs              npm run check
 docs/ROADMAP.md
+wrangler.jsonc           how Cloudflare serves the site
 ```
 
 Pages are `/`, `/worlds` and `/worlds/<track>/<world>`. `src/main.jsx` is the whole router.
@@ -84,17 +85,28 @@ npm run dev        # open /kit/selftest.html: every line should say "pass"
 
 Never edit the kit inside a world. The next `npm run kits` would overwrite it.
 
-## Deploy (Cloudflare Pages)
+## Deploy (Cloudflare Workers)
+
+The site is a Cloudflare Worker named `wyzcon-worlds` that serves the built files. It is
+connected to this repo, so every push to `main` builds and deploys.
 
 - Build command: `npm run build`
-- Output directory: `dist`
+- Deploy command: `npx wrangler deploy`
 - Node version: 22 (read from `.node-version`)
 
-Cloudflare Pages serves `index.html` for any address that is not a real file, as long as the
-site has no top-level `404.html`. The router depends on that, so do not add one.
+`wrangler.jsonc` is what `npx wrangler deploy` reads. It says where the built site is
+(`dist`) and that any address with no file gets `index.html`, which the router depends on.
+Two things to know:
+
+- `name` in `wrangler.jsonc` has to match the Worker's name in the Cloudflare dashboard. If
+  you rename one, rename the other.
+- Without `wrangler.jsonc`, Wrangler tries to set the project up by itself and stops with
+  "The version of Vite ... cannot be automatically configured". Keep the file.
+
+To try the site the way Cloudflare serves it: `npm run build`, then `npx wrangler dev`.
 
 The site was built to live at its own address (for example `worlds.wyzcon.com`), apart from
-any school's site.
+any school's site. Add that as a custom domain on the Worker in the Cloudflare dashboard.
 
 ## Things to set before launch
 

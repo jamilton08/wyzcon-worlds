@@ -9,8 +9,8 @@ import '@fontsource/atkinson-hyperlegible/latin-400.css';
 import '@fontsource/atkinson-hyperlegible/latin-700.css';
 import './site/site.css';
 
-// Tiny path router. Cloudflare Pages serves index.html for any address that is not a
-// real file (as long as there is no top-level 404.html), so this also runs on a direct visit.
+// Tiny path router. Cloudflare serves index.html for any address that is not a real file
+// (wrangler.jsonc: not_found_handling), so this also runs on a direct visit.
 //   /                            home
 //   /worlds                      the catalog (?track=, ?kind=, ?q= are optional filters)
 //   /worlds/<track>/<world>      one world, played in the page

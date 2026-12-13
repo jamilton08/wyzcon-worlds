@@ -60,3 +60,6 @@ is left is what Wizzy says and when.
 - The world kit's "Back to the map" button is still the old blue. Pass each world's accent
   through.
 - Card pictures are made by hand. A script could take them.
+- Move to a newer Vite. `npm install` reports two audit warnings (esbuild, and Vite through
+  it). They are about the local dev server, not the deployed site, and the fix is a major
+  Vite upgrade.
