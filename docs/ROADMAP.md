@@ -61,8 +61,12 @@ Low-poly 3D is the default look of every walkable world and of the town on the h
   cutouts today.
 - Rooms: walls between rooms can hide the row behind them. Lower them or fade them.
 - Small rooms sit small in the middle of the view. Bring the camera closer for them.
-- The character picker still shows the 2D pixel character.
-- The six labs have no map to walk, so nothing about them is 3D.
+- The six labs are not low-poly yet. Three of them (Save Point, Stat Check, Smart Moves) have
+  small pixel games inside: a tile board and 22 pixel sprites between them (hero, coin, slime,
+  bat, door and so on). Redraw those boards and sprites as low-poly models on the same grid, so
+  every click and every rule stays as it is. The other three (two cabling labs, the forensics
+  case) are diagrams and forms with no art to convert; the cabling ones already have walkable
+  versions (Manolo's house, parts 3 and 4).
 
 ## Smaller things, any time
 

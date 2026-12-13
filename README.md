@@ -159,12 +159,18 @@ second way to draw the same map, and the 2D map is always there underneath.
   browser starts in 2D from then on; the button brings 3D back.
 - **One world in 2D only:** `cfg.view3d: false`. To start one world in 2D but keep the button,
   `cfg.view: '2d'`.
+- **The character picker** shows the same low-poly person the world will show, and the 2D
+  sprite when the world will be 2D.
 - **Card pictures:** the pictures of walkable worlds in `public/shots/` are taken in 3D.
 - **Not yet checked on a real school laptop.** It has only been run in a test browser.
 
 ## Fonts and colors
 
 Colors are the Wyzcon brand colors (`src/site/site.css`, top of the file). Headings use
-Pixelify Sans, which matches the tile worlds; text uses Atkinson Hyperlegible. Both ship
-with the site through `@fontsource`. To change a font, change the import in `src/main.jsx`
-and the `--display` or `--body` variable in `site.css`.
+Oxanium, whose letters have cut corners like the flat faces of the low-poly worlds; text
+uses Atkinson Hyperlegible. Both ship with the site through `@fontsource`. To change a font,
+change the import in `src/main.jsx` and the `--display` or `--body` variable in `site.css`.
+
+The home page's hero sits on a faceted backdrop, `src/site/facets.svg`. It is a plain
+picture made by `node scripts/make-facets.mjs` (the seed, grid and colors are at the top of
+that file). Run it again only to change the picture.

@@ -1473,6 +1473,8 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
      cfg.view: '3d' | '2d'   which view to start in (default: the player's last choice,
                              else 3D). ?view=3d or ?view=2d in the address wins.
      cfg.view3d: false       no 3D for this world, and no button.
+     The character picker shows the low-poly person too, whenever the world would start in 3D
+     (characterPicker(el, { view3d: false }) keeps the 2D sprite).
      world.view              '2d' or '3d' right now · world.setView('3d' | '2d')
 
    NEW IN v0.6 — a lesson can add tiles, and vehicles can be ships:
@@ -2249,10 +2251,7 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
        it read access to the world, and switches between the two canvases. */
     var view3d = null, cv3 = null, loading3d = false, btn3d = mount.querySelector('.hw-3d-btn');
     var URL_3D = cfg.view3dUrl || window.WYZ_3D_URL || '/kit3d/wyz-world-3d.js';
-    function can3d() {
-      if (cfg.view3d === false || !/^https?:$/.test(location.protocol)) return false;
-      try { var t = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (t.getContext('webgl2') || t.getContext('webgl'))); } catch (e) { return false; }
-    }
+    function can3d() { return cfg.view3d !== false && /^https?:$/.test(location.protocol) && hasWebGL(); }
     function is3d() { return !!(view3d && view3d.on); }
     function remember3d(v) { try { localStorage.setItem('wyz:view', v); } catch (e) {} }
     function stored3d() { try { return localStorage.getItem('wyz:view'); } catch (e) { return null; } }
@@ -2356,6 +2355,15 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
   }
 
   /* ------------------------------------------------- character creator */
+  /* Can this browser draw 3D at all? Asked once. */
+  var webglOk;
+  function hasWebGL() {
+    if (webglOk === undefined) {
+      try { var t = document.createElement('canvas'); webglOk = !!(window.WebGLRenderingContext && (t.getContext('webgl2') || t.getContext('webgl'))); } catch (e) { webglOk = false; }
+    }
+    return webglOk;
+  }
+
   function characterPicker(el, opts) {
     el = typeof el === 'string' ? document.querySelector(el) : el;
     injectCss();
@@ -2367,16 +2375,34 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
       + rows.map(function (r) { return '<div class="hw-row"><span>' + r[1] + '</span><div>' + r[2].map(function (c) { return '<button type="button" data-k="' + r[0] + '" data-c="' + (c || '') + '" class="hw-sw' + (c ? '' : ' none') + '" style="background:' + (c || 'transparent') + '" aria-label="' + r[1] + ' ' + (c || 'none') + '"></button>'; }).join('') + '</div></div>'; }).join('')
       + '<button type="button" class="hw-rand">Surprise me</button></div></div>';
     var cvs = el.querySelector('canvas'), c = cvs.getContext('2d'); c.imageSmoothingEnabled = false;
+    var p3 = null;   /* v0.10: the 3D picture of the character, when the world will be 3D too */
     function paint() {
-      c.clearRect(0, 0, 48, 64); c.save(); c.scale(4, 4); c.drawImage(sprite(look, dir, frame), 0, 0); c.restore();
+      if (p3) p3.set(look, dir, frame ? 0.5 : -0.5);
+      else { c.clearRect(0, 0, 48, 64); c.save(); c.scale(4, 4); c.drawImage(sprite(look, dir, frame), 0, 0); c.restore(); }
       el.querySelectorAll('.hw-sw').forEach(function (b) { b.classList.toggle('on', (look[b.dataset.k] || '') === b.dataset.c); });
       if (opts.onChange) opts.onChange(Object.assign({}, look));
     }
     el.querySelectorAll('.hw-sw').forEach(function (b) { b.onclick = function () { look[b.dataset.k] = b.dataset.c || null; paint(); }; });
     el.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { var order = ['down', 'left', 'up', 'right']; dir = order[(order.indexOf(dir) + (+b.dataset.t) + 4) % 4]; paint(); }; });
     el.querySelector('.hw-rand').onclick = function () { look = randomLook(); paint(); };
-    var walk = setInterval(function () { if (!el.isConnected) { clearInterval(walk); return; } frame = frame ? 0 : 1; paint(); }, 400);
+    var walk = setInterval(function () { if (!el.isConnected) { clearInterval(walk); if (p3) { try { p3.dispose(); } catch (e) {} p3 = null; } return; } frame = frame ? 0 : 1; paint(); }, 400);
     paint();
+    /* The picker shows what the world will show: the low-poly person, unless this browser is on the 2D map
+       (its own choice, or a fallback), has no WebGL, or the page is a file on disk. The 2D sprite stays until
+       the 3D picture is ready, and comes back if it stops. */
+    var stored = null; try { stored = localStorage.getItem('wyz:view'); } catch (e) {}
+    var asked = /[?&]view=(3d|2d)\b/.exec(location.search);
+    if (opts.view3d !== false && (asked ? asked[1] : stored) !== '2d' && /^https?:$/.test(location.protocol) && hasWebGL()) {
+      var load3;
+      try { load3 = (new Function('u', 'return import(u)'))(opts.view3dUrl || window.WYZ_3D_URL || '/kit3d/wyz-world-3d.js'); } catch (e) { load3 = Promise.reject(e); }
+      load3.then(function (m) {
+        if (!m.portrait || !el.isConnected) return;
+        var cv3 = document.createElement('canvas'); cv3.className = 'hw-preview3';
+        cvs.parentNode.insertBefore(cv3, cvs);
+        p3 = m.portrait(cv3, { onLost: function () { p3 = null; cv3.remove(); cvs.hidden = false; paint(); } });
+        cvs.hidden = true; paint();
+      }).catch(function () { /* the 2D picture is already there */ });
+    }
     return { get look() { return Object.assign({}, look); }, set: function (l) { look = Object.assign({}, DEFAULT_LOOK, l || {}); paint(); } };
   }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -2417,7 +2443,7 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
     + '.hw-help{font-size:13px;color:var(--muted,#5b6485);margin:8px 0 0}'
     + '.hw-tasks{position:absolute;inset:0;background:rgba(5,4,15,.6);display:grid;place-items:center;z-index:5}.hw-tasks-in{background:#fff;color:#101a3f;border-radius:12px;padding:16px 18px;min-width:min(90%,420px);max-height:90%;overflow:auto;font:15px "IBM Plex Sans",system-ui,sans-serif}.hw-tasks-in h4{margin:0 0 8px;font-size:16px}.hw-tasks-in ul{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}.hw-tasks-in li{display:grid;grid-template-columns:22px 1fr;gap:6px;align-items:start}.hw-tasks-in li.ok .ic{color:#1f7a3d;font-weight:700}.hw-tasks-in li small{display:block;color:#5b6485;font-size:13px}.hw-tasks-in li small.why{color:#8a5a00}'
     + '.hw-panel{background:#fff;border:1px solid var(--line,#d3d9ee);border-radius:12px;overflow:hidden}.hw-panel-bar{display:flex;gap:12px;align-items:center;padding:10px 14px;background:var(--blue-soft,#e9edf8);border-bottom:1px solid var(--line,#d3d9ee)}.hw-back{font:600 14px inherit;padding:7px 12px;border-radius:8px;border:1.5px solid var(--blue,#1f3fae);background:#fff;color:var(--blue,#1f3fae);cursor:pointer;white-space:nowrap}.hw-panel-title{display:flex;flex-direction:column;min-width:0}.hw-panel-title b{font-size:16px}.hw-panel-title span{font-size:13px;color:var(--muted,#5b6485)}.hw-panel-body{padding:16px 18px}'
-    + '.hw-picker{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}.hw-preview{display:grid;gap:6px;justify-items:center;background:#5fae4b;border-radius:12px;padding:14px 18px 10px}.hw-preview canvas{image-rendering:pixelated;image-rendering:crisp-edges;width:96px;height:128px}.hw-turn button{border:0;background:rgba(255,255,255,.85);border-radius:6px;width:30px;height:26px;cursor:pointer;margin:0 2px}'
+    + '.hw-picker{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}.hw-preview{display:grid;gap:6px;justify-items:center;background:#5fae4b;border-radius:12px;padding:14px 18px 10px}.hw-preview canvas{image-rendering:pixelated;image-rendering:crisp-edges;width:96px;height:128px}.hw-preview canvas[hidden]{display:none}.hw-preview canvas.hw-preview3{image-rendering:auto}.hw-turn button{border:0;background:rgba(255,255,255,.85);border-radius:6px;width:30px;height:26px;cursor:pointer;margin:0 2px}'
     + '.hw-swatches{display:grid;gap:8px;flex:1;min-width:220px}.hw-row{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;font-size:14px}.hw-row>div{display:flex;flex-wrap:wrap;gap:5px}.hw-sw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(0,0,0,.15);cursor:pointer;padding:0}.hw-sw.none{background:repeating-linear-gradient(45deg,#ddd 0 3px,#fff 3px 6px) !important}.hw-sw.on{border-color:#101a3f;box-shadow:0 0 0 2px #fff,0 0 0 4px #1f3fae}.hw-rand{justify-self:start;font:600 13px inherit;padding:6px 11px;border-radius:999px;border:1.5px solid var(--line,#d3d9ee);background:#fff;cursor:pointer}';
   function injectCss() { if (document.getElementById('wyz-world-css')) return; var s = document.createElement('style'); s.id = 'wyz-world-css'; s.textContent = CSS; document.head.appendChild(s); }
 

@@ -8,6 +8,7 @@
  * The world kit loads it when someone turns 3D on:
  *
  *     import('/kit3d/wyz-world-3d.js').then((m) => m.create(host))
+ *     m.portrait(canvas) draws one person for the character picker.
  *
  * `host` is the read-only window into the world that the kit hands over (see host3d() in
  * kit/wyz-world.js). The renderer gives back:
@@ -120,6 +121,94 @@ class Shapes {
 const at = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
 const turned = (ry) => new THREE.Matrix4().makeRotationY(ry);
 
+/* ------------------------------------------------------------------ the person */
+
+/** A blocky person from a look ({ skin, hair, shirt, pants, hat }). Faces the camera.
+    mesh() and shadow() come from whoever draws it: a world, or the character picker's portrait. */
+function personModel(look, mesh, shadow) {
+  const g = new THREE.Group();
+  const body = new Shapes();
+  body.box(0, 0.47, 0, 0.4, 0.34, 0.24, look.shirt);
+  body.box(0, 0.81, 0, 0.36, 0.32, 0.32, look.skin);
+  body.box(0, 0.95, -0.01, 0.4, 0.12, 0.36, look.hair);
+  body.box(0, 0.82, -0.15, 0.4, 0.3, 0.08, look.hair);
+  body.box(-0.08, 0.82, 0.162, 0.05, 0.07, 0.02, '#1b1b1b');
+  body.box(0.08, 0.82, 0.162, 0.05, 0.07, 0.02, '#1b1b1b');
+  if (look.hat) { body.box(0, 1.04, 0, 0.44, 0.1, 0.4, look.hat); body.box(0, 0.995, 0.2, 0.36, 0.04, 0.14, look.hat); }
+  g.add(mesh(body));
+  const limb = (x, y, w, h, d, hex, tip, tipH) => {
+    const s = new Shapes();
+    s.box(0, -h / 2, 0, w, h, d, hex);
+    s.box(0, -h - tipH / 2 + 0.001, 0, w, tipH, d, tip);
+    const m = mesh(s); m.position.set(x, y, 0); g.add(m); return m;
+  };
+  g.userData.legs = [limb(-0.1, 0.32, 0.15, 0.24, 0.17, look.pants, '#2a2a2a', 0.08), limb(0.1, 0.32, 0.15, 0.24, 0.17, look.pants, '#2a2a2a', 0.08)];
+  g.userData.arms = [limb(-0.26, 0.63, 0.1, 0.22, 0.14, look.shirt, look.skin, 0.08), limb(0.26, 0.63, 0.1, 0.22, 0.14, look.shirt, look.skin, 0.08)];
+  g.add(shadow());
+  return g;
+}
+/** Swing the legs and arms: 0 stands still, about 0.7 is a full stride. */
+function walkPose(p, swing) {
+  const { legs, arms } = p.userData;
+  if (!legs) return;
+  legs[0].rotation.x = swing; legs[1].rotation.x = -swing;
+  arms[0].rotation.x = -swing * 0.8; arms[1].rotation.x = swing * 0.8;
+}
+
+/**
+ * The character picker's picture: one person, drawn the way the world will draw them.
+ *   const p = portrait(canvas, { onLost });   p.set(look, facing, swing);   p.dispose();
+ * It draws only when set() is called, so it costs nothing while nobody changes anything.
+ */
+export function portrait(canvas, opts = {}) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setClearColor(0x000000, 0);
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9a94c4, 1.7));
+  const sun = new THREE.DirectionalLight(0xfff4e0, 1.9);
+  sun.position.set(-0.55, 1, 0.62);
+  scene.add(sun);
+  const flat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
+  const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2, depthWrite: false });
+  const shadowGeo = new THREE.CircleGeometry(0.3, 14).rotateX(-Math.PI / 2);
+  const mesh = (shapes) => new THREE.Mesh(shapes.geometry(), flat);
+  const shadow = () => { const m = new THREE.Mesh(shadowGeo, shadowMat); m.position.y = 0.012; m.renderOrder = 1; return m; };
+  const camera = new THREE.PerspectiveCamera(FOV, 0.75, 0.5, 60);
+  const TALL = 1.5, MID = 0.56, TILT = (22 * Math.PI) / 180;   // the slice of height shown, its middle, and how far the camera looks down
+  let node = null, sig = '', lost = false, lastW = 0, lastH = 0;
+  function fit() {
+    const w = canvas.clientWidth || 96, h = canvas.clientHeight || 128;
+    if (w === lastW && h === lastH) return;
+    lastW = w; lastH = h;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    const dist = TALL / 2 / Math.tan((FOV * Math.PI) / 360);
+    camera.position.set(0, MID + Math.sin(TILT) * dist, Math.cos(TILT) * dist);
+    camera.lookAt(0, MID, 0);
+    camera.updateProjectionMatrix();
+  }
+  function drop() {
+    if (!node) return;
+    scene.remove(node);
+    node.traverse((o) => { if (o.geometry && o.geometry !== shadowGeo) o.geometry.dispose(); });
+    node = null;
+  }
+  function set(look, facing, swing) {
+    const next = [look.skin, look.hair, look.shirt, look.pants, look.hat || ''].join('|');
+    if (next !== sig) { drop(); node = personModel(look, mesh, shadow); scene.add(node); sig = next; }
+    node.rotation.y = TURN[facing] || 0;
+    walkPose(node, swing || 0);
+    if (lost) return;
+    fit();
+    renderer.render(scene, camera);
+  }
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; if (opts.onLost) opts.onLost(); });
+  function dispose() { drop(); flat.dispose(); shadowMat.dispose(); shadowGeo.dispose(); renderer.dispose(); }
+  return { set, dispose };
+}
+
 /* ------------------------------------------------------------------ the renderer */
 
 export function create(host) {
@@ -182,36 +271,8 @@ export function create(host) {
 
   /* ---------------------------------------------------------------- models */
 
-  /** A blocky person from a look ({ skin, hair, shirt, pants, hat }). Faces the camera. */
-  function person(look) {
-    const g = new THREE.Group();
-    const body = new Shapes();
-    body.box(0, 0.47, 0, 0.4, 0.34, 0.24, look.shirt);
-    body.box(0, 0.81, 0, 0.36, 0.32, 0.32, look.skin);
-    body.box(0, 0.95, -0.01, 0.4, 0.12, 0.36, look.hair);
-    body.box(0, 0.82, -0.15, 0.4, 0.3, 0.08, look.hair);
-    body.box(-0.08, 0.82, 0.162, 0.05, 0.07, 0.02, '#1b1b1b');
-    body.box(0.08, 0.82, 0.162, 0.05, 0.07, 0.02, '#1b1b1b');
-    if (look.hat) { body.box(0, 1.04, 0, 0.44, 0.1, 0.4, look.hat); body.box(0, 0.995, 0.2, 0.36, 0.04, 0.14, look.hat); }
-    g.add(mesh(body));
-    const limb = (x, y, w, h, d, hex, tip, tipH) => {
-      const s = new Shapes();
-      s.box(0, -h / 2, 0, w, h, d, hex);
-      s.box(0, -h - tipH / 2 + 0.001, 0, w, tipH, d, tip);
-      const m = mesh(s); m.position.set(x, y, 0); g.add(m); return m;
-    };
-    g.userData.legs = [limb(-0.1, 0.32, 0.15, 0.24, 0.17, look.pants, '#2a2a2a', 0.08), limb(0.1, 0.32, 0.15, 0.24, 0.17, look.pants, '#2a2a2a', 0.08)];
-    g.userData.arms = [limb(-0.26, 0.63, 0.1, 0.22, 0.14, look.shirt, look.skin, 0.08), limb(0.26, 0.63, 0.1, 0.22, 0.14, look.shirt, look.skin, 0.08)];
-    g.add(shadow());
-    return g;
-  }
-  function walk(p, moving, time) {
-    const swing = moving ? Math.sin(time / 70) * 0.7 : 0;
-    const { legs, arms } = p.userData;
-    if (!legs) return;
-    legs[0].rotation.x = swing; legs[1].rotation.x = -swing;
-    arms[0].rotation.x = -swing * 0.8; arms[1].rotation.x = swing * 0.8;
-  }
+  const person = (look) => personModel(look, mesh, shadow);
+  const walk = (p, moving, time) => walkPose(p, moving ? Math.sin(time / 70) * 0.7 : 0);
 
   /** Wizzy, the Wyzcon mascot: the blue wizard hat with a face and a wand. */
   function wizzy() {

@@ -15,8 +15,11 @@ New in v0.10 — 3D is the default view
   else 3D. A browser that fell back to 2D (too slow, graphics context lost) starts in 2D after that.
 - While the renderer loads at the start, the 2D map stays hidden so the world does not flash from
   one look to the other. If loading takes more than 2.5 seconds, the 2D map shows meanwhile.
+- The character picker shows the low-poly person whenever the world would start in 3D, and the 2D
+  sprite otherwise. `characterPicker(el, { view3d: false })` keeps the sprite.
 - Renderer 0.2: a slow computer is noticed in about 4 seconds instead of about 20; time spent
   scrolled out of sight or in a hidden tab is not counted, and nothing is drawn while out of sight.
+  `portrait(canvas)` draws one person for the picker.
 - `cfg.view3d: false` still turns 3D off for a world. A world opened from a folder is still 2D.
 Everything in v0.9 works unchanged.
 
