@@ -96,6 +96,9 @@ connected to this repo, so every push to `main` builds and deploys.
 - Deploy command: `npx wrangler deploy`
 - Node version: 22 (read from `.node-version`)
 
+Branches other than `main` (every pull request) get a preview build: Cloudflare runs
+`npx wrangler preview` for them, which needs the `previews` block in `wrangler.jsonc`.
+
 `wrangler.jsonc` is what `npx wrangler deploy` reads. It says where the built site is
 (`dist`) and that any address with no file gets `index.html`, which the router depends on.
 Two things to know:

@@ -10,5 +10,8 @@
     // Any address that is not a real file gets index.html, and src/main.jsx reads the path.
     // The site's router depends on this line.
     "not_found_handling": "single-page-application"
-  }
+  },
+  // Pull requests and other branches: Cloudflare runs `npx wrangler preview` for them, and that
+  // command refuses to run unless this block exists. It can stay empty. It does not affect `main`.
+  "previews": {}
 }
