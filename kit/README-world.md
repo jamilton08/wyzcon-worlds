@@ -1,4 +1,4 @@
-# Wyzcon world kit v0.9
+# Wyzcon world kit v0.10
 
 Turns a world's work screen into a walkable top-down map. It goes with the Wyzcon lesson kit v2.0
 (`kit/README.md`): the lesson kit does the clock, the log, saves and the result; this kit replaces
@@ -7,20 +7,32 @@ Turns a world's work screen into a walkable top-down map. It goes with the Wyzco
 It began as the HSCT world kit v0.6. The version notes below (v0.2 to v0.6) are kept because they
 are still the best description of each feature. v0.7 changed names only: `WYZWorld`, `WYZ`, `wyz-`.
 
-New in v0.9 — the 3D view (preview)
+New in v0.10 — 3D is the default view
+- A world starts in low-poly 3D whenever the browser can draw it and the page comes from a web
+  address. The `2D` / `3D` button is there for everyone. The preview switches are gone:
+  `cfg.view3d: true` and `window.WYZ_3D` no longer do anything.
+- The start view is: `?view=2d|3d` in the address, else `cfg.view`, else the player's last choice,
+  else 3D. A browser that fell back to 2D (too slow, graphics context lost) starts in 2D after that.
+- While the renderer loads at the start, the 2D map stays hidden so the world does not flash from
+  one look to the other. If loading takes more than 2.5 seconds, the 2D map shows meanwhile.
+- Renderer 0.2: a slow computer is noticed in about 4 seconds instead of about 20; time spent
+  scrolled out of sight or in a hidden tab is not counted, and nothing is drawn while out of sight.
+- `cfg.view3d: false` still turns 3D off for a world. A world opened from a folder is still 2D.
+Everything in v0.9 works unchanged.
+
+New in v0.9 — the 3D view
 - The same world can be drawn as low-poly 3D. A world does not change at all: same maps, same
   objects, same walking, same saves. The ground is the 2D map laid flat; trees, walls, houses,
   people, cars and Wizzy stand up on it.
 - The drawing is NOT in the kit. It is `public/kit3d/wyz-world-3d.js`, served by the site and
   loaded only when someone turns 3D on, with three.js beside it. A world file stays small, and a
   world opened from a folder simply stays 2D.
-- A `3D` / `2D` button appears in the HUD. While 3D is a preview it shows only for someone who has
-  opened a world once with `?view=3d` in the address. `cfg.view3d: true` (or `window.WYZ_3D = true`
-  on the page) offers it to everyone; `cfg.view3d: false` turns 3D off for a world.
+- A `3D` / `2D` button appears in the HUD. (In v0.9 it was a preview, shown only to someone who had
+  opened a world with `?view=3d`. See v0.10.) `cfg.view3d: false` turns 3D off for a world.
 - `cfg.view: '3d' | '2d'` picks the starting view. Otherwise it is the player's last choice.
   `world.view` reads it and `world.setView('3d')` sets it.
 - It always falls back to 2D: no WebGL, the renderer will not load, the graphics context is lost,
-  or it runs too slowly for four seconds. The player gets one line saying so and keeps playing.
+  or it runs too slowly. The player keeps playing; a slow or lost view says so in one line.
 - What the kit hands the renderer is in `host3d()` in `wyz-world.js`. The renderer reads; its only
   ways back into the world are `tap(tile)` and `fail(why)`.
 - Things with no 3D model yet (some desk icons, custom sprites) stand up as flat pixel cutouts.

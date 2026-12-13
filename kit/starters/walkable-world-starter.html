@@ -1247,7 +1247,7 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
 <!-- WYZ WORLD START — do not edit; copy the whole block from kit/wyz-world.js (node scripts/update-kit.mjs) -->
 <script>
 /* ============================================================================
-   WYZCON WORLD KIT  v0.9  (goes with WYZCON LESSON KIT v2.0)
+   WYZCON WORLD KIT  v0.10  (goes with WYZCON LESSON KIT v2.0)
    A lesson's work screen as a small top-down world: the student makes a
    character, walks a tile map Pokémon-style, talks to NPCs, reads signs,
    enters buildings, and sits down at a desk, whiteboard or computer to do a
@@ -1359,18 +1359,16 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
      merge (re-render an XP counter) listens to `document` for `wyz:merged`.
      cfg.peers: false  turns the drawing off for a lesson.
 
-   THE 3D VIEW (v0.9). The same world can be drawn as low-poly 3D. Nothing about a world
-   changes: same maps, same objects, same walking, same saves. The 3D drawing is not in
-   this file. It is a renderer the site serves (/kit3d/wyz-world-3d.js) and it loads only
-   when someone turns 3D on, so a world stays one small file. The HUD gets a 3D / 2D
-   button when the browser has WebGL and the page comes from a web address. If the
-   renderer cannot load, cannot start, or runs too slowly, the world goes back to 2D.
+   THE 3D VIEW (v0.9, the default since v0.10). A world is drawn as low-poly 3D. Nothing
+   about a world changes: same maps, same objects, same walking, same saves. The 3D
+   drawing is not in this file. It is a renderer the site serves (/kit3d/wyz-world-3d.js),
+   so a world stays one small file. A world starts in 3D when the browser has WebGL and
+   the page comes from a web address, and the HUD has a 3D / 2D button. If the renderer
+   cannot load, cannot start, or runs too slowly, the world goes back to the 2D map, and
+   that browser then starts in 2D. A world opened from a file on disk is always 2D.
      cfg.view: '3d' | '2d'   which view to start in (default: the player's last choice,
-                             else 2D). ?view=3d or ?view=2d in the address wins.
-     cfg.view3d: false       no 3D for this world.
-     cfg.view3d: true        offer the button to everyone. Without it, while 3D is a preview,
-                             the button shows only for someone who has opened a world with
-                             ?view=3d once. window.WYZ_3D = true on a page does the same.
+                             else 3D). ?view=3d or ?view=2d in the address wins.
+     cfg.view3d: false       no 3D for this world, and no button.
      world.view              '2d' or '3d' right now · world.setView('3d' | '2d')
 
    NEW IN v0.6 — a lesson can add tiles, and vehicles can be ships:
@@ -2158,11 +2156,15 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
       var q = /[?&]view=(3d|2d)\b/.exec(location.search);
       if (q) { remember3d(q[1]); return q[1] === '3d'; }
       if (cfg.view === '3d' || cfg.view === '2d') return cfg.view === '3d';
-      return stored3d() === '3d';
+      return stored3d() !== '2d';   /* v0.10: 3D unless this browser chose 2D, or fell back to it */
     }
-    /* While 3D is a preview, the button is offered only to someone who has asked for it once
-       (?view=3d in the address). cfg.view3d: true, or window.WYZ_3D = true on the page, offers it to everyone. */
-    function offered3d() { return can3d() && (cfg.view3d === true || window.WYZ_3D === true || cfg.view === '3d' || !!stored3d()); }
+    /* v0.10: while the renderer loads at the start, the 2D map stays hidden so the world does not
+       flash from one look to the other. If loading takes longer than this, the 2D map shows meanwhile. */
+    var WAIT_3D_MS = 2500, wait3dT = 0;
+    function wait3d(on) {
+      clearTimeout(wait3dT); view.classList.toggle('is-3d-wait', !!on);
+      if (on) wait3dT = setTimeout(function () { view.classList.remove('is-3d-wait'); }, WAIT_3D_MS);
+    }
     function markerOf(o) {
       var pid = o.type === 'building' ? (o.door ? portalPanelOf(o) : null) : (o.panel || (o.to && o.to.panel));
       if (!pid) return null;
@@ -2210,9 +2212,9 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
       try { load = (new Function('u', 'return import(u)'))(URL_3D); } catch (e) { load = Promise.reject(e); }
       load.then(function (m) {
         view3d = m.create(host3d());
-        loading3d = false; show3d(true); if (!silent) remember3d('3d');
+        loading3d = false; wait3d(false); show3d(true); if (!silent) remember3d('3d');
       }).catch(function (e) {
-        loading3d = false; view3d = null;
+        loading3d = false; view3d = null; wait3d(false);
         if (cv3) { cv3.remove(); cv3 = null; }
         show3d(false);
         if (btn3d) btn3d.hidden = true;
@@ -2222,7 +2224,7 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
     }
     var start3d = wanted3d();
     if (btn3d) {
-      if (offered3d()) { btn3d.hidden = false; show3d(false); }
+      if (can3d()) { btn3d.hidden = false; show3d(false); }
       btn3d.addEventListener('click', function () { set3d(!is3d()); stage.focus(); });
     }
 
@@ -2244,7 +2246,7 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
     };
     fitView();
     sync();
-    if (start3d) set3d(true, true);
+    if (start3d && can3d()) { wait3d(true); set3d(true, true); }
     api._raf = requestAnimationFrame(loop);
     return api;
   }
@@ -2282,7 +2284,7 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
     + '.hw-tasks-btn,.hw-tasks-close{font:600 13px inherit;padding:5px 11px;border-radius:999px;border:1.5px solid var(--line,#d3d9ee);background:#fff;color:var(--ink,#101a3f);cursor:pointer}'
     + '.hw-view{position:relative;width:100%;max-width:960px;aspect-ratio:5/3;background:#05040f;border-radius:12px;overflow:hidden;box-shadow:0 14px 34px -22px rgba(16,26,63,.9);user-select:none;-webkit-user-select:none;touch-action:none}'
     + '.hw-cv{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;cursor:pointer}'
-    + '.hw-cv3{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:pointer}.hw-cv3[hidden]{display:none}.hw-view.is-3d .hw-cv{visibility:hidden}'
+    + '.hw-cv3{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:pointer}.hw-cv3[hidden]{display:none}.hw-view.is-3d .hw-cv,.hw-view.is-3d-wait .hw-cv,.hw-view.is-3d-wait .hw-labels{visibility:hidden}'
     + '.hw-3d-btn{font:700 12px/1 system-ui,sans-serif;padding:7px 10px;border-radius:999px;border:1.5px solid var(--line,#d3d9ee);background:#fff;color:#101a3f;cursor:pointer}.hw-3d-btn[hidden]{display:none}.hw-mount:fullscreen .hw-3d-btn{background:#1a1933;color:#fff;border-color:#3a3960}'
     + '.hw-labels{position:absolute;inset:0;pointer-events:none}.hw-label{position:absolute;transform:translate(-50%,-100%);font:700 12px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.04em;color:#fff;background:rgba(5,4,15,.75);padding:2px 7px;border-radius:6px;white-space:nowrap}'
     + '.hw-fade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .22s;pointer-events:none}'
@@ -2315,7 +2317,7 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
     + '.hw-swatches{display:grid;gap:8px;flex:1;min-width:220px}.hw-row{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;font-size:14px}.hw-row>div{display:flex;flex-wrap:wrap;gap:5px}.hw-sw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(0,0,0,.15);cursor:pointer;padding:0}.hw-sw.none{background:repeating-linear-gradient(45deg,#ddd 0 3px,#fff 3px 6px) !important}.hw-sw.on{border-color:#101a3f;box-shadow:0 0 0 2px #fff,0 0 0 4px #1f3fae}.hw-rand{justify-self:start;font:600 13px inherit;padding:6px 11px;border-radius:999px;border:1.5px solid var(--line,#d3d9ee);background:#fff;cursor:pointer}';
   function injectCss() { if (document.getElementById('wyz-world-css')) return; var s = document.createElement('style'); s.id = 'wyz-world-css'; s.textContent = CSS; document.head.appendChild(s); }
 
-  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, WIZZY: WIZZY, version: '0.9' };
+  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, WIZZY: WIZZY, version: '0.10' };
 })();
 </script>
 <!-- WYZ WORLD END -->

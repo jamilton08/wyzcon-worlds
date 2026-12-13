@@ -1,5 +1,5 @@
 /**
- * WYZCON WORLD KIT: THE 3D VIEW  (renderer 0.1, for world kit 0.9 and later)
+ * WYZCON WORLD KIT: THE 3D VIEW  (renderer 0.2, for world kit 0.9 and later)
  *
  * Draws a world as low-poly 3D. It reads the same maps and objects the 2D view reads and
  * changes nothing about how a world works: the world kit still does the walking, the doors,
@@ -29,7 +29,7 @@
  */
 import * as THREE from './vendor/three.module.min.js';
 
-export const version = '0.1';
+export const version = '0.2';
 
 const PITCH = (48 * Math.PI) / 180;      // how far the camera looks down
 const FOV = 20;                          // narrow, so the map reads like a model on a table
@@ -39,7 +39,9 @@ const HEADROOM = 2.2;                    // extra shown past the far edge, so ro
 const AHEAD = 0.8;                       // the player sits this far below the middle, to see more ahead
 const TURN = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };   // models face the camera by default
 const SLOW_MS = 66;                      // slower than this per frame for SLOW_FOR ms means "too slow"
-const SLOW_FOR = 4000;
+const SLOW_FOR = 3000;
+const WARM_MS = 1500;                    // the first moments (loading, building the map) are not judged
+const GAP_MS = 250;                      // a longer gap (a hidden tab, a new map) counts as one frame this long
 
 /* ------------------------------------------------------------------ shapes */
 
@@ -465,7 +467,13 @@ export function create(host) {
   }
   const lookSig = (l) => [l.skin, l.hair, l.shirt, l.pants, l.hat || ''].join('|');
 
-  let lastW = 0, lastH = 0, frameNo = 0, slowSince = 0, lastNow = 0, avg = 16;
+  let lastW = 0, lastH = 0, frameNo = 0, slowSince = 0, lastNow = 0, warmFrom = 0, avg = 16;
+  /* Scrolled out of sight (the town on the home page, say): draw nothing and time nothing. */
+  let onScreen = true;
+  const watcher = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver((es) => { onScreen = es[es.length - 1].isIntersecting; if (!onScreen) { lastNow = 0; slowSince = 0; } })
+    : null;
+  if (watcher) watcher.observe(host.view);
   function fit() {
     const w = host.view.clientWidth, h = host.view.clientHeight;
     if (!w || !h || (w === lastW && h === lastH)) return;
@@ -560,12 +568,13 @@ export function create(host) {
     actors.forEach((a, key) => { if (a.seen !== frameNo) { free(a.node); actors.delete(key); } });
 
     aim(info.x + 0.5, info.y + 0.5, info.dt);
+    if (!onScreen) return;
     renderer.render(scene, camera);
 
     /* Too slow for too long? Hand the map back to 2D. */
-    if (lastNow) avg += (now - lastNow - avg) * 0.05;
+    if (lastNow) avg += (Math.min(now - lastNow, GAP_MS) - avg) * 0.08; else warmFrom = now;
     lastNow = now;
-    if (!keep && frameNo > 90 && document.visibilityState === 'visible') {
+    if (!keep && now - warmFrom > WARM_MS && document.visibilityState === 'visible') {
       if (avg > SLOW_MS) { if (!slowSince) slowSince = now; else if (now - slowSince > SLOW_FOR) { slowSince = 0; host.fail('slow'); } }
       else slowSince = 0;
     }
@@ -613,6 +622,7 @@ export function create(host) {
     if (built) free(built.root);
     actors.forEach((a) => free(a.node)); actors.clear();
     owned.forEach((x) => x.dispose());
+    if (watcher) watcher.disconnect();
     renderer.dispose();
   }
 
