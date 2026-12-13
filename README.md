@@ -43,6 +43,7 @@ public/
   shots/                 one card picture per world (960 x 600 JPG)
   wizzy.png, wizzy-96.png, favicon.png, apple-touch-icon.png    Wizzy, the mascot
   town.html              the walkable town on the home page
+  kit3d/                 the 3D view: the renderer, and three.js copied in by npm install
 src/
   data/worlds.js         THE CATALOG: tracks, units, worlds. The whole site reads this.
   site/                  the pages: Landing, Catalog, WorldPage, and site.css
@@ -52,6 +53,7 @@ scripts/
   port-lesson.mjs        bring a TechHub lesson over
   update-kit.mjs         re-copy the kits into every world
   check.mjs              npm run check
+  copy-three.mjs         copies three.js into public/kit3d/vendor after npm install
 docs/ROADMAP.md
 wrangler.jsonc           how Cloudflare serves the site
 ```
@@ -140,6 +142,22 @@ new hat or a new mascot.
   and the hat shows even where WebGL is off. Change the hat there and nowhere else.
 - **Wizzy inside a world** is `WYZWorld.WIZZY` in the world kit (`kit/README-world.md`, v0.8):
   the same character redrawn for the 16-pixel tile grid. The town on the home page uses it.
+
+## The 3D view (preview)
+
+A walkable world can also be drawn as low-poly 3D. Nothing about the world changes; it is a
+second way to draw the same map, and the 2D view is always there underneath.
+
+- **Try it:** open `/town?view=3d`. From then on that browser shows a `3D` / `2D` button in
+  every walkable world. Nobody else sees the button yet.
+- **Where it lives:** `public/kit3d/wyz-world-3d.js` is the renderer. three.js sits beside it in
+  `public/kit3d/vendor/`, copied there by `npm install` (`scripts/copy-three.mjs`); it is not
+  kept in git. The world kit holds only a small hook that loads the renderer when asked.
+- **It falls back by itself.** No WebGL, a failed load, a lost graphics context, or four
+  seconds of slow frames all put the map back in 2D with a one-line note.
+- **To offer it to everyone:** set `cfg.view3d: true` in a world, or `window.WYZ_3D = true` on
+  the page. To make a world start in 3D, `cfg.view: '3d'`.
+- **Not yet checked on a real school laptop.** Do that before turning it on for everyone.
 
 ## Fonts and colors
 

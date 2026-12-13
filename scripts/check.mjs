@@ -7,7 +7,8 @@
  *      and every HTML file in public/world-files is listed in the catalog.
  *   3. World slugs are unique, and each world has the fields the site reads.
  *   4. Every door in public/town.html, and every FEATURED slug, points at a real world.
- *   5. No private key has been left in the repo.
+ *   5. The 3D view's files are in place.
+ *   6. No private key has been left in the repo.
  *
  * It runs before every build (see package.json), so a broken catalog cannot ship.
  */
@@ -62,6 +63,11 @@ const doors = [...town.matchAll(/href:\s*'(\/worlds\/[^']+)'/g)].map((m) => m[1]
 if (!doors.length) bad('public/town.html: found no doors (looked for href: \'/worlds/...\')');
 for (const d of doors) if (!hrefs.has(d)) bad(`public/town.html: a door opens ${d}, which is not in the catalog`);
 for (const slug of FEATURED) if (!seen.has(slug)) bad(`FEATURED lists "${slug}", which is not in the catalog`);
+
+/* 4b. the 3D view: its renderer, and three.js copied in beside it by `npm install` */
+for (const f of ['kit3d/wyz-world-3d.js', 'kit3d/vendor/three.module.min.js', 'kit3d/vendor/three.core.min.js']) {
+  if (!existsSync(pub(f))) bad(`public/${f} is missing${f.includes('vendor') ? '. Run: npm install (it copies three.js into place)' : ''}`);
+}
 
 /* 5. private keys */
 const SKIP = new Set(['node_modules', 'dist', '.git']);

@@ -51,6 +51,18 @@ Wizzy as the guide inside every world: hints, a recap at the end, the same chara
 town on the home page. The sprite is already in the world kit (`WYZWorld.WIZZY`, v0.8); what
 is left is what Wizzy says and when.
 
+## The 3D view
+
+A preview is in: any walkable world can be drawn as low-poly 3D from the same map, with 2D as
+the fallback (`kit/README-world.md`, v0.9). Only people who open `/town?view=3d` see the
+button. Before it is offered to everyone:
+
+- Try it on real school laptops and phones. It has only been run in a test browser.
+- Give the things students sit at (racks, desks, screens) proper models; several are flat
+  cutouts today.
+- Rooms: walls between rooms can hide the row behind them. Lower them or fade them.
+- Decide whether the home page town starts in 3D.
+
 ## Smaller things, any time
 
 - Ship the worlds' fonts with the worlds, so a world makes no outside request at all.
