@@ -1,4 +1,4 @@
-# Wyzcon lesson kit v2.0
+# Wyzcon lesson kit v2.1
 
 Every world on Wyzcon Worlds is one self-contained HTML file. The kit is the part every
 world shares: the clock, the event log, the result card, saves, and (later) teams. This
@@ -37,6 +37,23 @@ WYZ.lesson({ id: 'home-network-setup', title: 'Set up the Rivera home network', 
 
 `id` must equal the world's `slug` in `src/data/worlds.js`, and `course` its track. Bump
 `version` when the scoring changes so old results can be told apart.
+
+## Assignments for one student (new in 2.1)
+
+When the Wyzcon site's assignment page (`/a/<code>`) frames a world, it leaves the assignment
+on its own window as `window.WYZ_ASSIGNMENT`: the code, the teacher's public key and its id,
+a run id from the server, and the server's address. The kit reads it from the framing page,
+and only when that page is on the same site, so a link cannot point a result at someone
+else's key or server. Then:
+
+- the run seals to that key, and `WYZ.endScreen` sends the sealed file to the server. The
+  card shows "Sent to your teacher" with a receipt, or says it could not be sent, with a
+  "Try again" button and the file to download;
+- the file's readable part carries no name: `student` exists only inside the seal. The
+  readable part is `wyz`, `kit`, `lesson`, `title`, `finished`, `badge`, `kid`, `run`;
+- the sealed part gains `assignment: { code, run }`.
+
+A world opened any other way behaves exactly as in 2.0. Nothing in a world's own code changes.
 
 ## Whose key (new in 2.0)
 

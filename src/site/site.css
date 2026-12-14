@@ -239,3 +239,54 @@ ul { margin: 0; padding: 0; list-style: none; }
   html { scroll-behavior: auto; }
   .btn-bright:active, .btn-solid:active { transform: none; }
 }
+
+/* ---- Teachers: /teach, the grader, and the assignment page ---- */
+.teach-head { display: flex; justify-content: space-between; align-items: end; gap: 16px 28px; flex-wrap: wrap; }
+.teach-who { display: flex; align-items: center; gap: 14px; color: #dcd9ff; }
+.teach-who .btn-line { color: #fff; }
+.teach-wait { color: var(--soft); font-size: 1.05rem; }
+.teach-grid { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 32px 40px; align-items: start; }
+.teach-grid h2, .card-form h2, .detail h2 { font-size: 1.6rem; margin-bottom: 14px; }
+.card-form { background: var(--white); border: 2px solid var(--line); padding: 24px; max-width: 440px; display: grid; gap: 16px; }
+.card-form.wide { max-width: 640px; }
+.card-form form { display: grid; gap: 16px; }
+.card-form h3 { font: 700 1.2rem/1.2 var(--display); margin-top: 6px; }
+.field { display: grid; gap: 6px; }
+.field-label { font-weight: 700; }
+.field-hint, .fine { font-size: 0.9rem; color: var(--soft); }
+.field input, .field select, .assignment-link input { font: inherit; padding: 10px 12px; border: 2px solid var(--line); background: #fff; color: var(--ink); width: 100%; }
+.field input:focus, .field select:focus, .assignment-link input:focus { border-color: var(--violet); outline: none; }
+.tabs { display: flex; gap: 0; border-bottom: 2px solid var(--line); }
+.tabs button { font: 700 1rem/1 var(--body); padding: 12px 14px; background: none; border: 0; border-bottom: 4px solid transparent; margin-bottom: -2px; color: var(--soft); cursor: pointer; }
+.tabs button[aria-selected="true"] { color: var(--midnight); border-bottom-color: var(--violet); }
+.problem { background: #fdecec; border-left: 4px solid #b42318; color: #7a1a12; padding: 10px 12px; }
+.warn { background: #fff7e0; border-left: 4px solid #b7791f; padding: 10px 12px; }
+.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 700; }
+.check input { width: 20px; height: 20px; margin-top: 2px; }
+.recovery { font: 700 1.5rem/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.04em; background: var(--tint); padding: 14px 16px; overflow-wrap: anywhere; user-select: all; }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.link { background: none; border: 0; padding: 0; font: inherit; color: var(--violet-deep); text-decoration: underline; cursor: pointer; }
+.link.danger { color: #b42318; }
+.assignment { background: var(--white); border: 2px solid var(--line); padding: 18px 20px; margin-bottom: 16px; display: grid; gap: 12px; }
+.assignment.is-closed { background: #f3f2f8; }
+.assignment-top { display: flex; justify-content: space-between; align-items: start; gap: 12px 20px; flex-wrap: wrap; }
+.assignment h3 { font: 700 1.25rem/1.2 var(--display); }
+.assignment-link { display: flex; gap: 10px; }
+.assignment-link input { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.95rem; }
+.assignment-link .btn { white-space: nowrap; }
+.assignment-acts { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.95rem; }
+.results-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.table-scroll { overflow-x: auto; }
+.results { width: 100%; border-collapse: collapse; background: var(--white); }
+.results th, .results td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.results th { font-size: 0.85rem; color: var(--soft); border-bottom-width: 2px; }
+.results td[data-score] { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.results tr.has-flag td { background: #fff7e0; }
+.results td[data-flags] { font-size: 0.9rem; max-width: 34ch; }
+.detail { margin-top: 28px; background: var(--white); border: 2px solid var(--line); padding: 22px; display: grid; gap: 12px; }
+.detail h3 { font: 700 1.1rem/1.2 var(--display); }
+.log { margin: 0; padding-left: 0; list-style: none; font: 0.88rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; max-height: 420px; overflow: auto; overflow-wrap: anywhere; }
+.log span { color: var(--soft); display: inline-block; min-width: 5ch; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.practice.assigned { background: #d8f7ff; color: #0b4a5c; }
+@media (max-width: 860px) { .teach-grid { grid-template-columns: 1fr; } .assignment-link { flex-direction: column; } }

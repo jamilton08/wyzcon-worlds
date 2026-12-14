@@ -8,10 +8,29 @@ This repo is the public site and the kit every world is built on.
 
 ## Where it stands
 
-Step 1 of five is done: the site, the kit and the first eight worlds. Every world runs in
-**practice mode**: the student sees a score, no result file is made, and the student's name
-and work stay in the browser. Teacher accounts, assignments and sealed results are step 2.
+Step 1 of five is done: the site, the kit and the first eight worlds. The first half of step 2
+is built too: teacher accounts, assignment links, and results that come back sealed for the
+teacher alone to open. A world opened from the catalog still runs in **practice mode**: the
+student sees a score, nothing is sent, and the name and work stay in the browser.
 `docs/ROADMAP.md` has the five steps.
+
+## Teachers: accounts, assignments, results
+
+The site talks to the API in `jamilton08/wyzcon-api` (live at `https://api.wyzcon.com`). The
+design is `docs/STEP-2-TEACHERS.md`.
+
+- `/teach`: sign in or create an account (by invite), set up the grading key once, make
+  assignments and copy their links. `src/site/teach/Teach.jsx`.
+- `/a/<code>`: what students open. It plays the world with the assignment handed to the
+  lesson kit, which sends the sealed result at the end. `src/site/teach/AssignmentPage.jsx`.
+- `/teach/<assignment>`: the grader. It opens the sealed results in the teacher's browser and
+  makes the CSV there. `src/site/teach/Grader.jsx`.
+- `src/site/teach/keys.js` is all the key handling; `api.js` is the only place that calls
+  the API. The API's address is `VITE_API_URL` at build time and defaults to the live one.
+  For local work run the API on your computer and build with
+  `VITE_API_URL=http://127.0.0.1:8000`, serving the site on port 5173.
+
+Not built: changing to a new grading key, password reset, and teams.
 
 ## Run it
 
