@@ -24,7 +24,10 @@
  */
 import * as THREE from './vendor/three.module.min.js';
 
-export const version = '1.0-hd';
+export const version = '1.1-hd';
+/* Walking freely (world kit 0.11, cfg.roam): the kit hands each frame a `roam` camera, and this
+   view puts the camera behind the player. `view.roam = true` tells the kit it can. */
+const ROAM_FOV = 55;
 
 const PITCH = (50 * Math.PI) / 180;      // how far the camera looks down
 const FOV = 34;
@@ -884,6 +887,7 @@ export function create(host) {
   const target = new THREE.Vector3(), want = new THREE.Vector3();
   let aimed = null;
   function aim(px, pz, dt) {
+    if (roamWas) { roamWas = false; camera.fov = FOV; aimed = null; }
     const size = host.size(), W = built.W, H = built.H;
     const halfV = (FOV * Math.PI) / 360, halfW = (size.w * ZOOM) / 2;
     const dist = halfW / (Math.tan(halfV) * camera.aspect);
@@ -903,6 +907,37 @@ export function create(host) {
     sun.position.copy(target).add(SUN); sun.target.position.copy(target); sun.target.updateMatrixWorld();
     const span = Math.max(12, halfW * 1.5);
     const sc = sun.shadow.camera; if (sc.right !== span) { sc.left = -span; sc.right = span; sc.top = span; sc.bottom = -span; sc.updateProjectionMatrix(); }
+  }
+
+  /* Walking freely: the camera sits behind the player and looks a little ahead. Anything tall
+     between them (a wall, a tree, a house) pulls the camera in, so the player stays in sight. */
+  let camDist = null, roamWas = false;
+  const ahead = new THREE.Vector3();
+  function aimBehind(px, pz, R, dt) {
+    const fx = Math.sin(R.yaw), fz = Math.cos(R.yaw), cosP = Math.cos(R.pitch), sinP = Math.sin(R.pitch);
+    const headY = R.driving ? 0.55 : 0.8;
+    let d = R.dist;
+    for (let t = 0.5; t <= R.dist; t += 0.2) {
+      const x = px - fx * t * cosP, z = pz - fz * t * cosP, y = headY + t * sinP;
+      const tx = Math.floor(x), tz = Math.floor(z);
+      if (tx < 0 || tz < 0 || tx >= built.W || tz >= built.H) continue;
+      if (built.height[tz * built.W + tx] > y - 0.2) { d = Math.max(1.1, t - 0.3); break; }
+    }
+    if (!roamWas || camDist == null) camDist = d;
+    else camDist += (d - camDist) * Math.min(1, dt / (d < camDist ? 50 : 320));
+    roamWas = true;
+    if (camera.fov !== ROAM_FOV) camera.fov = ROAM_FOV;
+    /* Pulled in close (a wall behind you), the camera rises and looks over your head instead. */
+    const lift = Math.max(0, R.dist - camDist) * 0.5;
+    camera.position.set(px - fx * camDist * cosP, headY + camDist * sinP + lift, pz - fz * camDist * cosP);
+    ahead.set(px + fx * (1.1 + lift * 0.5), headY * 0.85 - lift * 0.1, pz + fz * (1.1 + lift * 0.5));
+    camera.near = 0.08; camera.far = 140;
+    camera.lookAt(ahead);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    target.set(px, 0, pz);
+    sun.position.copy(target).add(SUN); sun.target.position.copy(target); sun.target.updateMatrixWorld();
+    const sc = sun.shadow.camera; if (sc.right !== 18) { sc.left = -18; sc.right = 18; sc.top = 18; sc.bottom = -18; sc.updateProjectionMatrix(); }
   }
 
   function frame(info) {
@@ -936,11 +971,11 @@ export function create(host) {
       const p = host.carPos(o); if (p.map !== map.id) continue;
       const color = o.color || '#b3261e';
       const a = actor('car:' + o.id, color + (o.sprite || ''), () => vehicle(color, o.sprite === 'ship'));
-      a.node.position.set(p.x + 0.5, 0, p.y + 0.5); a.node.rotation.y = TURN[o.facing || 'down']; a.seen = frameNo;
+      a.node.position.set(p.x + 0.5, 0, p.y + 0.5); a.node.rotation.y = TURN[p.facing || o.facing || 'down']; a.seen = frameNo;
     }
 
-    const pl = host.player, car = host.driving();
-    const moving = !!pl.moving;
+    const pl = host.player, car = host.driving(), R = info.roam;
+    const moving = R ? R.moving : !!pl.moving;
     let me;
     if (car) {
       const color = car.color || '#b3261e';
@@ -950,12 +985,13 @@ export function create(host) {
     } else {
       const look = Object.assign({}, host.defaultLook, S.look || {});
       me = actor('me', lookSig(look), () => person(look));
-      const gx = moving ? pl.moving.tx : pl.x, gy = moving ? pl.moving.ty : pl.y;
-      const deep = host.tileAt(gx, gy).grass && (!moving || pl.moving.t > 0.5);
-      me.node.position.set(info.x + 0.5, deep ? -0.16 : 0, info.y + 0.5);
+      const gx = pl.moving ? pl.moving.tx : pl.x, gy = pl.moving ? pl.moving.ty : pl.y;
+      const deep = host.tileAt(gx, gy).grass && (!pl.moving || pl.moving.t > 0.5);
+      me.node.position.set(info.x + 0.5, (deep ? -0.16 : 0) + (R ? R.z : 0), info.y + 0.5);
       stride(me, moving, time, dt);
     }
-    face(me, pl.facing, dt); me.seen = frameNo;
+    if (R) { me.yaw = R.heading; me.node.rotation.y = R.heading; } else face(me, pl.facing, dt);
+    me.seen = frameNo;
 
     for (const p of info.peers || []) {
       const a = p.driving
@@ -967,7 +1003,7 @@ export function create(host) {
     }
     actors.forEach((a, key) => { if (a.seen !== frameNo) { free(a.node); actors.delete(key); } });
 
-    aim(info.x + 0.5, info.y + 0.5, dt);
+    if (R) aimBehind(info.x + 0.5, info.y + 0.5, R, dt); else aim(info.x + 0.5, info.y + 0.5, dt);
     if (!onScreen) return;
     renderer.render(scene, camera);
 
@@ -1003,8 +1039,10 @@ export function create(host) {
     const gx = Math.floor(o.x + d.x * tEnd), gy = Math.floor(o.z + d.z * tEnd);
     return gx < 0 || gy < 0 || gx >= W || gy >= H ? null : { x: gx, y: gy };
   }
-  const v = new THREE.Vector3();
+  const v = new THREE.Vector3(), vc = new THREE.Vector3();
   function project(x, y, h = 0) {
+    vc.set(x, h, y).applyMatrix4(camera.matrixWorldInverse);
+    if (vc.z > -0.15) return { x: -9999, y: -9999 };   // behind the camera
     v.set(x, h, y).project(camera);
     return { x: ((v.x + 1) / 2) * (host.view.clientWidth || 1), y: ((1 - v.y) / 2) * (host.view.clientHeight || 1) };
   }
@@ -1013,7 +1051,9 @@ export function create(host) {
   function anchor(o) {
     const b = built && built.houses.find((h) => h.o === o);
     if (!b) return project(o.x + (o.w || 1) / 2, o.y, 1.6);
-    if (b.gone || project(b.cx, b.front, 0.3).y < 0) return { x: -9999, y: -9999 };
+    if (b.gone) return { x: -9999, y: -9999 };
+    if (roamWas) { if (Math.hypot(b.cx - target.x, b.cz - target.z) > 16) return { x: -9999, y: -9999 }; }
+    else if (project(b.cx, b.front, 0.3).y < 0) return { x: -9999, y: -9999 };
     return project(b.cx, b.cz, b.top + 0.3);
   }
 
@@ -1028,7 +1068,7 @@ export function create(host) {
 
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); host.fail('lost'); });
 
-  const view = { on: false, version, frame, pick, project, anchor, dispose, get info() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, frameMs: Math.round(avg) }; } };
+  const view = { on: false, roam: true, version, frame, pick, project, anchor, dispose, get info() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, frameMs: Math.round(avg) }; } };
   fit(); setMap(); aim(host.player.x + 0.5, host.player.y + 0.5, 0);
   canvas._wyz3d = view;
   return view;
