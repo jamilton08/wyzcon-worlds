@@ -1,5 +1,5 @@
 /*!
- * Wyzcon vector board v0.1 — a toolbox piece.
+ * Wyzcon vector board v0.2 — a toolbox piece.
  *
  * A grid with vectors on it that can be moved two ways:
  *   - like a drawing tool: drag an arrow's tip with the mouse or a finger, and it snaps to the grid
@@ -14,7 +14,7 @@
  */
 (function () {
   'use strict';
-  var VERSION = '0.1';
+  var VERSION = '0.2';
   var DIRS = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] };
   var KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right' };
   var COLORS = ['#7c3aed', '#2152ff', '#0e7490', '#be185d', '#15803d'];
@@ -70,7 +70,7 @@
 
     // ---- the model -------------------------------------------------------------------------
     var vecs = (cfg.vectors || []).map(function (v, i) {
-      return { id: v.id, label: v.label || v.id, color: v.color || COLORS[i % COLORS.length], at: v.at == null ? [0, 0] : v.at, v: v.v.slice(), locked: !!v.locked };
+      return { id: v.id, label: v.label || v.id, color: v.color || COLORS[i % COLORS.length], at: v.at == null ? [0, 0] : v.at, v: v.v.slice(), locked: !!v.locked, hidden: !!v.hidden };
     });
     var byId = {}; vecs.forEach(function (v) { byId[v.id] = v; });
     var shows = (cfg.show || []).map(function (s) {
@@ -154,8 +154,11 @@
     var help = el('p', 'wv-help', me
       ? 'Walk with the arrow keys or click a spot. Walk into a tip to push it. Press E at a tip to grab it, walk to pull it, press E to let go. You can also drag a tip.'
       : 'Drag a tip. Or pick a vector in the list and move it with the arrow keys.');
+    var movable = !!me || vecs.some(function (v) { return !v.locked; }) || shows.some(function (s) { return s.adjust; });
     if (cfg.goalText || goals.length) side.appendChild(goalBox);
-    side.appendChild(rows); side.appendChild(note); side.appendChild(status); side.appendChild(tools); side.appendChild(help);
+    side.appendChild(rows); side.appendChild(note); side.appendChild(status);
+    if (movable) { side.appendChild(tools); side.appendChild(help); }
+    else canvas.setAttribute('aria-label', (cfg.title || 'Vector board') + '. A picture of the arrows listed beside it.');
     root.appendChild(stage); root.appendChild(side);
     mount.appendChild(root);
     var ctx = canvas.getContext('2d');
@@ -267,10 +270,10 @@
       vecs.forEach(function (v) {
         var li = el('li'), b = el(v.locked ? 'div' : 'button', 'wv-row');
         b.style.borderLeftColor = v.color;
-        if (!v.locked) { b.type = 'button'; b.setAttribute('aria-pressed', String(selected === v.id)); b.setAttribute('data-wv', 'v:' + v.id); b.setAttribute('aria-label', v.label + ' = ' + pair(v.v) + '. Arrow keys move its tip.'); }
-        b.appendChild(el('span', 'wv-name', v.label + ' = ' + pair(v.v)));
-        b.appendChild(el('span', 'wv-mag', 'length ' + magText(v.v)));
-        if (v.locked) b.appendChild(el('span', 'wv-lock', 'fixed'));
+        if (!v.locked) { b.type = 'button'; b.setAttribute('aria-pressed', String(selected === v.id)); b.setAttribute('data-wv', 'v:' + v.id); b.setAttribute('aria-label', v.label + ' = ' + (v.hidden ? 'unknown' : pair(v.v)) + '. Arrow keys move its tip.'); }
+        b.appendChild(el('span', 'wv-name', v.label + ' = ' + (v.hidden ? '\u27E8?, ?\u27E9' : pair(v.v))));
+        if (!v.hidden) b.appendChild(el('span', 'wv-mag', 'length ' + magText(v.v)));
+        if (v.locked && movable) b.appendChild(el('span', 'wv-lock', 'fixed'));   // where nothing moves, "fixed" says nothing
         li.appendChild(b); rows.appendChild(li);
       });
       shows.forEach(function (s) {

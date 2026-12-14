@@ -199,6 +199,8 @@ Pieces a chapter can use, served by the site from `public/toolbox/`:
 
 - **Vector board** (`wyz-vectors.js`, guide in `kit/README-vectors.md`): a grid where vectors are
   dragged like a drawing tool or pushed and pulled by a character. Demo at `/toolbox/vector-board.html`.
+  Used in First Landing (`public/world-files/computer-science/first-landing-vectors.html`), the
+  first chapter of Game math, which also shows how a world loads it in a panel.
 
 ## Add a chapter
 

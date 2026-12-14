@@ -1,4 +1,7 @@
-# Wyzcon vector board v0.1
+# Wyzcon vector board v0.2
+
+New in v0.2: a vector can be `hidden: true` (its numbers and length show as ?, for "read this arrow"
+questions), and a board where nothing can move shows no buttons or help, only the picture and the list.
 
 A toolbox piece: a grid with vectors on it. Students move a vector two ways, and both do the
 same thing to the math:
@@ -47,7 +50,7 @@ element is the `mount`. Inside a world the character is drawn with the student's
 | --- | --- |
 | `range` | `{ x: [min, max], y: [min, max] }`. Default −6 to 6 by −4 to 4. |
 | `snap` | Grid step. Default 1. The character steps by the same amount. |
-| `vectors` | `{ id, v: [x, y], at, label, color, locked }`. `at` is the tail: a point (default the origin) or another vector's id. |
+| `vectors` | `{ id, v: [x, y], at, label, color, locked, hidden }`. `hidden` shows its numbers as ?. `at` is the tail: a point (default the origin) or another vector's id. |
 | `show` | Vectors built from others: `{ id, label, of: ['u','v'], k: [1, 1], from, color, adjust, kRange }`. The value is k₁·u + k₂·v, so `k: [1, 1]` is a sum, `[1, -1]` a difference, and one vector with `k: [2]` a multiple. `adjust: true` adds − and + buttons for each number (within `kRange`, default −4 to 4). |
 | `span` | `['u', 'v']`: draws a dot at every whole-number mix of the two that lands on the grid, and says in words whether they reach the whole plane or only a line. |
 | `targets` | `{ at: [x, y], label }`: a marker on the grid. |
@@ -69,7 +72,7 @@ element is the `mount`. Inside a world the character is drawn with the student's
 - What changed is announced in a status line.
 - A tip cannot leave the grid, by any of the three ways.
 
-## Not in v0.1
+## Not yet
 
 - Vectors are 2D only.
 - The board is its own grid. A vector that lives on a world's map, pushed by the world's own
