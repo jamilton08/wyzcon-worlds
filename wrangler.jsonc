@@ -4,13 +4,24 @@
   // Must match the Worker's name in the Cloudflare dashboard, or the deploy is refused.
   "name": "wyzcon-worlds",
   "compatibility_date": "2026-12-01",
+  // The small script in worker/. It runs only for the addresses in run_worker_first below.
+  "main": "worker/index.js",
   "assets": {
     // The built site.
     "directory": "./dist",
     // Any address that is not a real file gets index.html, and src/main.jsx reads the path.
     // The site's router depends on this line.
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    // Lets worker/index.js hand a request back to the static files.
+    "binding": "ASSETS",
+    // /media/* goes to the Worker, which serves it from R2. Everything else stays a static file.
+    "run_worker_first": ["/media/*"]
   },
+  // Big files (narration, video, 3D models) live in R2, not in git. worker/index.js serves the
+  // keys under worlds/ in this bucket at /media/<path>. The bucket must exist or the deploy fails.
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "wyzbucket-works" }
+  ],
   // Pull requests and other branches: Cloudflare runs `npx wrangler preview` for them, and that
   // command refuses to run unless this block exists. It can stay empty. It does not affect `main`.
   "previews": {}

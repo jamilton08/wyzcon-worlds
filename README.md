@@ -58,12 +58,15 @@ kit/
   wyz-lesson.js          the lesson kit: clock, log, result card, saves, teams   (kit/README.md)
   wyz-world.js           the world kit: walkable maps                            (kit/README-world.md)
   starters/              two working worlds to copy when you start a new one
+worker/
+  index.js               the Worker script: serves /media/* from the R2 bucket, nothing else
   selftest.html          tests the kit in a browser
 public/
   world-files/<folder>/  the chapters: one self-contained HTML file each
   shots/                 one card picture per chapter (960 x 600 JPG)
   wizzy.png, wizzy-96.png, favicon.png, apple-touch-icon.png    Wizzy, the mascot
   town.html              the walkable town on the home page
+  toolbox/               pieces a chapter can load: the vector board
   kit3d/                 the 3D view: the renderer, and three.js copied in by npm install
 src/
   data/catalog.js        THE CATALOG: reads the three below, and the helpers every page uses
@@ -131,6 +134,33 @@ Signed-in teachers can build their own courses at `/teach/courses`: from blank, 
 a catalog course. They pick built chapters, put them in journeys, write their own syllabus, and
 assign chapters straight from it. These courses live in the API (`/api/courses/`), are private to
 the teacher, and use the same shape as a course file, so the same `Syllabus` page shows both.
+
+## Big files: R2
+
+Narration, video, 3D models and anything else too big for git go in the R2 bucket
+`wyzbucket-works`, under the prefix `worlds/`. The site serves them at `/media/<path>`:
+`worlds/algebra-1/intro.mp3` in the bucket is `/media/algebra-1/intro.mp3` on the site.
+`worker/index.js` does this, and it is the only thing the Worker script does.
+
+- **Everything under `worlds/` is public.** Anyone with the address can fetch it. Never put a
+  school's private world, or anything about a student or teacher, there.
+- Nothing else in the bucket can be reached through the site.
+- Put a file there from your computer (after `npx wrangler login`):
+  `npx wrangler r2 object put wyzbucket-works/worlds/algebra-1/intro.mp3 --file intro.mp3 --remote`
+  or drag it into a `worlds/` folder in the bucket on the Cloudflare dashboard.
+- A changed file can take up to an hour to show, because browsers keep a copy. Give a changed
+  file a new name (`intro-2.mp3`) when it has to show right away.
+- Code and the catalog stay in git. R2 is for media.
+
+To try it locally: `npx wrangler r2 object put wyzbucket-works/worlds/test.txt --file some.txt --local`,
+then `npm run build && npx wrangler dev --local` and open `/media/test.txt`.
+
+## The toolbox
+
+Pieces a chapter can use, served by the site from `public/toolbox/`:
+
+- **Vector board** (`wyz-vectors.js`, guide in `kit/README-vectors.md`): a grid where vectors are
+  dragged like a drawing tool or pushed and pulled by a character. Demo at `/toolbox/vector-board.html`.
 
 ## Add a chapter
 

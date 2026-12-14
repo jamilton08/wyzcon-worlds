@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vector board · Wyzcon toolbox</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.png" type="image/png">
+<style>
+  :root { --midnight: #1e1b4b; --violet: #7c3aed; --ink: #0f172a; --soft: #475569; --line: #d8d5f5; --paper: #f8fafc; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { background: var(--midnight); color: #fff; padding: 28px 20px; }
+  header p { margin: 6px 0 0; color: #dcd9ff; max-width: 70ch; }
+  h1 { margin: 0; font-size: clamp(1.6rem, 1.2rem + 2vw, 2.4rem); line-height: 1.1; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  main { padding: 28px 20px 60px; display: grid; gap: 44px; }
+  section h2 { margin: 0 0 4px; font-size: 1.4rem; }
+  section > p { margin: 0 0 14px; color: var(--soft); max-width: 70ch; }
+  a { color: #5b21b6; }
+  header a { color: #21d4fd; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Vector board</h1>
+  <p>A toolbox piece that is still being built: a grid where vectors move two ways. Drag a tip like a drawing tool, or walk the character into a tip to push it, or grab it and pull. <a href="/">Back to Wyzcon Worlds</a></p>
+</div></header>
+<main class="wrap">
+  <section>
+    <h2>1. Push and pull</h2>
+    <p>The arrow u has to end at the flag. Walk into its tip to push it, or stand next to the tip, press E, and walk to pull it.</p>
+    <div id="board1"></div>
+  </section>
+  <section>
+    <h2>2. Tip to tail</h2>
+    <p>u is fixed. v starts where u ends. Drag the tip of v until u + v ends at the dock.</p>
+    <div id="board2"></div>
+  </section>
+  <section>
+    <h2>3. What two vectors can reach</h2>
+    <p>w is some number of u plus some number of v. Change the numbers, or move u and v, and watch where w can land.</p>
+    <div id="board3"></div>
+  </section>
+</main>
+<script src="/toolbox/wyz-vectors.js"></script>
+<script>
+  WYZVectors.create({
+    mount: '#board1', title: 'Push and pull',
+    range: { x: [-2, 8], y: [-2, 5] },
+    vectors: [{ id: 'u', v: [2, 1] }],
+    targets: [{ at: [6, 4], label: 'flag' }],
+    goals: [{ what: 'u', tip: [6, 4] }], goalText: 'make u end at the flag, (6, 4)',
+    character: { at: [0, -1] },
+  });
+  WYZVectors.create({
+    mount: '#board2', title: 'Tip to tail',
+    range: { x: [-1, 8], y: [-2, 5] },
+    vectors: [{ id: 'u', v: [2, 3], locked: true }, { id: 'v', at: 'u', v: [1, 1], color: '#2152ff' }],
+    show: [{ id: 'sum', label: 'u + v', of: ['u', 'v'] }],
+    targets: [{ at: [6, 1], label: 'dock' }],
+    goals: [{ what: 'sum', tip: [6, 1] }], goalText: 'make u + v end at the dock, (6, 1)',
+  });
+  WYZVectors.create({
+    mount: '#board3', title: 'What two vectors can reach',
+    range: { x: [-6, 6], y: [-4, 4] },
+    vectors: [{ id: 'u', v: [2, 1] }, { id: 'v', v: [1, 2], color: '#2152ff' }],
+    show: [{ id: 'w', label: 'w', of: ['u', 'v'], k: [1, 1], adjust: true }],
+    span: ['u', 'v'],
+    targets: [{ at: [5, 4], label: 'target' }],
+    goals: [{ what: 'w', tip: [5, 4] }], goalText: 'make w end at the target, (5, 4)',
+  });
+</script>
+</body>
+</html>
