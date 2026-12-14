@@ -77,10 +77,14 @@ export default [
   {
     slug: 'inside-the-cloud',
     subject: 'it-networking',
-    status: 'planned',
+    status: 'live',
+    file: 'networking/inside-the-cloud',
     title: 'Inside the cloud',
     kind: 'walk',
-    summary: 'Sunday night, two minutes before the deadline, the homework site fails for everyone at once. Go behind the data center door: load balancers, servers, regions, and what the cloud actually is.',
+    minutes: 55,
+    summary: 'Sunday night, two minutes before the deadline, the homework site fails for everyone at once. Go behind the data center door: load balancers, scaling, zones, and what the cloud costs.',
+    about: 'The sequel to Past the router. At 10:58 PM homework.example.org answers 503 for everyone. Students start at the data center gate and prove with curl, ping and nslookup that the network is fine and the problem is inside. In the operations room the load balancer\'s console shows the story: 192.0.2.20 is a load balancer with four web servers on private addresses behind it, the Sunday rush reached 2,400 requests a second, and health checks took the servers out one by one in a cascade. Students work out the capacity, scale out to the lowest pool that keeps every server under 80% busy, and watch curl come back 200 from a different server each time. Then Ana gives the tour: virtual machines on a rack, hot and cold aisles, batteries and generators. They spread the servers over two availability zones so either building can go dark, think about regions, and finish with the bill: what the rush cost, why companies rent instead of buy, and IaaS, PaaS and SaaS.',
+    skills: ['HTTP status codes', 'curl', 'Load balancers and health checks', 'Capacity and cascading failures', 'Scaling out vs up, autoscaling', 'Virtual machines', 'Data center power and cooling', 'Availability zones and regions', 'Cloud costs', 'IaaS, PaaS and SaaS'],
   },
   {
     slug: 'seized-drive-forensics',
