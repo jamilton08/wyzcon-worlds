@@ -1,4 +1,4 @@
-# Wyzcon world kit v0.10
+# Wyzcon world kit v0.11
 
 Turns a world's work screen into a walkable top-down map. It goes with the Wyzcon lesson kit v2.0
 (`kit/README.md`): the lesson kit does the clock, the log, saves and the result; this kit replaces
@@ -6,6 +6,20 @@ Turns a world's work screen into a walkable top-down map. It goes with the Wyzco
 
 It began as the HSCT world kit v0.6. The version notes below (v0.2 to v0.6) are kept because they
 are still the best description of each feature. v0.7 changed names only: `WYZWorld`, `WYZ`, `wyz-`.
+
+New in v0.11 — walk freely, with the camera behind you (`cfg.roam: true`)
+- In a 3D view that supports it (the HD view: `window.WYZ_3D_URL = '/kit3d/wyz-world-hd.js'`), the
+  player walks freely: W or ↑ forward, S or ↓ back, A/D or ←/→ turn, Shift runs, Space jumps,
+  E or Enter talks and uses things. The camera stays behind; drag to look around, wheel to zoom.
+  A compass shows north, so a world can keep saying north, south, east and west.
+- The world does not change. The player is always on one tile, and stepping onto a new tile does
+  what a step always did: doors, items, tall grass and `cfg.onMove`. Talking and using pick the
+  nearest thing in front of you.
+- Cars still drive tile to tile on drive tiles, steered relative to the car: ↑ drives, ← or →
+  turns at the next corner, ↓ turns around. Parked cars remember which way they face.
+- In 2D, or in the low-poly 3D view, a world with `roam` walks tile to tile as before. Worlds
+  without `roam` are untouched. `world.player` also reports `fx`, `fy`, `heading` and `roaming`.
+- First world to use it: Past the router.
 
 New in v0.10 — 3D is the default view
 - A world starts in low-poly 3D whenever the browser can draw it and the page comes from a web

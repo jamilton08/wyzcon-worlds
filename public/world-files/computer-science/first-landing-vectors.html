@@ -1312,7 +1312,7 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
 <!-- WYZ WORLD START — do not edit; copy the whole block from kit/wyz-world.js (node scripts/update-kit.mjs) -->
 <script>
 /* ============================================================================
-   WYZCON WORLD KIT  v0.10  (goes with WYZCON LESSON KIT v2.0)
+   WYZCON WORLD KIT  v0.11  (goes with WYZCON LESSON KIT v2.0)
    A lesson's work screen as a small top-down world: the student makes a
    character, walks a tile map Pokémon-style, talks to NPCs, reads signs,
    enters buildings, and sits down at a desk, whiteboard or computer to do a
@@ -1451,6 +1451,19 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
          the drive module is unchanged: a ship flies on drive tiles, parks on a
          lot, and can't enter a building.
 
+   NEW IN v0.11 — free walking with the camera behind you (cfg.roam: true):
+     In a 3D view that supports it (the HD view, /kit3d/wyz-world-hd.js), the player
+     walks freely instead of tile to tile: W or up walks forward, S or down backs up,
+     A/D or left/right turn, Shift runs, Space jumps, E or Enter talks and uses things.
+     The camera stays behind the player; dragging the view looks around and the wheel
+     zooms. A compass shows north. Underneath nothing changes: the player is always on
+     one tile (player.x, player.y), and stepping onto a new tile does exactly what a step
+     did before (doors, items, tall grass, cfg.onMove). Talking and using things pick
+     the nearest thing in front of you. Cars still drive tile to tile on drive tiles, but
+     left and right turn at the next corner (relative to the car) and down turns around.
+     In 2D, or in a 3D view without roam support, a world with cfg.roam walks tile to tile
+     as always. world.player also reports fx, fy (the free position), heading and roaming.
+
    NEW IN v0.5 — full screen:
      The ⛶ button in the HUD (or the F key on the map) puts the world on the
      whole screen: the view widens to the screen's shape (more tiles across),
@@ -1474,6 +1487,12 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
     'R': { k: 'road', drive: true }, 'Y': { k: 'roadline', drive: true }, 'L': { k: 'lot', drive: true }, 'S': { k: 'walk' },
   };
   var DRIVE_MS = 70;
+  /* v0.11: free walking (cfg.roam). Speeds in tiles a second, turns in radians a second. */
+  var ROAM = { walk: 3.3, run: 5.4, back: 0.55, turn: 2.9, accel: 12, r: 0.27, driveMs: 105, jumpMs: 460, jumpH: 0.42 };
+  var FACE_ANG = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };   // heading 0 faces +y (down); forward is (sin h, cos h)
+  var TURN_LEFT = { up: 'left', left: 'down', down: 'right', right: 'up' }, TURN_RIGHT = { up: 'right', right: 'down', down: 'left', left: 'up' }, BACK = { up: 'down', down: 'up', left: 'right', right: 'left' };
+  function angWrap(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
+  function snapFacing(a) { var best = 'down', bd = 9; for (var k in FACE_ANG) { var d = Math.abs(angWrap(a - FACE_ANG[k])); if (d < bd) { bd = d; best = k; } } return best; }
   var DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   function hash(x, y, s) { var h = (x * 374761393 + y * 668265263 + (s || 0) * 1274126177) | 0; h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) >>> 0) / 4294967295; }
@@ -1663,6 +1682,8 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
     var map = null, mapId = null; // current map
     var staticCv = null;          // the map painted once
     var player = { x: 0, y: 0, facing: 'down', moving: null, path: [] };
+    /* v0.11: the free position and the camera (only used while roamOn()) */
+    var roam = { fx: 0.5, fy: 0.5, heading: 0, yaw: 0, yawOff: 0, pitch: 0.42, dist: 4.4, speed: 0, z: 0, jumpT: -1e9, prev: null, wps: [], wpEnd: null, moving: false, was: false, drag: null, dragged: false };
     var cam = { x: 0, y: 0 };
     var held = {};
     var paused = false, panelOpen = null, dialog = null, transition = 0, lastT = 0, frameClock = 0;
@@ -1674,7 +1695,7 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
     function carPos(o) { var p = S.cars && S.cars[o.id]; return p ? p : { map: o._home, x: o.x, y: o.y }; }
     function carById(id) { return cars.filter(function (c) { return c.id === id; })[0] || null; }
     function driving() { return S.driving ? carById(S.driving) : null; }
-    function stepMs() { return driving() ? DRIVE_MS : STEP_MS; }
+    function stepMs() { return driving() ? (roamOn() ? ROAM.driveMs : DRIVE_MS) : STEP_MS; }
     var VW = VIEW_W, VH = VIEW_H;   // tiles on screen; smaller on phones so the sprites stay big
     /* v0.4: teammates. id -> { member, data, prev:{x,y}, cur:{x,y}, t0, tag } */
     var peers = {}, unsubPeer = null, lastSig = '';
@@ -1687,7 +1708,7 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
 
     mount.innerHTML = '<div class="hw-stage" tabindex="0" aria-label="The map. Arrow keys or WASD walk, Space or Enter talks and uses things.">'
       + '<div class="hw-hud"><span class="hw-map"></span><span class="hw-obj"></span><span class="hw-extra"></span><span class="hw-peers"></span><button type="button" class="hw-3d-btn" hidden>3D</button><button type="button" class="hw-fs-btn" title="Full screen (F)" aria-label="Full screen">⛶</button><button type="button" class="hw-tasks-btn">Tasks</button></div>'
-      + '<div class="hw-view"><canvas class="hw-cv" width="' + (VW * T) + '" height="' + (VH * T) + '"></canvas><div class="hw-labels"></div><div class="hw-fade"></div><div class="hw-toast" hidden></div>'
+      + '<div class="hw-view"><canvas class="hw-cv" width="' + (VW * T) + '" height="' + (VH * T) + '"></canvas><div class="hw-labels"></div><div class="hw-fade"></div><div class="hw-toast" hidden></div><div class="hw-compass" hidden aria-hidden="true"><b>N</b></div>'
       + '<div class="hw-dialog" hidden><div class="hw-dname"></div><div class="hw-dtext"></div><div class="hw-dmore">▼</div></div>'
       + '<div class="hw-prompt" hidden></div>'
       + '<div class="hw-pad"><button type="button" data-d="up" aria-label="Walk up">▲</button><button type="button" data-d="left" aria-label="Walk left">◀</button><button type="button" data-d="right" aria-label="Walk right">▶</button><button type="button" data-d="down" aria-label="Walk down">▼</button></div>'
@@ -1702,6 +1723,7 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
     var panelEl = mount.querySelector('.hw-panel'), panelBody = mount.querySelector('.hw-panel-body'), panelTitle = mount.querySelector('.hw-panel-title');
     var hudMap = mount.querySelector('.hw-map'), hudObj = mount.querySelector('.hw-obj'), hudExtra = mount.querySelector('.hw-extra'), hudPeers = mount.querySelector('.hw-peers'), toastEl = mount.querySelector('.hw-toast');
     var tasksEl = mount.querySelector('.hw-tasks'), fsBtn = mount.querySelector('.hw-fs-btn');
+    var compassEl = mount.querySelector('.hw-compass'), helpEl = mount.querySelector('.hw-help'), helpTile = helpEl ? helpEl.innerHTML : '';
     ctx.imageSmoothingEnabled = false;
     var panelNodes = {};
     mount.classList.add('hw-mount');
@@ -1771,10 +1793,11 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
       var why = evalProp(car.locked);
       if (car.parked) { say(null, why || 'Not your car.'); return; }
       if (why) { say(null, typeof why === 'string' ? why : 'You can\'t take that car right now.'); return; }
-      var p = carPos(car);
-      S.driving = car.id; S.cars = S.cars || {}; S.cars[car.id] = { map: mapId, x: p.x, y: p.y };
+      var p = carPos(car), pf = p.facing || car.facing || player.facing;
+      S.driving = car.id; S.cars = S.cars || {}; S.cars[car.id] = { map: mapId, x: p.x, y: p.y, facing: pf };
       player.x = p.x; player.y = p.y; player.moving = null; player.path = []; S.x = p.x; S.y = p.y;
-      toast((car.label || 'The car') + ' — arrows drive, A gets out.');
+      if (roamOn()) { player.facing = pf; S.facing = pf; roamSync(); }
+      toast((car.label || 'The car') + (roamOn() ? ' — up drives, left and right turn at the next corner, down turns around, ' + KEY_LABEL + ' gets out.' : ' — arrows drive, A gets out.'));
       if (cfg.onDrive) cfg.onDrive(true, car.id);
       refresh(); updatePrompt();
     }
@@ -1784,9 +1807,10 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
       for (var i = 0; i < order.length; i++) {
         var d = DIRS[order[i]], nx = player.x + d[0], ny = player.y + d[1];
         if (footFree(nx, ny)) {
-          S.cars[car.id] = { map: mapId, x: player.x, y: player.y };
+          S.cars[car.id] = { map: mapId, x: player.x, y: player.y, facing: player.facing };
           S.driving = null;
           player.x = nx; player.y = ny; player.facing = order[i]; S.x = nx; S.y = ny; S.facing = order[i]; player.moving = null; player.path = [];
+          if (roamOn()) roamSync();
           if (cfg.onDrive) cfg.onDrive(false, car.id);
           refresh(); updatePrompt();
           return;
@@ -1829,7 +1853,7 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
     }
 
     /* ---- player placement ---- */
-    function place(x, y, facing) { player.x = x; player.y = y; player.facing = facing || player.facing; player.moving = null; player.path = []; S.map = mapId; S.x = x; S.y = y; S.facing = player.facing; snapCamera(); }
+    function place(x, y, facing) { player.x = x; player.y = y; player.facing = facing || player.facing; player.moving = null; player.path = []; S.map = mapId; S.x = x; S.y = y; S.facing = player.facing; snapCamera(); roamSync(); }
     function snapCamera() { cam.x = clampCam(player.x * T + T / 2 - (VW * T) / 2, map.w * T, VW * T); cam.y = clampCam(player.y * T + T / 2 - (VH * T) / 2, map.h * T, VH * T); }
     function clampCam(v, mapPx, viewPx) { if (mapPx <= viewPx) return (mapPx - viewPx) / 2; return Math.max(0, Math.min(mapPx - viewPx, v)); }
     function sync() {
@@ -1843,6 +1867,98 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
       refresh();
     }
 
+    /* ---- v0.11: free walking ---- */
+    function roamOn() { return !!(cfg.roam && view3d && view3d.on && view3d.roam); }
+    function roamSync() { roam.fx = player.x + 0.5; roam.fy = player.y + 0.5; roam.heading = FACE_ANG[player.facing] || 0; roam.yaw = roam.heading; roam.yawOff = 0; roam.speed = 0; roam.wps = []; roam.wpEnd = null; roam.prev = { x: player.x, y: player.y }; roam.moving = false; }
+    /* The player is a small circle: blocked when it would overlap a tile you cannot stand on. */
+    function roamBlocked(cx, cy) {
+      var r = ROAM.r, x0 = Math.floor(cx - r), x1 = Math.floor(cx + r), y0 = Math.floor(cy - r), y1 = Math.floor(cy + r);
+      for (var ty = y0; ty <= y1; ty++) for (var tx = x0; tx <= x1; tx++) {
+        if (tx === player.x && ty === player.y) continue;
+        if (solidAt(tx, ty)) return true;
+      }
+      return false;
+    }
+    function roamMove(dx, dy) {
+      var moved = false;
+      if (dx && !roamBlocked(roam.fx + dx, roam.fy)) { roam.fx += dx; moved = true; }
+      if (dy && !roamBlocked(roam.fx, roam.fy + dy)) { roam.fy += dy; moved = true; }
+      return moved;
+    }
+    function roamTile() {
+      var tx = Math.floor(roam.fx), ty = Math.floor(roam.fy);
+      if (tx === player.x && ty === player.y) return;
+      roam.prev = { x: player.x, y: player.y };
+      player.x = tx; player.y = ty; S.x = tx; S.y = ty; S.steps = (S.steps || 0) + 1;
+      landed();
+    }
+    function roamWalk(dt) {
+      var s = dt / 1000, busy = dialog || panelOpen || paused || transition;
+      var fwd = busy ? 0 : (held.up ? 1 : 0) - (held.down ? 1 : 0);
+      var turn = busy ? 0 : (held.left ? 1 : 0) - (held.right ? 1 : 0);
+      var want = 0;
+      if (!busy && roam.wps.length && !fwd && !turn) {   /* walking somewhere that was clicked */
+        var w = roam.wps[0], dx = w[0] + 0.5 - roam.fx, dy = w[1] + 0.5 - roam.fy, d = Math.hypot(dx, dy);
+        if (d < 0.14) {
+          roam.wps.shift();
+          if (!roam.wps.length && roam.wpEnd) { roam.heading = FACE_ANG[roam.wpEnd.face]; roam.wpEnd = null; }
+        } else {
+          var a = Math.atan2(dx, dy);
+          roam.heading = angWrap(roam.heading + angWrap(a - roam.heading) * Math.min(1, dt / 80));
+          want = ROAM.walk * Math.max(0.15, 1 - Math.abs(angWrap(a - roam.heading)) / 1.2);
+        }
+      } else {
+        if (fwd || turn) { roam.wps = []; roam.wpEnd = null; }
+        roam.heading = angWrap(roam.heading + turn * ROAM.turn * s);
+        want = fwd > 0 ? (held.run ? ROAM.run : ROAM.walk) : fwd < 0 ? -ROAM.walk * ROAM.back : 0;
+      }
+      roam.speed += (want - roam.speed) * Math.min(1, ROAM.accel * s);
+      if (!want && Math.abs(roam.speed) < 0.03) roam.speed = 0;
+      var step = roam.speed * s, moved = false;
+      if (step) { moved = roamMove(Math.sin(roam.heading) * step, Math.cos(roam.heading) * step); if (!moved) { roam.speed = 0; roam.wps = []; } }
+      roam.moving = moved;
+      var t = frameClock - roam.jumpT;
+      roam.z = t >= 0 && t < ROAM.jumpMs ? Math.sin((Math.PI * t) / ROAM.jumpMs) * ROAM.jumpH : 0;
+      var f = snapFacing(roam.heading);
+      if (f !== player.facing) { player.facing = f; S.facing = f; }
+      if (moved) roamTile();
+      if (moved || turn || roam.wps.length) updatePrompt();
+    }
+    /* In a car: tile to tile on drive tiles, steered relative to the car. */
+    function roamDrive() {
+      var f = player.facing, l = TURN_LEFT[f], r = TURN_RIGHT[f], want = null;
+      var open = function (d) { return !solidAt(player.x + DIRS[d][0], player.y + DIRS[d][1]); };
+      /* left or right: take the next turn that way, and keep rolling until there is one */
+      if (held.left) want = open(l) ? l : open(f) ? f : null;
+      else if (held.right) want = open(r) ? r : open(f) ? f : null;
+      else if (held.up) want = f;
+      else if (held.down) want = BACK[f];
+      if (want) tryStep(want);
+    }
+    function roamJump() { if (frameClock - roam.jumpT > ROAM.jumpMs) roam.jumpT = frameClock; }
+    function roamUi(on) {
+      if (compassEl) compassEl.hidden = !on;
+      if (helpEl) helpEl.innerHTML = on ? '<b>W</b> or <b>↑</b> walks forward · <b>A</b> <b>D</b> or <b>←</b> <b>→</b> turn · <b>Shift</b> runs · <b>Space</b> jumps · drag to look around, scroll to zoom · <b>E</b> or <b>Enter</b> talks and uses things · <b>Esc</b> closes' : helpTile;
+      stage.setAttribute('aria-label', on ? 'The map. W or up walks forward, A and D or left and right turn, E or Enter talks and uses things.' : 'The map. Arrow keys or WASD walk, Space or Enter talks and uses things.');
+    }
+    /* What you would talk to or use: the tile in front, or (walking freely) the nearest thing ahead. */
+    function target() {
+      if (!roamOn() || S.driving) { var f = facingTile(); return interactableAt(f.x, f.y); }
+      var best = null, bs = 99;
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        var tx = player.x + dx, ty = player.y + dy, o = interactableAt(tx, ty);
+        if (!o) continue;
+        var vx = tx + 0.5 - roam.fx, vy = ty + 0.5 - roam.fy, d = Math.hypot(vx, vy);
+        if (d > 1.4) continue;
+        var ang = Math.abs(angWrap(Math.atan2(vx, vy) - roam.heading));
+        if (ang > 1.05) continue;
+        var sc = d + ang * 0.6;
+        if (sc < bs) { bs = sc; best = o; }
+      }
+      return best;
+    }
+
     /* ---- movement ---- */
     function tryStep(dir) {
       if (player.moving || paused || dialog || panelOpen || transition) return false;
@@ -1853,8 +1969,13 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
       return true;
     }
     function arrive() {
+      roam.prev = { x: player.moving.fx, y: player.moving.fy };
       player.x = player.moving.tx; player.y = player.moving.ty; player.moving = null;
       S.x = player.x; S.y = player.y; S.steps = (S.steps || 0) + 1;
+      landed();
+    }
+    /* What stepping onto a tile does, however the player got there. */
+    function landed() {
       var p = portalAt(player.x, player.y);
       if (p) { player.path = []; usePortal(p); return; }
       /* v0.2: items are picked up by stepping on them, once */
@@ -1903,7 +2024,9 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
         setTimeout(function () { loadMap(p.to.map); place(p.to.x, p.to.y, p.to.facing || 'down'); if (S.driving) S.cars[S.driving] = { map: mapId, x: player.x, y: player.y }; fade.style.opacity = 0; setTimeout(function () { transition = 0; updatePrompt(); }, 220); }, 220);
       }
     }
-    function stepBack() { var d = DIRS[player.facing]; var bx = player.x - d[0], by = player.y - d[1]; if (!solidAt(bx, by)) { player.moving = { fx: player.x, fy: player.y, tx: bx, ty: by, t: 0 }; player.facing = { up: 'down', down: 'up', left: 'right', right: 'left' }[player.facing]; } }
+    function stepBack() {
+      if (roamOn() && !S.driving) { var pv = roam.prev || { x: player.x, y: player.y }; player.x = pv.x; player.y = pv.y; S.x = pv.x; S.y = pv.y; roam.fx = pv.x + 0.5; roam.fy = pv.y + 0.5; roam.speed = 0; roam.wps = []; updatePrompt(); return; }
+      var d = DIRS[player.facing]; var bx = player.x - d[0], by = player.y - d[1]; if (!solidAt(bx, by)) { player.moving = { fx: player.x, fy: player.y, tx: bx, ty: by, t: 0 }; player.facing = { up: 'down', down: 'up', left: 'right', right: 'left' }[player.facing]; } }
     function walkTo(tx, ty) {
       if (paused || dialog || panelOpen || transition) return;
       var target = interactableAt(tx, ty);
@@ -1916,6 +2039,13 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
       } else goal = { x: tx, y: ty };
       var path = bfs(player.x, player.y, goal.x, goal.y);
       if (!path) return;
+      if (roamOn() && !S.driving) {
+        var wx = player.x, wy = player.y, wps = [];
+        path.forEach(function (dd) { wx += DIRS[dd][0]; wy += DIRS[dd][1]; wps.push([wx, wy]); });
+        roam.wps = wps; roam.wpEnd = target ? { face: goal.face } : null; player.path = []; player.pathEnd = null;
+        if (!wps.length && roam.wpEnd) { roam.heading = FACE_ANG[roam.wpEnd.face]; roam.wpEnd = null; updatePrompt(); }
+        return;
+      }
       player.path = path;
       player.pathEnd = target ? { face: goal.face, obj: target } : null;
     }
@@ -1945,16 +2075,16 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
       if (dialog) { advanceDialog(); return; }
       if (player.moving) return;
       if (S.driving) { getOut(); return; }
-      var f = facingTile(), o = interactableAt(f.x, f.y);
+      var o = target();
       if (!o) return;
       if (o.type === 'car') { getIn(o); return; }
       if (o.type === 'sign') { say(null, evalProp(o.text)); return; }
-      if (o.type === 'npc') { if (!o.fixed) o._face = { up: 'down', down: 'up', left: 'right', right: 'left' }[player.facing]; say(o.name, evalProp(o.say)); return; }
+      if (o.type === 'npc') { if (!o.fixed) o._face = roamOn() ? snapFacing(Math.atan2(roam.fx - (o.x + 0.5), roam.fy - (o.y + 0.5))) : { up: 'down', down: 'up', left: 'right', right: 'left' }[player.facing]; say(o.name, evalProp(o.say)); return; }
       if (o.type === 'hotspot') { var why = evalProp(o.locked); if (why) { say(null, typeof why === 'string' ? why : 'Locked for now.'); return; } openPanel(o.panel); }
     }
     function updatePrompt() {
       if (S.driving && !dialog && !panelOpen) { promptEl.innerHTML = '<kbd>' + KEY_LABEL + '</kbd> Get out'; promptEl.hidden = false; prompt = null; return; }
-      var f = facingTile(), o = interactableAt(f.x, f.y);
+      var o = target();
       if (!o || dialog || panelOpen) { promptEl.hidden = true; prompt = null; return; }
       prompt = o;
       var verb = o.type === 'npc' ? 'Talk to ' + (o.name || 'them') : o.type === 'sign' ? 'Read the sign' : o.type === 'car' ? (o.parked ? 'Look at ' + (o.label || 'the car') : 'Get in ' + (o.label || 'the car')) : (evalProp(o.locked) ? '🔒 ' : '') + (o.label || 'Use');
@@ -2065,10 +2195,10 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
       if (!peersOn() || !S || !mapId) return;
       var tx = player.moving ? player.moving.tx : player.x, ty = player.moving ? player.moving.ty : player.y;
       var car = driving();
-      var sig = [mapId, tx, ty, player.facing, !!player.moving, S.driving || '', panelOpen ? panelOpen.id : ''].join('|');
+      var sig = [mapId, tx, ty, player.facing, !!player.moving || roam.moving, S.driving || '', panelOpen ? panelOpen.id : ''].join('|');
       if (sig === lastSig) return;
       lastSig = sig;
-      HS.sendPos({ map: mapId, x: tx, y: ty, facing: player.facing, moving: !!player.moving, look: S.look, driving: S.driving || null, car: car ? (car.color || '#b3261e') : null, vehicle: car ? (car.sprite || 'car') : null, 'in': panelOpen ? panelOpen.id : null });
+      HS.sendPos({ map: mapId, x: tx, y: ty, facing: player.facing, moving: !!player.moving || roam.moving, look: S.look, driving: S.driving || null, car: car ? (car.color || '#b3261e') : null, vehicle: car ? (car.sprite || 'car') : null, 'in': panelOpen ? panelOpen.id : null });
     }
     function drawPeers(ox, oy, drawables) {
       Object.keys(peers).forEach(function (id) {
@@ -2097,23 +2227,34 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
     function draw(dt) {
       frameClock += dt;
       announce();
+      var rOn = roamOn();
+      if (rOn !== roam.was) { if (rOn) roamSync(); else { roam.moving = false; roam.z = 0; } roam.was = rOn; roamUi(rOn); }
       if (player.moving) {
         player.moving.t += dt / stepMs();
         if (player.moving.t >= 1) arrive();
       }
-      if (!player.moving && !dialog && !panelOpen && !paused && !transition) {
+      if (rOn && !S.driving) roamWalk(dt);
+      else if (!player.moving && !dialog && !panelOpen && !paused && !transition) {
         if (player.path.length) { var dir = player.path.shift(); if (!tryStep(dir)) player.path = []; if (!player.path.length && player.pathEnd && !player.moving) { player.facing = player.pathEnd.face; player.pathEnd = null; updatePrompt(); } }
         else if (player.pathEnd) { player.facing = player.pathEnd.face; S.facing = player.facing; player.pathEnd = null; updatePrompt(); }
+        else if (rOn) roamDrive();
         else { var ks = ['up', 'down', 'left', 'right']; for (var i = 0; i < ks.length; i++) if (held[ks[i]]) { tryStep(ks[i]); break; } }
+      }
+      if (rOn) {   /* a car's nose turns smoothly; the camera swings in behind */
+        if (S.driving) { roam.heading = angWrap(roam.heading + angWrap(FACE_ANG[player.facing] - roam.heading) * Math.min(1, dt / 110)); roam.moving = !!player.moving; roam.z = 0; }
+        if (!roam.drag && roam.moving) roam.yawOff += (0 - roam.yawOff) * Math.min(1, dt / 700);
+        roam.yaw = angWrap(roam.yaw + angWrap(roam.heading + roam.yawOff - roam.yaw) * Math.min(1, dt / (S.driving ? 170 : 230)));
+        if (compassEl) compassEl.style.transform = 'rotate(' + (roam.yaw - Math.PI) + 'rad)';
       }
       var px = player.x * T, py = player.y * T;
       if (player.moving) { var m = player.moving, e = m.t; px = (m.fx + (m.tx - m.fx) * e) * T; py = (m.fy + (m.ty - m.fy) * e) * T; }
+      else if (rOn && !S.driving) { px = (roam.fx - 0.5) * T; py = (roam.fy - 0.5) * T; }
       var cx = clampCam(px + T / 2 - (VW * T) / 2, map.w * T, VW * T), cy = clampCam(py + T / 2 - (VH * T) / 2, map.h * T, VH * T);
       cam.x += (cx - cam.x) * Math.min(1, dt / 80); cam.y += (cy - cam.y) * Math.min(1, dt / 80);
       var ox = Math.round(cam.x), oy = Math.round(cam.y);
       if (is3d()) {   /* v0.9: the renderer draws this frame; labels and name tags follow its camera */
         var ps = peersOn() ? peers3d() : [];
-        view3d.frame({ x: px / T, y: py / T, dt: dt, peers: ps });
+        view3d.frame({ x: px / T, y: py / T, dt: dt, peers: ps, roam: rOn ? { yaw: roam.yaw, pitch: roam.pitch, dist: roam.dist, heading: roam.heading, z: roam.z, moving: roam.moving, driving: !!S.driving } : null });
         if (!is3d()) return;   /* it gave up during this frame */
         for (var li = 0; li < labels.children.length; li++) { var L3 = labels.children[li], o3 = L3._o; if (!o3) continue; var q3 = view3d.anchor(o3); L3.style.left = q3.x + 'px'; L3.style.top = Math.max(24, q3.y) + 'px'; }   /* a name stays in view when its roof is cut off */
         ps.forEach(function (it) {
@@ -2185,14 +2326,16 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
       if (e.type === 'keydown' && (e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); fullscreen(); return; }   // v0.5
       if (!tasksEl.hidden) return;
       var d = KEYS[e.key];
-      if (d) { e.preventDefault(); if (e.type === 'keydown') { held[d] = true; player.path = []; if (dialog) return; if (!player.moving) { player.facing = d; S.facing = d; updatePrompt(); } } else delete held[d]; return; }
+      if (d) { e.preventDefault(); if (e.type === 'keydown') { held[d] = true; player.path = []; roam.wps = []; if (dialog) return; if (!player.moving && !roamOn()) { player.facing = d; S.facing = d; updatePrompt(); } } else delete held[d]; return; }
+      if (e.key === 'Shift') { if (e.type === 'keydown') held.run = true; else delete held.run; return; }
+      if (e.type === 'keydown' && e.key === ' ' && roamOn() && !dialog && !S.driving) { e.preventDefault(); roamJump(); return; }
       if (e.type === 'keydown' && (e.key === ' ' || e.key === 'Enter' || e.key === 'e' || e.key === 'E')) { e.preventDefault(); interact(); }
     }
     stage.addEventListener('keydown', onKey); stage.addEventListener('keyup', onKey);
     stage.addEventListener('blur', function () { held = {}; });
     mount.querySelectorAll('.hw-pad button').forEach(function (b) {
       var d = b.dataset.d;
-      var down = function (e) { e.preventDefault(); held[d] = true; player.path = []; if (!player.moving && !dialog) { player.facing = d; updatePrompt(); } };
+      var down = function (e) { e.preventDefault(); held[d] = true; player.path = []; roam.wps = []; if (!player.moving && !dialog && !roamOn()) { player.facing = d; updatePrompt(); } };
       var up = function (e) { e.preventDefault(); delete held[d]; };
       b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
     });
@@ -2271,7 +2414,18 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
       if (btn3d) btn3d.textContent = '…';
       cv3 = document.createElement('canvas'); cv3.className = 'hw-cv3'; cv3.hidden = true;
       cv.parentNode.insertBefore(cv3, cv.nextSibling);
-      cv3.addEventListener('click', function (e) { if (!is3d()) return; if (dialog) { advanceDialog(); return; } var t = view3d.pick(e.clientX, e.clientY); if (t) walkTo(t.x, t.y); focus(); });
+      cv3.addEventListener('click', function (e) { if (!is3d()) return; if (roam.dragged) { roam.dragged = false; focus(); return; } if (dialog) { advanceDialog(); return; } var t = view3d.pick(e.clientX, e.clientY); if (t) walkTo(t.x, t.y); focus(); });
+      /* v0.11: walking freely, drag the view to look around and use the wheel to zoom */
+      cv3.addEventListener('pointerdown', function (e) { if (!roamOn()) return; roam.drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; roam.dragged = false; });
+      cv3.addEventListener('pointermove', function (e) {
+        var g = roam.drag; if (!g || !roamOn()) return;
+        var dx = e.clientX - g.x, dy = e.clientY - g.y;
+        if (!roam.dragged && Math.abs(dx) + Math.abs(dy) > 5) { roam.dragged = true; try { cv3.setPointerCapture(g.id); } catch (er) {} }
+        if (roam.dragged) { roam.yawOff = angWrap(roam.yawOff - dx * 0.008); roam.pitch = Math.max(0.12, Math.min(1.15, roam.pitch + dy * 0.004)); g.x = e.clientX; g.y = e.clientY; }
+      });
+      var endDrag = function () { roam.drag = null; };
+      cv3.addEventListener('pointerup', endDrag); cv3.addEventListener('pointercancel', endDrag);
+      cv3.addEventListener('wheel', function (e) { if (!roamOn()) return; e.preventDefault(); roam.dist = Math.max(2.2, Math.min(9, roam.dist * (1 + e.deltaY * 0.0012))); }, { passive: false });
       var load;
       try { load = (new Function('u', 'return import(u)'))(URL_3D); } catch (e) { load = Promise.reject(e); }
       load.then(function (m) {
@@ -2300,7 +2454,7 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
       teleport: function (m, x, y, facing) { closeDialog(); if (m !== mapId) loadMap(m); place(x, y, facing); if (S.driving) S.cars[S.driving] = { map: mapId, x: x, y: y }; updatePrompt(); },
       setLook: function (look) { S.look = Object.assign({}, DEFAULT_LOOK, look || {}); },
       pause: function () { paused = true; held = {}; }, resume: function () { paused = false; },
-      get map() { return mapId; }, get player() { return { x: player.x, y: player.y, facing: player.facing }; }, get state() { return S; },
+      get map() { return mapId; }, get player() { return { x: player.x, y: player.y, facing: player.facing, fx: roam.fx, fy: roam.fy, heading: roam.heading, roaming: roamOn() }; }, get state() { return S; },
       destroy: function () { cancelAnimationFrame(api._raf); if (unsubPeer) unsubPeer(); if (view3d) { try { view3d.dispose(); } catch (e) {} view3d = null; } mount.innerHTML = ''; },
       get view() { return is3d() ? '3d' : '2d'; },
       setView: function (v) { set3d(v === '3d'); },
@@ -2402,13 +2556,14 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
     + '.hw-a{position:absolute;right:12px;bottom:14px;width:52px;height:52px;border-radius:50%;border:0;background:#ffd84d;color:#101a3f;font:800 18px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 0 #b8964a}.hw-a:active{transform:translateY(3px);box-shadow:0 1px 0 #b8964a}'
     + '@media (hover:hover) and (pointer:fine){.hw-pad{display:none}.hw-a{display:none}}'
     + '.hw-help{font-size:13px;color:var(--muted,#5b6485);margin:8px 0 0}'
+    + '.hw-compass{position:absolute;right:12px;top:12px;width:42px;height:42px;border-radius:50%;background:rgba(5,4,15,.55);border:2px solid rgba(255,255,255,.75);pointer-events:none;z-index:3}.hw-compass[hidden]{display:none}.hw-compass b{position:absolute;left:50%;top:1px;transform:translateX(-50%);font:700 12px \"IBM Plex Mono\",ui-monospace,monospace;color:#ff7a7a}.hw-compass::after{content:\"\";position:absolute;left:50%;top:15px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:13px solid #ff7a7a;transform:translateX(-50%)}'
     + '.hw-tasks{position:absolute;inset:0;background:rgba(5,4,15,.6);display:grid;place-items:center;z-index:5}.hw-tasks-in{background:#fff;color:#101a3f;border-radius:12px;padding:16px 18px;min-width:min(90%,420px);max-height:90%;overflow:auto;font:15px "IBM Plex Sans",system-ui,sans-serif}.hw-tasks-in h4{margin:0 0 8px;font-size:16px}.hw-tasks-in ul{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}.hw-tasks-in li{display:grid;grid-template-columns:22px 1fr;gap:6px;align-items:start}.hw-tasks-in li.ok .ic{color:#1f7a3d;font-weight:700}.hw-tasks-in li small{display:block;color:#5b6485;font-size:13px}.hw-tasks-in li small.why{color:#8a5a00}'
     + '.hw-panel{background:#fff;border:1px solid var(--line,#d3d9ee);border-radius:12px;overflow:hidden}.hw-panel-bar{display:flex;gap:12px;align-items:center;padding:10px 14px;background:var(--blue-soft,#e9edf8);border-bottom:1px solid var(--line,#d3d9ee)}.hw-back{font:600 14px inherit;padding:7px 12px;border-radius:8px;border:1.5px solid var(--blue,#1f3fae);background:#fff;color:var(--blue,#1f3fae);cursor:pointer;white-space:nowrap}.hw-panel-title{display:flex;flex-direction:column;min-width:0}.hw-panel-title b{font-size:16px}.hw-panel-title span{font-size:13px;color:var(--muted,#5b6485)}.hw-panel-body{padding:16px 18px}'
     + '.hw-picker{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}.hw-preview{display:grid;gap:6px;justify-items:center;background:#5fae4b;border-radius:12px;padding:14px 18px 10px}.hw-preview canvas{image-rendering:pixelated;image-rendering:crisp-edges;width:96px;height:128px}.hw-preview canvas[hidden]{display:none}.hw-preview canvas.hw-preview3{image-rendering:auto}.hw-turn button{border:0;background:rgba(255,255,255,.85);border-radius:6px;width:30px;height:26px;cursor:pointer;margin:0 2px}'
     + '.hw-swatches{display:grid;gap:8px;flex:1;min-width:220px}.hw-row{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;font-size:14px}.hw-row>div{display:flex;flex-wrap:wrap;gap:5px}.hw-sw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(0,0,0,.15);cursor:pointer;padding:0}.hw-sw.none{background:repeating-linear-gradient(45deg,#ddd 0 3px,#fff 3px 6px) !important}.hw-sw.on{border-color:#101a3f;box-shadow:0 0 0 2px #fff,0 0 0 4px #1f3fae}.hw-rand{justify-self:start;font:600 13px inherit;padding:6px 11px;border-radius:999px;border:1.5px solid var(--line,#d3d9ee);background:#fff;cursor:pointer}';
   function injectCss() { if (document.getElementById('wyz-world-css')) return; var s = document.createElement('style'); s.id = 'wyz-world-css'; s.textContent = CSS; document.head.appendChild(s); }
 
-  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, WIZZY: WIZZY, version: '0.10' };
+  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, WIZZY: WIZZY, version: '0.11' };
 })();
 </script>
 <!-- WYZ WORLD END -->
