@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First Landing · Lecture slides · Wyzcon Worlds</title>
+<!--
+  Lecture slides for First Landing (Game math · Vectors · chapter 1). Teacher material: it is
+  served only to signed-in teachers (R2 teachers/first-landing-vectors/lecture.html).
+  Build: npm run materials -- build first-landing-vectors. The build embeds the fonts, the
+  low-poly theme and the vector board, so this one file works anywhere, even offline.
+  Keys: → / Space next · ← back · N speaker notes · F fullscreen · Home / End.
+  A slide's .step items appear one Next at a time before the slide moves on.
+-->
+<!-- WYZ THEME -->
+<style>
+html, body { height: 100%; overflow: hidden; }
+body { font-size: clamp(17px, 1.45vw, 27px); background: var(--midnight); }
+.deck { position: fixed; inset: 0; }
+.slide { position: absolute; inset: 0 0 64px; display: none; overflow: auto; padding: clamp(18px, 3.2vw, 56px) clamp(18px, 4.5vw, 84px); background: var(--paper); }
+.slide.on { display: block; }
+.slide.dark { color: #fff; }
+.frame { max-width: 1320px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; gap: clamp(12px, 1.6vw, 26px); }
+.kicker { font-family: var(--display); font-weight: 700; font-size: 0.8em; color: var(--violet-deep); }
+.dark .kicker { color: var(--cyan); }
+h2 { font-size: clamp(30px, 3.5vw, 64px); color: var(--midnight); }
+.dark h2 { color: #fff; }
+h3 { font-size: 1.15em; color: var(--midnight); }
+p { margin: 0 0 0.55em; max-width: 62ch; }
+.lead { font-size: 1.18em; max-width: 46ch; }
+.cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(16px, 2.6vw, 48px); align-items: start; flex: 1; }
+.cols.even { grid-template-columns: 1fr 1fr; }
+.card { background: var(--white); border: 2px solid var(--midnight); box-shadow: var(--step) var(--step) 0 var(--midnight); padding: 0.8em 1em; }
+.rule { display: grid; grid-template-columns: auto 1fr; gap: 0.25em 0.8em; align-items: baseline; }
+.rule > b { font-family: var(--mono); }
+.big { font-family: var(--mono); font-size: 1.5em; font-weight: 700; color: var(--midnight); }
+ul.points { margin: 0; padding-left: 1.1em; } ul.points li { margin: 0.25em 0; }
+.step { visibility: hidden; opacity: 0; transition: opacity 0.25s; }
+.step.shown { visibility: visible; opacity: 1; }
+.hint { font-size: 0.8em; color: var(--soft); }
+.dark .hint { color: #c7c2f3; }
+.callout { border-left: var(--step) solid var(--cyan); padding: 0.3em 0 0.3em 0.8em; font-size: 1.05em; }
+.deck .wv { font-size: clamp(15px, 1.15vw, 21px); }
+.deck .wv-side { max-width: 380px; }
+svg.plane { width: 100%; height: auto; max-height: min(calc(100vh - 314px - 5.9vw), 45vh); min-height: 220px; display: block; touch-action: none; user-select: none; overflow: visible; }
+svg.plane text { font-family: var(--mono); }
+.handle { cursor: grab; }
+.handle:active { cursor: grabbing; }
+.readout { font-family: var(--mono); font-size: 1.05em; margin-top: 0.4em; }
+.toolrow { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 0.6em; }
+.code { background: #14123a; color: #e7e3ff; font-family: var(--mono); font-size: 0.95em; padding: 0.6em 0; border: 2px solid var(--midnight); box-shadow: var(--step) var(--step) 0 var(--midnight); }
+.code .ln { display: block; padding: 0.08em 0.8em; white-space: pre; }
+.code .ln .n { color: #8f88c9; display: inline-block; width: 1.8em; }
+.code .ln.at { background: #3b2a7a; box-shadow: inset 4px 0 0 var(--cyan); }
+.code.pick .ln { cursor: pointer; }
+.code.pick .ln:hover { background: #2a2366; }
+.code .ln.right { background: #14532d; } .code .ln.wrong { background: #7f1d1d; }
+table.vars { border-collapse: collapse; font-family: var(--mono); margin-top: 0.6em; }
+table.vars td, table.vars th { border: 2px solid var(--line); padding: 0.2em 0.7em; text-align: left; }
+table.vars th { background: var(--tint); font-family: var(--body); }
+.fb { margin-top: 0.5em; padding: 0.5em 0.8em; border-left: var(--step) solid var(--violet); background: var(--tint); }
+.fb.good { border-color: var(--good); background: var(--good-soft); } .fb.bad { border-color: var(--bad); background: var(--bad-soft); }
+.stops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.stop { background: var(--white); color: var(--ink); border: 2px solid var(--midnight); box-shadow: 4px 4px 0 var(--midnight); padding: 0.6em 0.8em; display: grid; gap: 0.2em; }
+.stop > span { display: block; }
+.stop b { display: block; font-family: var(--display); color: var(--violet-deep); }
+.stop .pts { font-family: var(--mono); font-size: 0.8em; color: var(--soft); }
+.qa { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.3em 1.2em; align-items: baseline; }
+.qa .step { font-family: var(--mono); font-weight: 700; color: var(--good); }
+.title-wrap { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 3vw; align-items: center; flex: 1; }
+.title-wrap h1 { font-size: clamp(46px, 7vw, 120px); color: #fff; }
+.title-wrap .sub { font-size: 1.3em; color: #dcd9ff; max-width: 30ch; }
+/* the bar */
+.bar { position: fixed; left: 0; right: 0; bottom: 0; height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--midnight); color: #fff; font-size: 16px; }
+.bar .btn { padding: 6px 12px; font-size: 15px; box-shadow: 2px 2px 0 #000; }
+.bar .count { font-family: var(--mono); min-width: 5.5em; text-align: center; }
+.bar .ttl { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #c7c2f3; }
+.progress { position: fixed; left: 0; bottom: 64px; height: 5px; background: var(--cyan); transition: width 0.2s; }
+.notes-box { position: fixed; left: 0; right: 0; bottom: 69px; max-height: 38vh; overflow: auto; background: #fffbeb; color: var(--ink); border-top: 3px solid var(--warn); padding: 12px 20px; font-size: 17px; display: none; box-shadow: 0 -6px 0 rgba(30, 27, 75, 0.25); }
+.notes-box.on { display: block; }
+.notes-box h4 { font-family: var(--display); color: var(--warn); margin-bottom: 4px; }
+aside.notes { display: none; }
+@media (max-width: 820px) { .cols, .cols.even, .title-wrap { grid-template-columns: 1fr; } .stops { grid-template-columns: 1fr 1fr; } .bar .ttl { display: none; } }
+@media print { .bar, .progress, .notes-box { display: none; } }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- 1 ─────────────────────────────────────────────── -->
+<section class="slide dark" data-title="First Landing" data-facets="dark">
+  <div class="frame"><div class="title-wrap">
+    <div>
+      <p class="kicker">Game math · Vectors · Chapter 1</p>
+      <h1>First Landing</h1>
+      <p class="sub">How a colony with no map keeps track of everyone: by logging every move as a vector.</p>
+    </div>
+    <svg viewBox="0 0 400 300" role="img" aria-label="A low-poly colony ship in orbit above a green and blue planet, with a dotted arrow from the ship down to the planet">
+      <polygon points="312,140 349,150 321,180" fill="#1f5fb0"/><polygon points="349,150 337,189 321,180" fill="#2463ad"/><polygon points="321,180 337,189 312,214" fill="#1b4f94"/><polygon points="349,150 376,177 337,189" fill="#2a6fc4"/><polygon points="376,177 346,205 337,189" fill="#17467f"/><polygon points="337,189 346,205 312,214" fill="#3aa35d"/><polygon points="376,177 386,214 346,205" fill="#2f8f4e"/><polygon points="386,214 346,223 346,205" fill="#2f8f4e"/><polygon points="346,205 346,223 312,214" fill="#2463ad"/><polygon points="386,214 376,251 346,223" fill="#1b4f94"/><polygon points="376,251 337,239 346,223" fill="#2a6fc4"/><polygon points="346,223 337,239 312,214" fill="#17467f"/><polygon points="376,251 349,278 337,239" fill="#3aa35d"/><polygon points="349,278 321,248 337,239" fill="#1f5fb0"/><polygon points="337,239 321,248 312,214" fill="#2f8f4e"/><polygon points="349,278 312,288 321,248" fill="#2463ad"/><polygon points="312,288 303,248 321,248" fill="#3aa35d"/><polygon points="321,248 303,248 312,214" fill="#2a6fc4"/><polygon points="312,288 275,278 303,248" fill="#17467f"/><polygon points="275,278 287,239 303,248" fill="#1b4f94"/><polygon points="303,248 287,239 312,214" fill="#1f5fb0"/><polygon points="275,278 248,251 287,239" fill="#2f8f4e"/><polygon points="248,251 278,223 287,239" fill="#1f5fb0"/><polygon points="287,239 278,223 312,214" fill="#3aa35d"/><polygon points="248,251 238,214 278,223" fill="#2a6fc4"/><polygon points="238,214 278,205 278,223" fill="#2a6fc4"/><polygon points="278,223 278,205 312,214" fill="#1b4f94"/><polygon points="238,214 248,177 278,205" fill="#1f5fb0"/><polygon points="248,177 287,189 278,205" fill="#2f8f4e"/><polygon points="278,205 287,189 312,214" fill="#1f5fb0"/><polygon points="248,177 275,150 287,189" fill="#3aa35d"/><polygon points="275,150 303,180 287,189" fill="#1b4f94"/><polygon points="287,189 303,180 312,214" fill="#2a6fc4"/><polygon points="275,150 312,140 303,180" fill="#1b4f94"/><polygon points="312,140 321,180 303,180" fill="#3aa35d"/><polygon points="303,180 321,180 312,214" fill="#2f8f4e"/>
+      <polygon points="40,70 150,40 200,70 150,100" fill="#c7c2f3"/><polygon points="40,70 150,100 120,118" fill="#8e86d9"/><polygon points="150,100 200,70 186,104" fill="#6c63c9"/><polygon points="150,40 200,70 175,42" fill="#ece9ff"/><polygon points="86,62 102,58 104,70 88,74" fill="#21d4fd"/><polygon points="116,55 132,51 134,63 118,67" fill="#21d4fd"/>
+      <line x1="186" y1="112" x2="250" y2="164" stroke="#21d4fd" stroke-width="5" stroke-dasharray="10 9"/><polygon points="262,174 236,170 252,150" fill="#21d4fd"/>
+      <polygon points="200,118 216,112 222,124 206,130" fill="#21d4fd"/><polygon points="206,130 222,124 214,136" fill="#0e7490"/>
+    </svg>
+  </div></div>
+  <aside class="notes">Open with the story, not the math. The Ark has orbited for three generations; today the first settlers land. Nothing down there has an address. Ask: if you can't name places, how do you tell someone where you went? Keys: → or Space for next, N for these notes, F for fullscreen.</aside>
+</section>
+
+<!-- 2 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="No map down there" data-facets="light">
+  <div class="frame">
+    <p class="kicker">The problem</p>
+    <h2>The ground has no addresses.</h2>
+    <div class="cols even">
+      <div>
+        <p class="lead">No streets. No GPS. Nobody has drawn a map yet. The Ark itself drifts in orbit, so even "next to the Ark" keeps changing.</p>
+        <div class="card"><h3>Turn and talk (1 minute)</h3><p>Tell your partner how to get from your seat to the door without naming a single place or object.</p></div>
+      </div>
+      <div>
+        <div class="card step"><h3>What you just did</h3><p>You described <b>moves</b>: "4 steps forward, 2 to the right." No addresses needed, and the directions work for anyone standing where you are.</p></div>
+        <div class="card step" style="margin-top:14px"><h3>The colony's rule</h3><p class="lead">Log how people move, not where they are. Every move gets written as a <b>vector</b>.</p></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Give them a real minute. Listen for answers like "forward 5, turn right, 3 more": those are moves. Press → to reveal each card. The point to land: a move can be replayed from anywhere, which is exactly what a colony with no map needs.</aside>
+</section>
+
+<!-- 3 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Segment or vector?" data-facets="light">
+  <div class="frame">
+    <p class="kicker">From algebra to here</p>
+    <h2>A segment joins two points. A vector is a move.</h2>
+    <div class="cols">
+      <div>
+        <div class="card"><div class="rule"><b>Segment AB</b><span>The piece of a line between A and B. It has a length but <b>no direction</b>: AB and BA are the same segment.</span><b>Vector A→B</b><span>A move: <b>how far</b> and <b>which way</b>. A→B and B→A are opposite moves.</span></div></div>
+        <p class="hint" style="margin-top:0.8em">Drag A and B. Switch between segment and vector, then swap the ends.</p>
+      </div>
+      <div><div data-widget="segvec"></div></div>
+    </div>
+  </div>
+  <aside class="notes">Students know segments from algebra; build on that. Show the segment, swap A and B: nothing changes. Switch to vector, swap again: the arrow flips and its numbers change sign. Ask: which one would you use to give directions?</aside>
+</section>
+
+<!-- 4 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Same move, anywhere" data-facets="light">
+  <div class="frame">
+    <p class="kicker">A vector has no home</p>
+    <h2>Same steps, same vector, wherever it starts.</h2>
+    <div class="cols">
+      <div>
+        <p class="lead">Drag the arrow anywhere. Its tail and tip change, but the move is still <span class="vec">⟨3, 2⟩</span>: 3 right, 2 up.</p>
+        <div class="card step"><div class="rule"><b>−u</b><span>Same length, opposite way: <span class="vec">⟨−3, −2⟩</span>.</span><b>2u</b><span>Same way, twice as far: <span class="vec">⟨6, 4⟩</span>.</span></div></div>
+      </div>
+      <div><div data-widget="anywhere"></div></div>
+    </div>
+  </div>
+  <aside class="notes">This is the idea students miss most: two arrows in different places can be the same vector. In the world's first stop they pick which of five arrows are the same move. Turn on −u and 2u with the buttons so they see what is NOT the same.</aside>
+</section>
+
+<!-- 5 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Writing a move down" data-facets="light">
+  <div class="frame">
+    <p class="kicker">The log's handwriting</p>
+    <h2>Two numbers: ⟨x, y⟩</h2>
+    <div class="cols">
+      <div>
+        <div class="card"><div class="rule"><b>x</b><span>how far right. Left is negative.</span><b>y</b><span>how far up. Down is negative.</span></div></div>
+        <p style="margin-top:0.8em">Count from the <b>tail</b> (the plain end) to the <b>tip</b> (the arrowhead).</p>
+        <div class="card step"><h3>In Python</h3><p>The same move is a <b>tuple</b>: <code>(3, -2)</code> means 3 right, 2 down.</p></div>
+      </div>
+      <div><div data-widget="board-write"></div></div>
+    </div>
+  </div>
+  <aside class="notes">Drag the tip around and have the class call out the numbers before you look at the list. Go through each quadrant so they see every sign combination. Up is positive, like math class; a heads-up for later: screens count rows downward, so game code often flips y.</aside>
+</section>
+
+<!-- 6 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Check: read these" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Check-in</p>
+    <h2>Read these three moves.</h2>
+    <div class="cols">
+      <div>
+        <p class="lead">Write p, q and r as ⟨x, y⟩ on a whiteboard or scrap paper.</p>
+        <div class="card"><div class="qa"><span>p</span><span class="step">⟨2, 3⟩</span><span>q</span><span class="step">⟨−4, 1⟩</span><span>r</span><span class="step">⟨1, −3⟩</span></div></div>
+      </div>
+      <div><div data-widget="board-read"></div></div>
+    </div>
+  </div>
+  <aside class="notes">Give 60 seconds, then reveal one at a time with →. Common slips: swapping x and y, and forgetting the minus on q (it goes left). Anyone who gets q and r right is ready for the Docking console.</aside>
+</section>
+
+<!-- 7 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="How long is a move?" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Length</p>
+    <h2>Pythagoras, back again</h2>
+    <div class="cols">
+      <div>
+        <p class="lead">x and y are the legs of a right triangle. The move is the hypotenuse.</p>
+        <div class="card"><p class="big">length = √(x² + y²)</p></div>
+        <div class="card step" style="margin-top:14px"><p>⟨6, 8⟩: √(36 + 64) = √100 = <b>10</b></p><p>Signs don't matter for length: 4 down is as long as 4 up.</p></div>
+      </div>
+      <div><div data-widget="length"></div></div>
+    </div>
+  </div>
+  <aside class="notes">Drag the tip to ⟨3, 4⟩ (length 5) and ⟨6, 8⟩ (length 10). Then drag into another quadrant: the length doesn't change sign. Ask why a length can never be negative.</aside>
+</section>
+
+<!-- 8 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Adding moves" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Adding</p>
+    <h2>Do u, then v: tip to tail</h2>
+    <div class="cols">
+      <div>
+        <p class="lead">Start v where u ended. The total trip, from the very start to the very end, is <b>u + v</b>.</p>
+        <p class="hint">Drag the tips of u and v. Watch u + v.</p>
+      </div>
+      <div><div data-widget="board-add"></div></div>
+    </div>
+  </div>
+  <aside class="notes">Ask a student to call out a target point, then make u + v land on it by moving v only. In the world they'll do exactly this at the Survey post, pushing v with their character.</aside>
+</section>
+
+<!-- 9 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Adding by parts" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Adding, with numbers</p>
+    <h2>Add the x's. Add the y's.</h2>
+    <div class="cols even">
+      <div class="card">
+        <p class="big">⟨1, 2⟩ + ⟨4, −1⟩</p>
+        <p class="big step">= ⟨1 + 4, 2 + (−1)⟩</p>
+        <p class="big step">= ⟨5, 1⟩</p>
+      </div>
+      <div class="card">
+        <h3>Your turn</h3>
+        <p class="big">⟨−3, 2⟩ + ⟨5, 4⟩</p>
+        <p class="big step">= ⟨2, 6⟩</p>
+        <p class="step">Never add the lengths. Two moves of length 5 can add up to anything from 0 to 10.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Step through the first example, give them 30 seconds on the second, then reveal. The last line heads off the misconception "add the lengths": point back to the previous slide's picture.</aside>
+</section>
+
+<!-- 10 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Scaling" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Repeating a move</p>
+    <h2>k × ⟨x, y⟩ = ⟨kx, ky⟩</h2>
+    <div class="cols">
+      <div>
+        <p class="lead">Doing the same move 3 times is 3 × the move: both parts times 3.</p>
+        <div class="card step"><div class="rule"><b>3 × ⟨2, 1⟩</b><span>= ⟨6, 3⟩</span><b>−1 × ⟨2, 1⟩</b><span>= ⟨−2, −1⟩: a negative turns it around.</span><b>0 × ⟨2, 1⟩</b><span>= ⟨0, 0⟩: not moving at all.</span></div></div>
+      </div>
+      <div><div data-widget="board-scale"></div></div>
+    </div>
+  </div>
+  <aside class="notes">Use the − and + buttons to step k through 3, 2, 1, 0, −1. Ask what k = 0 means in the story (standing still) and what a negative k means (walking it backwards).</aside>
+</section>
+
+<!-- 11 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="The way back" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Opposites</p>
+    <h2>The way back is −v</h2>
+    <div class="cols even">
+      <div class="card">
+        <p>A scout walks <span class="vec">⟨4, 3⟩</span> to the spring.</p>
+        <p class="step">To come straight back she walks <span class="vec">⟨−4, −3⟩</span>: flip both signs.</p>
+        <p class="step">There and back: <span class="vec">⟨4, 3⟩ + ⟨−4, −3⟩ = ⟨0, 0⟩</span>. The zero vector: no move at all.</p>
+      </div>
+      <div class="card step">
+        <h3>Why the colony cares</h3>
+        <p>If the log has every move you made, the way home is the opposite of their total. No map needed.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">This sets up the last trail question in the world: the single move from flag 3 back to the start. Ask: if your whole trip added up to ⟨15, −4⟩, what gets you home?</aside>
+</section>
+
+<!-- 12 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Walk vs move" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Steps are not the move</p>
+    <h2>A long walk can be a short move.</h2>
+    <div class="cols">
+      <div>
+        <p class="lead">The move only compares where you ended with where you started. Detours add steps and change nothing else.</p>
+        <p class="hint">Add detours and watch the two numbers.</p>
+      </div>
+      <div><div data-widget="walk"></div></div>
+    </div>
+  </div>
+  <aside class="notes">Add a few detours. Steps keep climbing; the move stays ⟨6, 2⟩. In the world, the trail crosses a river and goes around a grove, and one question asks why their step count is so much bigger than the total move.</aside>
+</section>
+
+<!-- 13 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="A trail in Python" data-facets="light">
+  <div class="frame">
+    <p class="kicker">The log in code</p>
+    <h2>A trail is a list of tuples.</h2>
+    <div class="cols even">
+      <div><div data-widget="trace"></div></div>
+      <div>
+        <p class="lead">Each tuple is one move, in order. The loop adds every dx into x and every dy into y: that's adding vectors, one part at a time.</p>
+        <p class="hint">Step through it a line at a time. Predict x and y before each step.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Before stepping, ask the class to predict the print. Then step line by line and have them say x and y out loud. The world's Colony computer asks what a loop like this prints, with different numbers.</aside>
+</section>
+
+<!-- 14 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Spot the bug" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Debugging</p>
+    <h2>Expected (7, −1). It printed (−1, −1).</h2>
+    <div class="cols even">
+      <div><div data-widget="bug"></div></div>
+      <div>
+        <p class="lead">Click the line with the bug.</p>
+        <p class="hint">Mixing up x and y is the most common vector bug in games. Players fly sideways when they press up.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Let a few students commit to a line before clicking. The bug is line 5: x gets dy. The world has a similar bug in the Colony computer, on a different line.</aside>
+</section>
+
+<!-- 15 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Exit ticket" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Exit ticket</p>
+    <h2>Five quick ones</h2>
+    <div class="card"><div class="qa" style="row-gap:0.6em">
+      <span>1. An arrow goes from (5, 5) to (7, 2). Is it the same move as ⟨2, −3⟩?</span><span class="step">Yes</span>
+      <span>2. ⟨1, 4⟩ + ⟨2, −6⟩ =</span><span class="step">⟨3, −2⟩</span>
+      <span>3. 3 × ⟨−1, 2⟩ =</span><span class="step">⟨−3, 6⟩</span>
+      <span>4. How long is ⟨5, 12⟩?</span><span class="step">13</span>
+      <span>5. A trip adds up to ⟨3, −7⟩. What move takes you straight back?</span><span class="step">⟨−3, 7⟩</span>
+    </div></div>
+  </div>
+  <aside class="notes">Use as an exit ticket or a warm-up before the world. Reveal answers with → one at a time. Q1: tip minus tail is ⟨7 − 5, 2 − 5⟩ = ⟨2, −3⟩.</aside>
+</section>
+
+<!-- 16 ─────────────────────────────────────────────── -->
+<section class="slide dark" data-title="Into the world" data-facets="dark">
+  <div class="frame">
+    <p class="kicker">Now play it</p>
+    <h2>First Landing: six stops, 100 points</h2>
+    <div class="stops">
+      <div class="stop"><b>Nav console</b><span>Segment or vector? Same move?</span><span class="pts">On the Ark · 15</span></div>
+      <div class="stop"><b>Docking console</b><span>Read and write ⟨x, y⟩, length</span><span class="pts">In orbit · 20</span></div>
+      <div class="stop"><b>The flight</b><span>Fly by the readout to the buoy and the entry window</span><span class="pts">In orbit · 10</span></div>
+      <div class="stop"><b>Survey post</b><span>Push and pull v, add, scale</span><span class="pts">On Earth · 20</span></div>
+      <div class="stop"><b>The trail</b><span>Four flags, the recorder, the way back</span><span class="pts">On Earth · 15</span></div>
+      <div class="stop"><b>Colony computer</b><span>The trail in Python, a loop, a bug</span><span class="pts">On Earth · 20</span></div>
+    </div>
+    <p class="hint">Up is +y. The shuttle unlocks after the two consoles. Log the flags in order. "Save and continue later" is under the map. About 50 minutes.</p>
+  </div>
+  <aside class="notes">Share the assignment link from your teacher page. Most students finish in one period; let the rest save and continue. Answers by stop are in the answer key.</aside>
+</section>
+
+</div>
+
+<div class="progress" id="progress"></div>
+<div class="notes-box" id="notes-box" aria-live="polite"><h4>Speaker notes</h4><div id="notes-text"></div></div>
+<nav class="bar" aria-label="Slides">
+  <button class="btn" id="prev" type="button" aria-label="Previous">←</button>
+  <span class="count" id="count">1 / 16</span>
+  <button class="btn" id="next" type="button" aria-label="Next">→</button>
+  <span class="ttl" id="ttl"></span>
+  <button class="btn" id="notes-btn" type="button" aria-pressed="false">Notes (N)</button>
+  <button class="btn" id="fs-btn" type="button">Fullscreen (F)</button>
+</nav>
+
+<!-- WYZ VECTORS -->
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var NS = 'http://www.w3.org/2000/svg';
+  var num = function (n) { var r = Math.round(n * 100) / 100; return (r < 0 ? '−' : '') + Math.abs(r); };
+  var vec = function (v) { return '⟨' + num(v[0]) + ', ' + num(v[1]) + '⟩'; };
+  function lenText(v) { var m2 = v[0] * v[0] + v[1] * v[1], m = Math.sqrt(m2); return Math.abs(m - Math.round(m)) < 1e-9 ? String(Math.round(m)) : '√' + m2 + ' ≈ ' + (Math.round(m * 100) / 100); }
+
+  /* ---------- a small coordinate plane in SVG ---------- */
+  function Plane(host, xr, yr) {
+    var U = 40, pad = 0.7, W = (xr[1] - xr[0] + 2 * pad) * U, H = (yr[1] - yr[0] + 2 * pad) * U;
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'plane');
+    svg.setAttribute('preserveAspectRatio', 'xMinYMin meet');   // a short screen shrinks the grid from the right, in line with the text below it
+    host.appendChild(svg);
+    var X = function (x) { return (x - xr[0] + pad) * U; }, Y = function (y) { return (yr[1] - y + pad) * U; };
+    function mk(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; }
+    mk('rect', { x: 0, y: 0, width: W, height: H, fill: '#fff', stroke: '#d8d5f5', 'stroke-width': 3 });
+    for (var x = xr[0]; x <= xr[1]; x++) mk('line', { x1: X(x), y1: Y(yr[1]), x2: X(x), y2: Y(yr[0]), stroke: '#e6e4f7', 'stroke-width': 1 });
+    for (var y = yr[0]; y <= yr[1]; y++) mk('line', { x1: X(xr[0]), y1: Y(y), x2: X(xr[1]), y2: Y(y), stroke: '#e6e4f7', 'stroke-width': 1 });
+    if (yr[0] <= 0 && yr[1] >= 0) mk('line', { x1: X(xr[0]), y1: Y(0), x2: X(xr[1]), y2: Y(0), stroke: '#1e1b4b', 'stroke-width': 2.5 });
+    if (xr[0] <= 0 && xr[1] >= 0) mk('line', { x1: X(0), y1: Y(yr[0]), x2: X(0), y2: Y(yr[1]), stroke: '#1e1b4b', 'stroke-width': 2.5 });
+    var step = (xr[1] - xr[0] > 14 || yr[1] - yr[0] > 14) ? 2 : 1;           // axis numbers
+    if (yr[0] <= 0 && yr[1] >= 0) for (x = xr[0]; x <= xr[1]; x++) if (x && x % step === 0) { var tx = mk('text', { x: X(x), y: Y(0) + 17, 'text-anchor': 'middle', 'font-size': 13, fill: '#64748b' }); tx.textContent = (x < 0 ? '\u2212' : '') + Math.abs(x); }
+    if (xr[0] <= 0 && xr[1] >= 0) for (y = yr[0]; y <= yr[1]; y++) if (y && y % step === 0) { var ty = mk('text', { x: X(0) - 6, y: Y(y) + 4, 'text-anchor': 'end', 'font-size': 13, fill: '#64748b' }); ty.textContent = (y < 0 ? '\u2212' : '') + Math.abs(y); }
+    var layer = mk('g', {});
+    function toGrid(e) {
+      var pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      var p = pt.matrixTransform(svg.getScreenCTM().inverse());
+      var gx = Math.round(p.x / U - pad + xr[0]), gy = Math.round(yr[1] + pad - p.y / U);
+      return [Math.max(xr[0], Math.min(xr[1], gx)), Math.max(yr[0], Math.min(yr[1], gy))];
+    }
+    function arrow(a, b, color, width, dash, parent) {
+      var g = mk('g', {}, parent || layer), ax = X(a[0]), ay = Y(a[1]), bx = X(b[0]), by = Y(b[1]), dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy);
+      if (l < 1) { mk('circle', { cx: ax, cy: ay, r: width + 2, fill: color }, g); return g; }
+      var ux = dx / l, uy = dy / l, h = Math.min(18, l * 0.45);
+      var line = mk('line', { x1: ax, y1: ay, x2: bx - ux * h * 0.8, y2: by - uy * h * 0.8, stroke: color, 'stroke-width': width }, g);
+      if (dash) line.setAttribute('stroke-dasharray', dash);
+      mk('polygon', { points: [bx, by, bx - ux * h - uy * h * 0.55, by - uy * h + ux * h * 0.55, bx - ux * h + uy * h * 0.55, by - uy * h - ux * h * 0.55].join(','), fill: color }, g);
+      return g;
+    }
+    function label(text, p, color, dx, dy, parent) { var t = mk('text', { x: X(p[0]) + (dx || 8), y: Y(p[1]) + (dy || -8), fill: color, 'font-size': 18, 'font-weight': 700 }, parent || layer); t.textContent = text; return t; }
+    function dot(p, color, r, parent) { return mk('circle', { cx: X(p[0]), cy: Y(p[1]), r: r || 7, fill: color }, parent || layer); }
+    function handle(p, color) { var h = mk('rect', { x: X(p[0]) - 11, y: Y(p[1]) - 11, width: 22, height: 22, fill: '#fff', stroke: color, 'stroke-width': 4, class: 'handle', tabindex: 0 }, layer); return h; }
+    function clear() { while (layer.firstChild) layer.removeChild(layer.firstChild); }
+    return { svg: svg, X: X, Y: Y, toGrid: toGrid, arrow: arrow, label: label, dot: dot, handle: handle, clear: clear, mk: mk, layer: layer };
+  }
+  /** Drag something on a plane. get() returns the point being dragged; set(p) moves it and redraws. */
+  function draggable(plane, el, set, onStart) {
+    // The svg holds the drag, not the shape: shapes are redrawn while they move.
+    el.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (onStart) onStart(plane.toGrid(e));
+      var svg = plane.svg; svg.setPointerCapture(e.pointerId);
+      var move = function (ev) { set(plane.toGrid(ev)); };
+      var up = function () { svg.removeEventListener('pointermove', move); svg.removeEventListener('pointerup', up); svg.removeEventListener('pointercancel', up); };
+      svg.addEventListener('pointermove', move); svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+    });
+  }
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function button(row, text, fn) { var b = el('button', 'btn', text); b.type = 'button'; b.onclick = fn; row.appendChild(b); return b; }
+
+  /* ---------- the widgets ---------- */
+  var WIDGETS = {
+    segvec: function (host) {
+      var A = [-3, -1], B = [3, 2], mode = 'segment', swapped = false;
+      var pl = Plane(host, [-6, 6], [-4, 4]), out = host.appendChild(el('p', 'readout')), row = host.appendChild(el('div', 'toolrow'));
+      var tg = button(row, 'Show as a vector', function () { mode = mode === 'segment' ? 'vector' : 'segment'; tg.textContent = mode === 'segment' ? 'Show as a vector' : 'Show as a segment'; draw(); });
+      button(row, 'Swap the ends', function () { swapped = !swapped; draw(); });
+      function draw() {
+        pl.clear();
+        var from = swapped ? B : A, to = swapped ? A : B;
+        if (mode === 'segment') { pl.mk('line', { x1: pl.X(A[0]), y1: pl.Y(A[1]), x2: pl.X(B[0]), y2: pl.Y(B[1]), stroke: '#0f172a', 'stroke-width': 5 }, pl.layer); }
+        else pl.arrow(from, to, '#7c3aed', 5);
+        [[A, swapped ? 'B' : 'A'], [B, swapped ? 'A' : 'B']].forEach(function (pp) {
+          var h = pl.dot(pp[0], mode === 'segment' ? '#0f172a' : '#7c3aed', 10); h.setAttribute('class', 'handle');
+          pl.label(pp[1], pp[0], '#0f172a', 12, -12);
+          draggable(pl, h, function (p) { if (p[0] === pp[0][0] && p[1] === pp[0][1]) return; pp[0][0] = p[0]; pp[0][1] = p[1]; draw(); });
+        });
+        var d = [to[0] - from[0], to[1] - from[1]], fromName = swapped ? 'B' : 'A', toName = swapped ? 'A' : 'B';
+        out.innerHTML = mode === 'segment' ? 'Segment ' + fromName + toName + ': length ' + lenText(d) + '. No direction.' : 'Vector ' + fromName + '→' + toName + ' = <b>' + vec(d) + '</b>, length ' + lenText(d) + '.';
+      }
+      draw();
+    },
+    anywhere: function (host) {
+      var T = [-4, -2], u = [3, 2], show = { neg: false, dbl: false }, grab = null;
+      var pl = Plane(host, [-6, 7], [-4, 5]), out = host.appendChild(el('p', 'readout')), row = host.appendChild(el('div', 'toolrow'));
+      var bn = button(row, 'Show −u', function () { show.neg = !show.neg; bn.textContent = (show.neg ? 'Hide' : 'Show') + ' −u'; draw(); });
+      var bd = button(row, 'Show 2u', function () { show.dbl = !show.dbl; bd.textContent = (show.dbl ? 'Hide' : 'Show') + ' 2u'; draw(); });
+      function draw() {
+        pl.clear();
+        if (show.dbl) { pl.arrow([-5, -4], [1, 0], '#15803d', 4); pl.label('2u', [-2, -2], '#15803d', 10, 18); }
+        if (show.neg) { pl.arrow([6, 4], [3, 2], '#be185d', 4); pl.label('−u', [4.5, 3], '#be185d', -30, -8); }
+        var tip = [T[0] + u[0], T[1] + u[1]], g = pl.arrow(T, tip, '#7c3aed', 7);
+        g.setAttribute('class', 'handle');
+        draggable(pl, g, function (p) {
+          var off = grab || [0, 0], nt = [p[0] - off[0], p[1] - off[1]];
+          nt[0] = Math.max(-6, Math.min(7 - u[0], nt[0])); nt[1] = Math.max(-4, Math.min(5 - u[1], nt[1]));
+          if (nt[0] === T[0] && nt[1] === T[1]) return; T = nt; draw();
+        }, function (p) { grab = [p[0] - T[0], p[1] - T[1]]; });
+        pl.label('u', [T[0] + 1.5, T[1] + 1], '#7c3aed', -22, -6);
+        out.innerHTML = 'tail (' + num(T[0]) + ', ' + num(T[1]) + ') → tip (' + num(tip[0]) + ', ' + num(tip[1]) + '). The move is still <b>' + vec(u) + '</b>.';
+      }
+      draw();
+    },
+    length: function (host) {
+      var P = [6, 8];
+      var pl = Plane(host, [-6, 10], [-4, 9]), out = host.appendChild(el('p', 'readout'));
+      function draw() {
+        pl.clear();
+        if (P[0] !== 0 && P[1] !== 0) {
+          pl.mk('line', { x1: pl.X(0), y1: pl.Y(0), x2: pl.X(P[0]), y2: pl.Y(0), stroke: '#2152ff', 'stroke-width': 4, 'stroke-dasharray': '8 6' }, pl.layer);
+          pl.mk('line', { x1: pl.X(P[0]), y1: pl.Y(0), x2: pl.X(P[0]), y2: pl.Y(P[1]), stroke: '#be185d', 'stroke-width': 4, 'stroke-dasharray': '8 6' }, pl.layer);
+          pl.label('x = ' + num(P[0]), [P[0] / 2, 0], '#2152ff', -30, P[1] > 0 ? 24 : -10);
+          pl.label('y = ' + num(P[1]), [P[0], P[1] / 2], '#be185d', P[0] > 0 ? 10 : -84, 6);
+        }
+        pl.arrow([0, 0], P, '#7c3aed', 6);
+        var h = pl.handle(P, '#7c3aed');
+        draggable(pl, h, function (p) { if (p[0] === P[0] && p[1] === P[1]) return; P = p; draw(); });
+        var m2 = P[0] * P[0] + P[1] * P[1];
+        out.innerHTML = vec(P) + ': √(' + num(P[0]) + '² + ' + (P[1] < 0 ? '(' + num(P[1]) + ')' : num(P[1])) + '²) = √' + m2 + ' = <b>' + (Number.isInteger(Math.sqrt(m2)) ? Math.sqrt(m2) : '≈ ' + (Math.round(Math.sqrt(m2) * 100) / 100)) + '</b>';
+      }
+      draw();
+    },
+    walk: function (host) {
+      var E = [6, 2], path;
+      function reset() { path = []; for (var i = 0; i < 6; i++) path.push([1, 0]); path.splice(3, 0, [0, 1], [0, 1]); }
+      reset();
+      var pl = Plane(host, [-1, 9], [-3, 5]), out = host.appendChild(el('p', 'readout')), row = host.appendChild(el('div', 'toolrow'));
+      button(row, 'Add a detour', function () {
+        var at = 1 + Math.floor(Math.random() * (path.length - 1)), k = 1 + Math.floor(Math.random() * 3), d = Math.random() < 0.5 ? [0, 1] : [0, -1];
+        var pts = [[0, 0]]; path.forEach(function (s) { var l = pts[pts.length - 1]; pts.push([l[0] + s[0], l[1] + s[1]]); });
+        var here = pts[at]; if (here[1] + d[1] * k > 5 || here[1] + d[1] * k < -3) d = [0, -d[1]];
+        var ins = []; for (var i = 0; i < k; i++) ins.push(d); for (i = 0; i < k; i++) ins.push([0, -d[1]]);
+        Array.prototype.splice.apply(path, [at, 0].concat(ins)); draw();
+      });
+      button(row, 'Start over', function () { reset(); draw(); });
+      function draw() {
+        pl.clear();
+        var pts = [[0, 0]]; path.forEach(function (s) { var l = pts[pts.length - 1]; pts.push([l[0] + s[0], l[1] + s[1]]); });
+        pl.mk('polyline', { points: pts.map(function (p) { return pl.X(p[0]) + ',' + pl.Y(p[1]); }).join(' '), fill: 'none', stroke: '#94a3b8', 'stroke-width': 4, 'stroke-dasharray': '3 6', 'stroke-linecap': 'round' }, pl.layer);
+        pl.arrow([0, 0], E, '#7c3aed', 6);
+        pl.dot([0, 0], '#1e1b4b', 8); pl.label('start', [0, 0], '#1e1b4b', -10, 26); pl.dot(E, '#1e1b4b', 8); pl.label('end', E, '#1e1b4b', 8, -12);
+        out.innerHTML = 'Steps walked: <b>' + path.length + '</b> · the move: <b>' + vec(E) + '</b>, length ' + lenText(E);
+      }
+      draw();
+    },
+    trace: function (host) {
+      var CODE = ['trail = [(2, 1), (3, -2), (-1, 4)]', 'x = 0', 'y = 0', 'for dx, dy in trail:', '    x = x + dx', '    y = y + dy', 'print((x, y))'];
+      var TRAIL = [[2, 1], [3, -2], [-1, 4]];
+      var steps = [{ line: 0 }, { line: 1, x: 0 }, { line: 2, y: 0 }];
+      var x = 0, y = 0;
+      TRAIL.forEach(function (m) { steps.push({ line: 3, dx: m[0], dy: m[1] }); x += m[0]; steps.push({ line: 4, x: x }); y += m[1]; steps.push({ line: 5, y: y }); });
+      steps.push({ line: 3, done: true }); steps.push({ line: 6, out: '(' + x + ', ' + y + ')' });
+      var code = host.appendChild(el('div', 'code', CODE.map(function (t, i) { return '<span class="ln"><span class="n">' + (i + 1) + '</span>' + t.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span>'; }).join('')));
+      var row = host.appendChild(el('div', 'toolrow')), vars = host.appendChild(el('div'));
+      var i = -1;
+      button(row, 'Run one line', function () { if (i < steps.length - 1) { i++; draw(); } });
+      button(row, 'Run to the end', function () { i = steps.length - 1; draw(); });
+      button(row, 'Start over', function () { i = -1; draw(); });
+      function draw() {
+        var st = { x: '—', y: '—', dx: '—', dy: '—', out: '' };
+        for (var k = 0; k <= i; k++) { var s = steps[k]; ['x', 'y', 'dx', 'dy', 'out'].forEach(function (f) { if (s[f] !== undefined) st[f] = s[f]; }); }
+        $$('.ln', code).forEach(function (ln, n) { ln.classList.toggle('at', i >= 0 && steps[i].line === n); });
+        vars.innerHTML = '<table class="vars"><tr><th>dx</th><th>dy</th><th>x</th><th>y</th><th>printed</th></tr><tr><td>' + st.dx + '</td><td>' + st.dy + '</td><td>' + st.x + '</td><td>' + st.y + '</td><td>' + (st.out || '') + '</td></tr></table>';
+      }
+      draw();
+    },
+    bug: function (host) {
+      var CODE = ['trail = [(1, 2), (4, 0), (2, -3)]', 'x = 0', 'y = 0', 'for dx, dy in trail:', '    x = x + dy', '    y = y + dy', 'print((x, y))'];
+      var code = host.appendChild(el('div', 'code pick', CODE.map(function (t, i) { return '<span class="ln" role="button" tabindex="0" data-n="' + i + '"><span class="n">' + (i + 1) + '</span>' + t + '</span>'; }).join('')));
+      var fb = host.appendChild(el('p', 'fb')); fb.hidden = true;
+      var pick = function (n) {
+        $$('.ln', code).forEach(function (ln) { ln.classList.remove('right', 'wrong'); });
+        var ln = $$('.ln', code)[n], right = n === 4;
+        ln.classList.add(right ? 'right' : 'wrong'); fb.hidden = false; fb.className = 'fb ' + (right ? 'good' : 'bad');
+        fb.innerHTML = right ? 'Line 5: it adds <b>dy</b> into x. It should be <code>x = x + dx</code>. With the fix, x = 1 + 4 + 2 = 7.' : 'Not that one. Follow x through the loop: what gets added to it each time?';
+      };
+      $$('.ln', code).forEach(function (ln) { ln.onclick = function () { pick(+ln.dataset.n); }; ln.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(+ln.dataset.n); } }; });
+    },
+    'board-write': function (host) { WYZVectors.create({ mount: host, title: 'Drag the tip', range: { x: [-6, 6], y: [-4, 4] }, vectors: [{ id: 'v', v: [3, 2] }] }); },
+    'board-read': function (host) {
+      WYZVectors.create({ mount: host, title: 'Three moves', range: { x: [-6, 6], y: [-4, 4] }, vectors: [
+        { id: 'p', at: [-5, -2], v: [2, 3], locked: true, hidden: true },
+        { id: 'q', at: [4, -3], v: [-4, 1], locked: true, hidden: true, color: '#2152ff' },
+        { id: 'r', at: [2, 3], v: [1, -3], locked: true, hidden: true, color: '#be185d' }] });
+    },
+    'board-add': function (host) {
+      WYZVectors.create({ mount: host, title: 'u, then v', range: { x: [-2, 8], y: [-3, 5] },
+        vectors: [{ id: 'u', v: [3, 1] }, { id: 'v', at: 'u', v: [2, 2], color: '#2152ff' }],
+        show: [{ id: 'sum', label: 'u + v', of: ['u', 'v'] }] });
+    },
+    'board-scale': function (host) {
+      WYZVectors.create({ mount: host, title: 'k times s', range: { x: [-7, 9], y: [-4, 5] },
+        vectors: [{ id: 's', v: [2, 1], locked: true }],
+        show: [{ id: 'w', label: 'k × s', of: ['s'], k: [3], adjust: true, kRange: [-3, 4], color: '#be185d' }] });
+    },
+  };
+
+  /* ---------- the deck ---------- */
+  var slides = $$('.slide'), at = 0, notesOn = false, mounted = {};
+  slides.forEach(function (s) {
+    if (s.dataset.facets === 'dark') WYZFacets(s, { seed: 41 + slides.indexOf(s) });
+    if (s.dataset.facets === 'light') WYZFacets(s, { seed: 7 + slides.indexOf(s), bump: 30, cols: 10, rows: 6, stops: [[0, '#f8fafc'], [0.6, '#f1eefc'], [1, '#e4ddfb']] });
+  });
+  function mount(s) {
+    var i = slides.indexOf(s); if (mounted[i]) return; mounted[i] = true;
+    $$('[data-widget]', s).forEach(function (w) {
+      var f = WIDGETS[w.dataset.widget];
+      if (!f) return;
+      if (/^board/.test(w.dataset.widget) && !window.WYZVectors) { w.textContent = 'The vector board did not load.'; return; }
+      f(w);
+    });
+  }
+  function show(i, fromEnd) {
+    at = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, k) { s.classList.toggle('on', k === at); });
+    var s = slides[at];
+    $$('.step', s).forEach(function (st) { st.classList.toggle('shown', !!fromEnd); });
+    mount(s);
+    $('#count').textContent = (at + 1) + ' / ' + slides.length;
+    $('#ttl').textContent = s.dataset.title || '';
+    $('#progress').style.width = ((at + 1) / slides.length * 100) + '%';
+    var n = $('aside.notes', s); $('#notes-text').textContent = n ? n.textContent : '';
+    $('#prev').disabled = at === 0; $('#next').disabled = at === slides.length - 1 && !$('.step:not(.shown)', s);
+    try { history.replaceState(null, '', '#' + (at + 1)); } catch (e) { /* a sandboxed frame may refuse */ }
+    s.scrollTop = 0;
+  }
+  function next() { var st = $('.step:not(.shown)', slides[at]); if (st) { st.classList.add('shown'); show.refresh(); return; } if (at < slides.length - 1) show(at + 1); }
+  function prev() { var shown = $$('.step.shown', slides[at]); if (shown.length) { shown[shown.length - 1].classList.remove('shown'); show.refresh(); return; } if (at > 0) show(at - 1, true); }
+  show.refresh = function () { $('#next').disabled = at === slides.length - 1 && !$('.step:not(.shown)', slides[at]); };
+  function notes(on) { notesOn = on == null ? !notesOn : on; $('#notes-box').classList.toggle('on', notesOn); $('#notes-btn').setAttribute('aria-pressed', String(notesOn)); }
+  function fullscreen() { var d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(function () {}); }
+  $('#next').onclick = next; $('#prev').onclick = prev; $('#notes-btn').onclick = function () { notes(); }; $('#fs-btn').onclick = fullscreen;
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target;
+    if (t && t.closest && (t.closest('.wv') || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;   // the boards use the arrow keys
+    if (t && t.closest && t.closest('.code.pick') && (e.key === ' ' || e.key === 'Enter')) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); next(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+    else if (e.key === 'Home') show(0); else if (e.key === 'End') show(slides.length - 1, true);
+    else if (e.key === 'n' || e.key === 'N') notes(); else if (e.key === 'f' || e.key === 'F') fullscreen();
+  });
+  var fromHash = function () { var n = parseInt((location.hash || '').slice(1), 10); return n > 0 ? n - 1 : 0; };
+  window.addEventListener('hashchange', function () { if (fromHash() !== at) show(fromHash()); });
+  show(fromHash());
+})();
+</script>
+</body>
+</html>

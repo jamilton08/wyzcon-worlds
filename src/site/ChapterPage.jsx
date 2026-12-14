@@ -3,9 +3,10 @@ import { Nav, Footer, useTitle } from './Layout.jsx';
 import NotFound from './NotFound.jsx';
 import { ChapterCard } from './Cards.jsx';
 import {
-  KINDS, chapterBySlug, chapterFile, chapterHref, courseHref, courseSequence, isLive,
-  placements, subjectBySlug, visibleChapters,
+  KINDS, RESOURCE_KINDS, chapterBySlug, chapterFile, chapterHref, courseHref, courseSequence, isLive,
+  placements, resourcesHref, subjectBySlug, visibleChapters,
 } from '../data/catalog.js';
+import { token } from './teach/api.js';
 
 /**
  * /chapters/<chapter>: one chapter, played inside the page. The chapter itself is a
@@ -117,6 +118,7 @@ export default function ChapterPage({ slug }) {
                   <ul className="skills">{chapter.skills.map((s) => <li key={s}>{s}</li>)}</ul>
                 </>
               )}
+              {chapter.resources && chapter.resources.length > 0 && <TeacherMaterials chapter={chapter} />}
             </aside>
           </div>
         </section>
@@ -133,6 +135,35 @@ export default function ChapterPage({ slug }) {
         )}
       </main>
       <Footer />
+    </div>
+  );
+}
+
+/**
+ * What a teacher gets with this chapter. Everyone sees the list; only a signed-in teacher gets
+ * links, and the files themselves are checked again when they are fetched.
+ */
+function TeacherMaterials({ chapter }) {
+  const signedIn = Boolean(token.get());
+  return (
+    <div className="materials">
+      <h3>For teachers</h3>
+      <ul className="materials-list">
+        {chapter.resources.map((r) => (
+          <li key={r.file}>
+            <span className="materials-kind">{RESOURCE_KINDS[r.kind] || RESOURCE_KINDS.other}</span>
+            {signedIn ? <a href={resourcesHref(chapter, r)}>{r.title}</a> : <span>{r.title}</span>}
+          </li>
+        ))}
+      </ul>
+      {signedIn
+        ? <a className="btn btn-solid" href={resourcesHref(chapter)}>Open the teacher materials</a>
+        : (
+          <>
+            <p className="fine">These come with a teacher account. Students can't open them.</p>
+            <a className="btn btn-solid" href={`/teach?next=${encodeURIComponent(resourcesHref(chapter))}`}>Sign in or create a teacher account</a>
+          </>
+        )}
     </div>
   );
 }

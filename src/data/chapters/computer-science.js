@@ -42,6 +42,10 @@ export default [
     subject: 'computer-science',
     status: 'live',
     file: 'computer-science/first-landing-vectors',
+    resources: [
+      { file: 'lecture.html', title: 'Lecture slides: vectors, from segments to Python', kind: 'lecture' },
+      { file: 'answer-key.html', title: 'Answer key, by stop', kind: 'key' },
+    ],
     title: 'First Landing: the movement log',
     kind: 'walk',
     minutes: 50,

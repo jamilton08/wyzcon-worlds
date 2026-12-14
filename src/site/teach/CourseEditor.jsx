@@ -245,6 +245,7 @@ function JourneyEditor({ j, i, count, change, shift, drop }) {
                   onChange={(e) => setChapters((cs) => cs.map((c, k) => (k === n ? { ...c, beat: e.target.value } : c)))} />
               </div>
               <span className="ed-tools">
+                {ch && ch.resources && ch.resources.length > 0 && <a className="icon-btn" href={`/teach/resources/${ch.slug}`} target="_blank" rel="noreferrer" aria-label={`Teacher materials for ${title}`}>Materials</a>}
                 {ch && isLive(ch) && <a className="icon-btn" href={`/teach?assign=${ch.slug}`} aria-label={`Assign ${title}`}>Assign</a>}
                 <button type="button" className="icon-btn" onClick={() => setChapters((cs) => move(cs, n, -1))} disabled={n === 0} aria-label={`Move ${title} up`}>Up</button>
                 <button type="button" className="icon-btn" onClick={() => setChapters((cs) => move(cs, n, 1))} disabled={n === j.chapters.length - 1} aria-label={`Move ${title} down`}>Down</button>

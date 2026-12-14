@@ -17,3 +17,6 @@ dist/
 
 # three.js, copied from node_modules by scripts/copy-three.mjs
 public/kit3d/vendor/
+
+# built teacher materials (made by npm run materials, uploaded to R2, never served from the site)
+materials/out/

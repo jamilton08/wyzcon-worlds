@@ -15,6 +15,11 @@ export default function Teach() {
     if (!token.get()) { setMe(null); return; }
     call('GET', '/api/auth/me/').then(setMe).catch(() => setMe(null));
   }, []);
+  // Sent here from a chapter's "For teachers" box: go on to those materials once signed in.
+  useEffect(() => {
+    const next = new URLSearchParams(window.location.search).get('next') || '';
+    if (me && me.kid && /^\/teach\/resources\/[\w-]+(\?file=[\w.%-]+)?$/.test(next)) window.location.replace(next);
+  }, [me]);
   const signOut = async () => { try { await call('POST', '/api/auth/logout/'); } catch { /* already signed out */ } token.clear(); setMe(null); };
 
   return (

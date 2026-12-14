@@ -21,6 +21,16 @@ export const KINDS = {
   lab: { label: 'Lab', blurb: 'One screen of hands-on work: cable it, configure it, code it, fix it.' },
 };
 
+/**
+ * Teacher materials for a chapter: lecture files and answer keys. A chapter lists them as
+ *   resources: [{ file: 'lecture.html', title: 'Lecture slides', kind: 'lecture' }, ...]
+ * and the files themselves live in R2 at teachers/<chapter slug>/<file>, never in git or in
+ * public/. Only a signed-in teacher can fetch them (worker/index.js). The titles are public.
+ */
+export const RESOURCE_KINDS = { lecture: 'Lecture', key: 'Answer key', handout: 'Handout', other: 'Material' };
+export const resourceUrl = (ch, r) => `/teacher-files/${ch.slug}/${r.file}`;
+export const resourcesHref = (ch, r) => `/teach/resources/${ch.slug}${r ? `?file=${encodeURIComponent(r.file)}` : ''}`;
+
 /** The four chapters shown first on the home page. They are also the four doors in public/town.html. */
 export const FEATURED = ['home-network-setup', 'manolo-house-network', 'seized-drive-forensics', 'save-point-build-a-game'];
 
