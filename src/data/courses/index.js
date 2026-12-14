@@ -5,6 +5,7 @@
 import networkingFundamentals from './networking-fundamentals.js';
 import cybersecurityBasics from './cybersecurity-basics.js';
 import gameDesignPython from './game-design-python.js';
+import gameMath from './game-math.js';
 import dataAiLiteracy from './data-ai-literacy.js';
 import algebra1 from './algebra-1.js';
 
@@ -12,6 +13,7 @@ export const COURSES = [
   networkingFundamentals,
   cybersecurityBasics,
   gameDesignPython,
+  gameMath,
   dataAiLiteracy,
   algebra1,
 ];
