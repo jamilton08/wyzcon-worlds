@@ -1,0 +1,51 @@
+# Built like Lego
+
+Everything in Wyzcon Worlds is built from pieces that snap together. Far down the line, people
+will build their own worlds by snapping those pieces together in a builder, with no code. That
+builder is a long way off, but every piece added from now on is shaped so it will fit in it.
+
+## The rule
+
+Before adding something, ask whether it is a piece. When a world needs something new, build it
+as a piece first, in the world kit, the lesson kit, the toolbox or the template's engine, and
+then use it in the world. Nothing new lives only inside one world.
+
+## What makes something a piece
+
+1. **It is described by data.** A map, a person, a question, a stop, a chapter and a course are
+   each a plain object. A builder can write data, but it can't write code, so the engine reads
+   the data and draws the piece.
+2. **It has one job and a small contract.** The contract is written down where the piece lives:
+   what goes in, what comes out, and an example to copy.
+3. **It snaps on by name.** Pieces connect through ids and slugs, never by their place in a file
+   or by being copied. A door names a stop, a stop lists its questions, a course lists chapters
+   by slug, and a world names its renderer by address.
+4. **New kinds are registered, not special-cased.** A new question kind, tile, object type, 3D
+   model or panel goes into the list the engine reads (for example `ASK` in the template, a
+   map's `legend`, the HD renderer's model table). That way every world can use it, not just
+   the one that needed it first.
+5. **It checks itself.** A piece says plainly when it is used wrong. The template's mistakes box,
+   `npm run check` and the kit self-test do this today.
+6. **It keeps working.** Pieces carry versions (world kit 0.12, lesson kit 2.1). A new version
+   never breaks a world built on an older one: worlds opt in to new behavior, the way
+   `roam` and `WYZ_3D_URL` work.
+
+## The pieces today
+
+| Layer | The pieces | Where the contract lives |
+| --- | --- | --- |
+| World | Maps as rows of letters; buildings, doors, people, desks, signs, cars and items; panels; doors between maps | The header of `kit/wyz-world.js`, and `kit/README-world.md` |
+| Lesson | The session, saves, teams and the sealed result | The header of `kit/wyz-lesson.js` |
+| Look | 2D, low-poly 3D and HD 3D, swapped with one line | `public/kit3d/`: `create(host)` returns a view |
+| Movement | Tile walking, free walking, and driving on the map | `cfg.roam` in the world kit |
+| Learning | Stops; the choice, typed, number and write question kinds; ranks; your own panels | Steps 1 to 7 of the template, `kit/starters/walkable-world-starter.html` |
+| Tools | The vector board | `kit/README-vectors.md` |
+| Catalog | Subjects, courses, journeys and chapters | `src/data/` |
+| Site | Chapter cards, course posters, rows and floating screens | `src/site/Cards.jsx` |
+
+## Where it is heading
+
+The goal is a world builder in the browser. You pick a map, drop in people and desks, fill in
+questions for each stop, choose the look, and publish the result as a draft chapter. Everything
+the builder saves is the same data that Steps 1 to 7 of the template hold today. Until then, the
+template is the builder, and `npm run new-world` is its first button.

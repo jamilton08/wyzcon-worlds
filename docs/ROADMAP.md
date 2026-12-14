@@ -64,6 +64,13 @@ Wizzy as the guide inside every world: hints, a recap at the end, the same chara
 town on the home page. The sprite is already in the world kit (`WYZWorld.WIZZY`, v0.8); what
 is left is what Wizzy says and when.
 
+## Far off: the builder
+
+People build their own worlds by snapping pieces together in the browser, with no code: a map,
+people and desks, stops filled with questions, a look, then publish as a draft chapter. Nothing
+here is being built yet. Until then, every new piece is shaped to fit in the builder
+(`docs/PIECES.md`), and the world template with `npm run new-world` stands in for it.
+
 ## The 3D view
 
 Low-poly 3D is the default look of every walkable world and of the town on the home page
