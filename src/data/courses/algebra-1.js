@@ -13,7 +13,7 @@ export default {
   ],
   outcomes: [],
   prerequisites: 'Grade 8 math.',
-  framework: 'Follows the unit order of IM Algebra 1 (2019 edition), and tags chapters with the New York State Next Generation Algebra I standards that the Regents exam tests.',
+  framework: 'The unit order of IM Algebra 1 (2019 edition), with chapters tagged by the New York State Next Generation Algebra I standards the Regents exam tests.',
   credits: [
     'The unit structure is based on IM® K–12 Math authored by Illustrative Mathematics®, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).',
   ],

@@ -24,7 +24,7 @@ export default {
   overview: ['What the course is and how a class runs through it.'],
   outcomes: ['Something a student can do by the end.'],
   prerequisites: '',
-  framework: '',                   // the curriculum or standards it follows, in a sentence
+  framework: '',                   // what it follows, shown after "Follows": e.g. 'The unit order of IM Algebra 1'
   credits: [],                     // attribution lines for anything it is based on
   story: '',                       // the story across the whole course
 
