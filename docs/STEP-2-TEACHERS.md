@@ -211,6 +211,12 @@ sealed to the teacher. Before building 2b, choose one:
 
 2a does not depend on this choice.
 
+**Decided (13 Dec 2026): option 1.** The server may read team data while a team is playing:
+members' names, the shared state, the running score and log entries. It is deleted when the
+assignment closes, and the privacy notice has to say so. The team's final result is still
+sealed to the teacher. This means the table at the top of this page is true for 2a only; a
+team world needs its own row in the notice.
+
 ## Decided
 
 - **Where the API runs.** On its own small Vultr cloud server in New York, at `api.wyzcon.com`
