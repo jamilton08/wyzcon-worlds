@@ -30,7 +30,9 @@ design is `docs/STEP-2-TEACHERS.md`.
   For local work run the API on your computer and build with
   `VITE_API_URL=http://127.0.0.1:8000`, serving the site on port 5173.
 
-Not built: changing to a new grading key, password reset, and teams.
+- `/teach/reset`: where the password-reset email's link lands. `src/site/teach/Reset.jsx`.
+
+Not built: changing to a new grading key, and teams.
 
 ## Run it
 

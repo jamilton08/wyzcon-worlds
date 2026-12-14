@@ -48,13 +48,18 @@ export function Problem({ children }) {
 }
 
 function SignIn({ onDone }) {
-  const [mode, setMode] = useState('in');
+  const [mode, setMode] = useState('in');              // in · up · forgot
+  const [sent, setSent] = useState(false);
   const [f, setF] = useState({ name: '', email: '', password: '', invite: '' });
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setProblem('');
+    if (mode === 'forgot') {
+      try { await call('POST', '/api/auth/password/forgot/', { email: f.email }); setSent(true); } catch (err) { setProblem(err.message); }
+      setBusy(false); return;
+    }
     try {
       const r = mode === 'in'
         ? await call('POST', '/api/auth/login/', { email: f.email, password: f.password })
@@ -62,6 +67,22 @@ function SignIn({ onDone }) {
       token.set(r.token); onDone(r.user);
     } catch (err) { setProblem(err.message); setBusy(false); }
   };
+  if (mode === 'forgot') {
+    return (
+      <form className="card-form" onSubmit={submit}>
+        <h2>Forgot your password?</h2>
+        {sent
+          ? <p data-reset-sent>If there is an account for <strong>{f.email}</strong>, a reset link is on its way. It works for one hour. Check your spam folder if it does not arrive.</p>
+          : <>
+            <p>Enter your account's email and we send a link to choose a new password. Your grading passphrase and results are not affected.</p>
+            <Field label="Email"><input type="email" value={f.email} onChange={set('email')} autoComplete="email" required /></Field>
+            <Problem>{problem}</Problem>
+            <button className="btn btn-solid" disabled={busy}>{busy ? 'One moment…' : 'Email me a reset link'}</button>
+          </>}
+        <button type="button" className="link" onClick={() => { setMode('in'); setSent(false); setProblem(''); }}>Back to sign-in</button>
+      </form>
+    );
+  }
   return (
     <form className="card-form" onSubmit={submit}>
       <div className="tabs" role="tablist">
@@ -76,6 +97,7 @@ function SignIn({ onDone }) {
       {mode === 'up' && <Field label="Invite code" hint="Wyzcon Worlds is new, so accounts are by invite for now."><input value={f.invite} onChange={set('invite')} autoComplete="off" /></Field>}
       <Problem>{problem}</Problem>
       <button className="btn btn-solid" disabled={busy}>{busy ? 'One moment…' : mode === 'in' ? 'Sign in' : 'Create account'}</button>
+      {mode === 'in' && <button type="button" className="link" onClick={() => { setMode('forgot'); setProblem(''); }}>Forgot your password?</button>}
       {mode === 'up' && <p className="fine">Students never make accounts. This one is yours.</p>}
     </form>
   );
