@@ -1,6 +1,7 @@
 import { Nav, Footer, useTitle } from './Layout.jsx';
 import NotFound from './NotFound.jsx';
 import Syllabus from './Syllabus.jsx';
+import { FloatStage, chapterScreen, courseShots } from './Cards.jsx';
 import { chapterHref, courseSequence, draftsShown, isLive, normalizeCourse, subjectBySlug, visibleCourses } from '../data/catalog.js';
 
 /** /courses/<course>: the syllabus, with a way in for students and one for teachers. */
@@ -11,6 +12,7 @@ export default function CoursePage({ slug }) {
   const course = normalizeCourse(raw);
   const subject = subjectBySlug(course.subject);
   const first = courseSequence(course).find((x) => isLive(x.chapter));
+  const shots = courseShots(course).reverse();   // chapter 1 floats in front
 
   const side = (
     <div className="syl-actions">
@@ -28,11 +30,14 @@ export default function CoursePage({ slug }) {
     <div className="site">
       <Nav here="courses" />
       <main id="main">
-        <section className="page-head">
+        <section className={`page-head${shots.length ? ' page-head-stage' : ''}`}>
           <div className="wrap">
-            <p className="crumb"><a href="/courses">Courses</a>{subject && <> / <a href={`/courses#${subject.slug}`}>{subject.title}</a></>}</p>
-            <h1>{course.title}{course.status === 'draft' && <span className="tag tag-draft head-tag">Draft</span>}</h1>
-            <p>{course.summary}</p>
+            <div>
+              <p className="crumb"><a href="/courses">Courses</a>{subject && <> / <a href={`/courses#${subject.slug}`}>{subject.title}</a></>}</p>
+              <h1>{course.title}{course.status === 'draft' && <span className="tag tag-draft head-tag">Draft</span>}</h1>
+              <p>{course.summary}</p>
+            </div>
+            {shots.length > 0 && <FloatStage shots={shots.map(chapterScreen)} eager />}
           </div>
         </section>
         {course.status === 'draft' && draftsShown() && <p className="drafts-note"><span className="wrap">This course is a draft. Students don't see it.</span></p>}

@@ -34,6 +34,13 @@ export const resourcesHref = (ch, r) => `/teach/resources/${ch.slug}${r ? `?file
 /** The four chapters shown first on the home page. They are also the four doors in public/town.html. */
 export const FEATURED = ['home-network-setup', 'manolo-house-network', 'seized-drive-forensics', 'save-point-build-a-game'];
 
+/**
+ * The billboard at the top of /chapters and /courses: one chapter and the course it belongs to,
+ * shown with that course's screens floating beside it. Keep the label honest: when a newer
+ * world ships, point this at it (or change the label).
+ */
+export const SPOTLIGHT = { chapter: 'inside-the-cloud', course: 'networking-fundamentals', label: 'Newest world' };
+
 /** What is coming, shown on the home page. Keep this honest: move a line out when it ships. */
 export const COMING = [
   { title: 'Algebra I', text: 'Walkable worlds with checked steps and a step-by-step calculator.' },

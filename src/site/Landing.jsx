@@ -1,13 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { Nav, Footer, useTitle } from './Layout.jsx';
 import SpinningHat from './SpinningHat.jsx';
-import { ChapterCard, CourseCard } from './Cards.jsx';
+import { ChapterCard, CourseCard, FloatStage, Row, Screen, chapterScreen } from './Cards.jsx';
 import { BRAND, mailto } from './brand.js';
-import { COMING, FEATURED, KINDS, chapterBySlug, chapterShot, liveChapters, normalizeCourse, visibleCourses } from '../data/catalog.js';
+import { COMING, FEATURED, KINDS, chapterBySlug, liveChapters, normalizeCourse, visibleCourses } from '../data/catalog.js';
+
+/** Two worlds float behind the town in the hero, turned away in 3D. */
+const HERO_BACK = ['past-the-router', 'inside-the-cloud'];
 
 /**
- * The live town in the hero, with the Wyzcon hat turning on top of its screen.
- * The town is a real world (public/town.html) in an iframe.
+ * The live town in the hero, with the Wyzcon hat turning on top of its screen and two more
+ * worlds floating behind it. The town is a real world (public/town.html) in an iframe.
  * The frame grows to fit when a door card is taller than the map (phones).
  */
 function Town() {
@@ -36,14 +39,19 @@ function Town() {
     if (el.contentDocument && el.contentDocument.readyState === 'complete') onLoad();
     return () => { el.removeEventListener('load', onLoad); window.removeEventListener('resize', fit); if (watch) watch.disconnect(); };
   }, []);
+  const back = HERO_BACK.map(chapterBySlug).filter((c) => c && c.status === 'live');
   return (
-    <figure className="town">
-      <SpinningHat className="town-hat" />
-      <div className="town-screen">
-        <iframe ref={frame} src="/town.html" title="Wyzcon Town, a small world you can walk around" loading="eager" />
-      </div>
-      <figcaption>This town is live. Walk with the arrow keys or tap where you want to go, then step through a door.</figcaption>
-    </figure>
+    <div className="hero-stage">
+      {back.map((c, i) => <div className={`hero-back hero-back-${i + 1}`} key={c.slug} aria-hidden="true"><Screen {...chapterScreen(c)} eager /></div>)}
+      <figure className="town">
+        <SpinningHat className="town-hat" />
+        <div className="town-screen">
+          <span className="screen-bar" aria-hidden="true"><i /><i /><i /><span className="screen-url">worlds.wyzcon.com</span></span>
+          <iframe ref={frame} src="/town.html" title="Wyzcon Town, a small world you can walk around" loading="eager" />
+        </div>
+        <figcaption>This town is live. Walk with the arrow keys or tap where you want to go, then step through a door.</figcaption>
+      </figure>
+    </div>
   );
 }
 
@@ -53,7 +61,7 @@ export default function Landing() {
   const featured = FEATURED.map(chapterBySlug).filter(Boolean);
   const courses = visibleCourses().filter((c) => c.status === 'live').map(normalizeCourse);
   const count = (kind) => chapters.filter((c) => c.kind === kind).length;
-  const sample = (kind) => chapters.find((c) => c.kind === kind);
+  const samples = (kind) => chapters.filter((c) => c.kind === kind).slice(-2);
   const custom = mailto('A custom world for my class');
 
   return (
@@ -82,19 +90,16 @@ export default function Landing() {
           <div className="wrap">
             <h2>Two kinds of world</h2>
             <div className="kinds">
-              {['walk', 'lab'].map((k) => {
-                const s = sample(k);
-                return (
-                  <a className="kind-row" key={k} href={`/chapters?kind=${k}`}>
-                    {s && <img src={chapterShot(s)} alt="" loading="lazy" width="640" height="400" />}
-                    <span>
-                      <strong>{KINDS[k].label}</strong>
-                      <span>{KINDS[k].blurb}</span>
-                      <span className="kind-count">{count(k)} in the catalog</span>
-                    </span>
-                  </a>
-                );
-              })}
+              {['walk', 'lab'].map((k) => (
+                <a className="kind-tile" key={k} href={`/chapters?kind=${k}`}>
+                  <FloatStage shots={samples(k).map(chapterScreen)} />
+                  <span className="kind-text">
+                    <strong>{KINDS[k].label}</strong>
+                    <span>{KINDS[k].blurb}</span>
+                    <span className="kind-count">{count(k)} in the catalog</span>
+                  </span>
+                </a>
+              ))}
             </div>
             <ul className="facts">
               <li>Each world is one web page.</li>
@@ -104,33 +109,17 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="band band-white">
+        <section className="theater theater-home" aria-label="Courses and chapters">
+          <Row id="courses" title="Courses are journeys" posters
+            sub="A course is a few journeys, and a journey is one story told in chapters. Every chapter can also be assigned on its own."
+            more={<a className="row-more" href="/courses">See every course</a>}>
+            {courses.map((c) => <CourseCard key={c.slug} course={c} />)}
+          </Row>
+          <Row id="start-here" title="Start with these four" sub="They are the four doors in the town at the top of this page."
+            more={<a className="row-more" href="/chapters">See all {chapters.length} chapters</a>}>
+            {featured.map((c) => <ChapterCard key={c.slug} chapter={c} />)}
+          </Row>
           <div className="wrap">
-            <div className="band-head">
-              <div>
-                <h2>Courses are journeys</h2>
-                <p className="lede">A course is a few journeys, and a journey is one story told in chapters. Every chapter can also be assigned on its own.</p>
-              </div>
-              <a className="btn btn-solid" href="/courses">See every course</a>
-            </div>
-            <div className="course-cards">
-              {courses.map((c) => <CourseCard key={c.slug} course={c} />)}
-            </div>
-          </div>
-        </section>
-
-        <section className="band">
-          <div className="wrap">
-            <div className="band-head">
-              <div>
-                <h2>Start with these four</h2>
-                <p>They are the four doors in the town at the top of this page.</p>
-              </div>
-              <a className="btn btn-solid" href="/chapters">See all {chapters.length} chapters</a>
-            </div>
-            <div className="cards cards-4">
-              {featured.map((c) => <ChapterCard key={c.slug} chapter={c} />)}
-            </div>
             <div className="coming">
               <h3>Coming next</h3>
               <dl>
