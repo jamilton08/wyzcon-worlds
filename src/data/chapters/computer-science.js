@@ -37,4 +37,16 @@ export default [
     about: 'Every enemy that ever chased a player was a few lines of code answering two questions: what can I sense, and where should I go? Students start where game AI started, then build a brain for a small robot: give danger a number, write if / elif / else rules, score every possible move and pick the best one. They code a castle guard that switches between patrol, chase, search and flee, then try to sneak past it. They decide how intelligent it really is, design an AI character of their own, and take the brain home as a Python file.',
     skills: ['if / elif / else', 'Scoring moves', 'State machines', 'Sense, think, act', 'What "AI" means in a game'],
   },
+  {
+    slug: 'first-landing-vectors',
+    subject: 'computer-science',
+    status: 'live',
+    file: 'computer-science/first-landing-vectors',
+    title: 'First Landing: the movement log',
+    kind: 'walk',
+    minutes: 50,
+    summary: 'Settlers coming down from space log every move as a vector. Fly the shuttle down by the numbers, then log the colony\'s first trail.',
+    about: 'The colony ship has orbited for three generations, and the first settlers are landing on an Earth with no streets and no map. So the colony records moves, not places. Students start on the ship: how a vector differs from the segments they drew in algebra, which arrows are the same move, how to read and write a move as \u27E8x, y\u27E9, and its length. Then they fly the shuttle with a live readout of their move from the pad, log a relay buoy, and find an invisible entry window from its vector. On the ground they push and pull vectors with their character to add moves tip to tail, scale a repeated move, walk a trail past a river and a grove while a recorder logs each leg, and finish in Python: the trail as a list of tuples, a loop that adds it up, and a bug that mixes up x and y.',
+    skills: ['Vectors vs segments', 'Components \u27E8x, y\u27E9', 'Length with Pythagoras', 'Adding tip to tail', 'Scaling a vector', 'Opposite vectors', 'Python lists of tuples', 'Debugging x and y'],
+  },
 ];
