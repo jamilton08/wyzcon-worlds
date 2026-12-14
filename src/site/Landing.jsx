@@ -143,7 +143,7 @@ export default function Landing() {
               <div className="status-col status-next">
                 <h3>Next</h3>
                 <ul>
-                  <li>Sign-up without an invite, and a way to reset a forgotten password.</li>
+                  <li>Sign-up without an invite.</li>
                   <li>A live board for worlds that teams play together.</li>
                   <li>A privacy notice and terms a school can sign off on.</li>
                 </ul>
