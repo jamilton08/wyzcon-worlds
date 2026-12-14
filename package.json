@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "check": "node scripts/check.mjs",
     "kits": "node scripts/update-kit.mjs",
-    "new-course": "node scripts/new-course.mjs"
+    "new-course": "node scripts/new-course.mjs",
+    "materials": "node scripts/materials.mjs"
   },
   "dependencies": {
     "@fontsource-variable/oxanium": "^5.3.1",

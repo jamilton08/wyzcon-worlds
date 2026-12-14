@@ -162,7 +162,12 @@ live in the same R2 bucket under `teachers/<chapter slug>/`, and the site serves
 signed-in teacher. Never put them in `public/` or under `worlds/`: both are open to everyone
 (`npm run check` refuses a `public/teachers` or `public/teacher-files` folder).
 
-1. Upload the files: `teachers/reading-an-equation/lecture.html`, `teachers/reading-an-equation/answer-key.html`.
+1. Write them in `materials/<chapter slug>/<name>.src.html` and run `npm run materials`. The build
+   embeds the fonts, the low-poly theme (`materials/_shared/`) and, where a file asks for it, the
+   vector board, into one self-contained file per source in `materials/out/` (not committed).
+   `npm run materials -- upload <chapter>` builds and uploads them to `teachers/<chapter>/` in one
+   step (run `npx wrangler login` once first). First Landing's slides and answer key are the example.
+   Or upload by hand: `teachers/reading-an-equation/lecture.html`, `teachers/reading-an-equation/answer-key.html`.
    From your computer: `npx wrangler r2 object put wyzbucket-works/teachers/reading-an-equation/answer-key.html --file answer-key.html --remote`,
    or make the folders in the bucket on the dashboard and drag the files in.
 2. List them on the chapter in `src/data/chapters/<subject>.js`:

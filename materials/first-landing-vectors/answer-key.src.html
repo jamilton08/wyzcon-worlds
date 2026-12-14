@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First Landing · Answer key · Wyzcon Worlds</title>
+<!--
+  Answer key for First Landing (Game math · Vectors · chapter 1), by stop. Teacher material:
+  served only to signed-in teachers (R2 teachers/first-landing-vectors/answer-key.html).
+  Every number here comes from public/world-files/computer-science/first-landing-vectors.html;
+  change the chapter, change this file. Build: npm run materials -- build first-landing-vectors.
+-->
+<!-- WYZ THEME -->
+<style>
+body { font-size: 17px; }
+.head { color: #fff; padding: 40px 24px 34px; }
+.head .in, main { max-width: 900px; margin: 0 auto; }
+.head .in { padding: 0 24px; }
+.head p { margin: 6px 0 0; color: #dcd9ff; max-width: 62ch; }
+.head h1 { font-size: clamp(32px, 5vw, 52px); }
+.kicker { font-family: var(--display); font-weight: 700; color: var(--cyan); font-size: 15px; }
+main { padding: 26px 24px 70px; }
+.tools { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 20px; }
+nav.toc { display: flex; gap: 8px 14px; flex-wrap: wrap; margin-bottom: 26px; font-size: 15px; }
+nav.toc a { color: var(--violet-deep); font-weight: 700; }
+section.stop { background: var(--white); border: 2px solid var(--midnight); box-shadow: var(--step) var(--step) 0 var(--midnight); margin: 0 0 30px; break-inside: avoid-page; }
+.stop-head { display: flex; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; align-items: baseline; padding: 14px 18px; border-bottom: 2px solid var(--midnight); background: var(--tint); }
+.stop-head h2 { font-size: 26px; color: var(--midnight); }
+.stop-head .meta { font-family: var(--mono); font-size: 14px; color: var(--soft); }
+.stop-body { padding: 4px 18px 16px; }
+.q { padding: 14px 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.q:last-child { border-bottom: 0; }
+.q h3 { font-family: var(--body); font-size: 17px; color: var(--ink); margin-bottom: 6px; }
+.q .pts { float: right; font-family: var(--mono); font-size: 14px; color: var(--soft); margin-left: 12px; }
+.ans { font-family: var(--mono); font-weight: 700; font-size: 19px; color: var(--good); margin: 4px 0 6px; }
+.why { margin: 0 0 6px; }
+.miss { margin: 6px 0 0; padding: 8px 12px; border-left: var(--step) solid var(--warn); background: var(--warn-soft); font-size: 15.5px; }
+.miss b { color: var(--warn); }
+table { border-collapse: collapse; width: 100%; font-size: 15.5px; margin: 8px 0; }
+th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+th { background: var(--tint); }
+td.mono, .mono { font-family: var(--mono); }
+pre { background: #14123a; color: #e7e3ff; font-family: var(--mono); font-size: 14.5px; padding: 10px 14px; overflow: auto; margin: 6px 0; }
+.note { font-size: 15px; color: var(--soft); }
+.panel { background: var(--white); border: 2px solid var(--midnight); box-shadow: var(--step) var(--step) 0 var(--midnight); padding: 14px 18px; margin: 0 0 30px; }
+.panel h2 { font-size: 24px; color: var(--midnight); margin-bottom: 8px; }
+@media print {
+  body { background: #fff; font-size: 11pt; }
+  .head { background: #fff !important; color: var(--ink); padding: 0 0 10pt; border-bottom: 2pt solid var(--midnight); }
+  .head p, .kicker { color: var(--soft); }
+  .tools, nav.toc { display: none; }
+  main { padding: 10pt 0 0; }
+  section.stop, .panel { box-shadow: none; }
+  pre { background: #f1f1f4; color: #000; border: 1px solid #ccc; }
+}
+</style>
+</head>
+<body>
+<header class="head" id="head"><div class="in">
+  <p class="kicker">Game math · Vectors · Chapter 1 · Teacher material</p>
+  <h1>First Landing: answer key</h1>
+  <p>Every question in the world, by stop, with the answer, why it's right, and the mistakes to watch for. For teachers only: please don't post it where students can find it.</p>
+</div></header>
+<main>
+  <div class="tools"><button class="btn solid" type="button" onclick="window.print()">Print</button></div>
+  <nav class="toc" aria-label="Stops">
+    <a href="#scoring">Scoring</a><a href="#nav">1 · Nav console</a><a href="#dock">2 · Docking console</a><a href="#flight">3 · The flight</a><a href="#survey">4 · Survey post</a><a href="#trail">5 · The trail</a><a href="#code">6 · Colony computer</a><a href="#watch">Mistakes to watch</a><a href="#slides">Slide answers</a>
+  </nav>
+
+  <div class="panel" id="scoring">
+    <h2>Scoring at a glance</h2>
+    <table>
+      <tr><th>Stop</th><th>Where</th><th>Points</th><th>What counts</th></tr>
+      <tr><td>1 · Nav console</td><td>The Ark, Nav Deck</td><td class="mono">15</td><td>3 questions with choices, one try each</td></tr>
+      <tr><td>2 · Docking console</td><td>Orbit, the apron</td><td class="mono">20</td><td>3 typed vectors (3 each), a typed length (5), 2 drawn vectors (3 each)</td></tr>
+      <tr><td>3 · The flight</td><td>Orbit</td><td class="mono">10</td><td>5 for reaching the relay buoy, 5 for landing through the entry window</td></tr>
+      <tr><td>4 · Survey post</td><td>Earth</td><td class="mono">20</td><td>Board route (7), a typed sum (6), the scaling board (7)</td></tr>
+      <tr><td>5 · The trail</td><td>Earth, four flags</td><td class="mono">15</td><td>Typed total (7), one choice (4), typed way back (4)</td></tr>
+      <tr><td>6 · Colony computer</td><td>Earth</td><td class="mono">20</td><td>Typed Python list (8), typed output (6), one choice (6)</td></tr>
+    </table>
+    <p class="note"><b>Typed answers</b> lose a point for each wrong try, never below half (a 3-point item never goes below 2; a 7-point item never below 4). After two wrong tries the world gives a hint. <b>Choices</b> get one try: right is full points, wrong is 0. <b>Boards and the flight</b> give full points once done. Tiers on the result: Navigator 90+, Surveyor 70+, Settler 40+, Passenger below that.</p>
+    <p class="note">Every student gets the same numbers, so answers can be shared. The result also records time, tries and each move, which the grader shows.</p>
+  </div>
+
+  <section class="stop" id="nav">
+    <div class="stop-head"><h2>1 · Nav console</h2><span class="meta">The Ark · 15 points · segment or vector?</span></div>
+    <div class="stop-body">
+      <div class="q"><span class="pts">5</span><h3>Both pictures join A and B. What does the vector tell you that the segment doesn't?</h3>
+        <p class="ans">Which way to go: it starts at A and points to B</p>
+        <p class="why">A segment has a length but no direction (AB and BA are the same segment). A vector is a move: how far and which way.</p>
+        <p class="miss"><b>Watch for:</b> "how long it is". Both have a length; only the vector has a direction.</p></div>
+      <div class="q"><span class="pts">5</span><h3>Five arrows drawn from different spots. Which are the same move as u? (tick every one)</h3>
+        <p class="ans">a and c</p>
+        <table><tr><th>Arrow</th><th>Tail</th><th>Move</th><th>Same as u?</th></tr>
+          <tr><td>u</td><td class="mono">(1, 1)</td><td class="mono">⟨3, 2⟩</td><td>—</td></tr>
+          <tr><td>a</td><td class="mono">(6, 1)</td><td class="mono">⟨3, 2⟩</td><td>Yes</td></tr>
+          <tr><td>b</td><td class="mono">(12, 7)</td><td class="mono">⟨−3, −2⟩</td><td>No: −u, the opposite way</td></tr>
+          <tr><td>c</td><td class="mono">(1, 5)</td><td class="mono">⟨3, 2⟩</td><td>Yes</td></tr>
+          <tr><td>d</td><td class="mono">(5, 4)</td><td class="mono">⟨6, 4⟩</td><td>No: 2u, same way, twice as far</td></tr></table>
+        <p class="why">All or nothing, one try. The numbers aren't shown in the world; students read them off the grid.</p>
+        <p class="miss"><b>Watch for:</b> ticking b because "it's the same line", or d because "it points the same way".</p></div>
+      <div class="q"><span class="pts">5</span><h3>Why does the colony log every trip as moves instead of positions?</h3>
+        <p class="ans">A move works from wherever you are. A position only means something on a shared map, and nobody has one yet.</p>
+        <p class="why">The reason a vector carries no starting point: "3 right, 2 up" can be replayed from anywhere.</p></div>
+    </div>
+  </section>
+
+  <section class="stop" id="dock">
+    <div class="stop-head"><h2>2 · Docking console</h2><span class="meta">Orbit, on the apron · 20 points · writing a move down</span></div>
+    <div class="stop-body">
+      <div class="q"><span class="pts">3 + 3 + 3</span><h3>Read three moves off the grid (their numbers are hidden).</h3>
+        <table><tr><th>Arrow</th><th>Tail → tip</th><th>Answer</th></tr>
+          <tr><td>a</td><td class="mono">(−5, −3) → (−1, −2)</td><td class="mono ans" style="font-size:16px">⟨4, 1⟩</td></tr>
+          <tr><td>b</td><td class="mono">(−2, 0) → (−4, 3)</td><td class="mono ans" style="font-size:16px">⟨−2, 3⟩</td></tr>
+          <tr><td>c</td><td class="mono">(1, 3) → (4, −1)</td><td class="mono ans" style="font-size:16px">⟨3, −4⟩</td></tr></table>
+        <p class="why">Tip minus tail, x first. The world's feedback names the slip: "swapped", "both signs flipped", "x is right, check y".</p>
+        <p class="miss"><b>Watch for:</b> reading tip to tail (all signs flipped), and writing the tip's coordinates instead of the move.</p></div>
+      <div class="q"><span class="pts">5</span><h3>How long is c?</h3>
+        <p class="ans">5</p>
+        <p class="why">√(3² + (−4)²) = √(9 + 16) = √25 = 5. The world refuses a negative length with its own message.</p>
+        <p class="miss"><b>Watch for:</b> 7 (adding 3 + 4) or −1 (3 + (−4)).</p></div>
+      <div class="q"><span class="pts">3 + 3</span><h3>Draw d = ⟨−3, 2⟩ and e = ⟨0, −4⟩ (drag the tips or use the arrow keys).</h3>
+        <p class="ans">d: tail (−2, −2) → tip (−5, 0) · e: tail (3, 3) → tip (3, −1)</p>
+        <p class="why">Each counts as soon as it's right. The list beside the board shows the numbers live, so this one is about connecting directions to signs.</p></div>
+    </div>
+  </section>
+
+  <section class="stop" id="flight">
+    <div class="stop-head"><h2>3 · The flight</h2><span class="meta">Orbit · 10 points · flying by the vector</span></div>
+    <div class="stop-body">
+      <div class="q"><h3>How it works</h3>
+        <p class="why">The shuttle stays locked until stops 1 and 2 are done. Inside it, the readout at the top shows the move from the pad, live, with up as +y. Arrow keys fly it. The shuttle is faster than walking, so overshooting is normal; students back up.</p></div>
+      <div class="q"><span class="pts">5</span><h3>Leg 1: fly to the relay buoy at ⟨6, 3⟩ from the pad.</h3>
+        <p class="ans">Right 6, up 3, until the readout says ⟨6, 3⟩</p>
+        <p class="why">Reaching the buoy logs the leg and resets the readout to count from the buoy. Two decoy buoys say how far off they are: one is ⟨9, 5⟩ from the pad, the other ⟨4, −5⟩.</p></div>
+      <div class="q"><span class="pts">5</span><h3>Leg 2: the entry window is ⟨5, −6⟩ from the buoy. It's invisible.</h3>
+        <p class="ans">Right 5, down 6 from the buoy</p>
+        <p class="why">Landing logs leg 2. The flight log is (6, 3), (5, −6), a total of ⟨11, −3⟩ from the pad. Reaching the window before the buoy is refused with "log the relay buoy first".</p>
+        <p class="miss"><b>Watch for:</b> flying down 6 from the pad instead of from the buoy. The readout counting from the buoy is the hint.</p></div>
+    </div>
+  </section>
+
+  <section class="stop" id="survey">
+    <div class="stop-head"><h2>4 · Survey post</h2><span class="meta">Earth · 20 points · adding and scaling</span></div>
+    <div class="stop-body">
+      <div class="q"><span class="pts">7</span><h3>The rover drove u = ⟨3, 1⟩. Push or pull v so that u, then v, ends at the well (5, 4).</h3>
+        <p class="ans">v = ⟨2, 3⟩</p>
+        <p class="why">u + v = ⟨3 + 2, 1 + 3⟩ = ⟨5, 4⟩. Students walk their character into v's tip to push it, or press E beside it and walk to pull. Dragging the tip with the mouse also works.</p></div>
+      <div class="q"><span class="pts">6</span><h3>u = ⟨2, −1⟩ and v = ⟨1, 4⟩. What is u + v?</h3>
+        <p class="ans">⟨3, 3⟩</p>
+        <p class="why">2 + 1 = 3, and −1 + 4 = 3.</p>
+        <p class="miss"><b>Watch for:</b> ⟨3, 5⟩ (dropping the minus) or ⟨3, −5⟩.</p></div>
+      <div class="q"><span class="pts">7</span><h3>The scout repeats s = ⟨2, 1⟩. How many times to reach the lookout (6, 3)?</h3>
+        <p class="ans">3 times: 3 × ⟨2, 1⟩ = ⟨6, 3⟩</p>
+        <p class="why">The − and + buttons step k from −2 to 5. The board says after: multiplying multiplies both parts, and a negative turns it around.</p></div>
+    </div>
+  </section>
+
+  <section class="stop" id="trail">
+    <div class="stop-head"><h2>5 · The trail</h2><span class="meta">Earth · 15 points · the recorder</span></div>
+    <div class="stop-body">
+      <div class="q"><h3>How it works</h3>
+        <p class="why">Four flags, logged in order (a flag refuses until the one before it is logged). The recorder writes each leg from flag to flag, whatever path the student walked, and the top of the map shows the trail as a Python list. A river with two crossings and a grove make the walk much longer than the moves.</p>
+        <table><tr><th>Leg</th><th>From → to</th><th>Move</th></tr>
+          <tr><td>1</td><td>Start flag → flag 1</td><td class="mono">⟨4, −5⟩</td></tr>
+          <tr><td>2</td><td>Flag 1 → flag 2</td><td class="mono">⟨5, 3⟩</td></tr>
+          <tr><td>3</td><td>Flag 2 → flag 3</td><td class="mono">⟨6, −2⟩</td></tr></table></div>
+      <div class="q"><span class="pts">7</span><h3>What single move takes you from the start flag to flag 3?</h3>
+        <p class="ans">⟨15, −4⟩</p>
+        <p class="why">4 + 5 + 6 = 15, and −5 + 3 − 2 = −4. The panel then draws the total over the three legs.</p></div>
+      <div class="q"><span class="pts">4</span><h3>You took N steps. The total move is only about 15.5 long. Why?</h3>
+        <p class="ans">Your walk went around the river and the grove. The total only compares where you ended with where you started.</p>
+        <p class="why">Length √(15² + 4²) = √241 ≈ 15.52. N is the student's own step count; the detours always make it much bigger than 15.5.</p></div>
+      <div class="q"><span class="pts">4</span><h3>What single move takes you from flag 3 straight back to the start?</h3>
+        <p class="ans">⟨−15, 4⟩</p>
+        <p class="why">The opposite of the total: flip both signs.</p>
+        <p class="miss"><b>Watch for:</b> ⟨−15, −4⟩, flipping only x.</p></div>
+    </div>
+  </section>
+
+  <section class="stop" id="code">
+    <div class="stop-head"><h2>6 · Colony computer</h2><span class="meta">Earth · 20 points · the log in Python</span></div>
+    <div class="stop-body">
+      <div class="q"><span class="pts">8</span><h3>Scout Mo: 3 right and 2 up. Then 4 down. Then 5 left. Write it as a Python list named trail.</h3>
+        <pre>trail = [(3, 2), (0, -4), (-5, 0)]</pre>
+        <p class="why">Spacing doesn't matter. The world checks the shape first (trail = [ … ], tuples, one comma between), then each move, and says which move is wrong and why.</p>
+        <p class="miss"><b>Watch for:</b> <span class="mono">(4, 0)</span> or <span class="mono">(-4)</span> for "4 down" (it's <span class="mono">(0, -4)</span>), and <span class="mono">(5, 0)</span> for "5 left".</p></div>
+      <div class="q"><span class="pts">6</span><h3>What does this print?</h3>
+        <pre>trail = [(3, 1), (0, -2), (4, 0)]
+x = 0
+y = 0
+for dx, dy in trail:
+    x = x + dx
+    y = y + dy
+print((x, y))</pre>
+        <p class="ans">(7, -1)</p>
+        <table><tr><th>After move</th><th>dx, dy</th><th>x</th><th>y</th></tr>
+          <tr><td>1</td><td class="mono">3, 1</td><td class="mono">3</td><td class="mono">1</td></tr>
+          <tr><td>2</td><td class="mono">0, −2</td><td class="mono">3</td><td class="mono">−1</td></tr>
+          <tr><td>3</td><td class="mono">4, 0</td><td class="mono">7</td><td class="mono">−1</td></tr></table></div>
+      <div class="q"><span class="pts">6</span><h3>Mo expected (4, 5) but got (4, 4). Which line has the bug?</h3>
+        <pre>trail = [(2, 1), (3, 0), (-1, 4)]
+x = 0
+y = 0
+for dx, dy in trail:
+    x = x + dx
+    y = y + dx      # line 6
+print((x, y))</pre>
+        <p class="ans">Line 6: y = y + dx</p>
+        <p class="why">y collects the dx's: 2 + 3 − 1 = 4. Fixed (y = y + dy) it's 1 + 0 + 4 = 5.</p></div>
+    </div>
+  </section>
+
+  <div class="panel" id="watch">
+    <h2>Mistakes to watch for</h2>
+    <table>
+      <tr><th>Mistake</th><th>What it looks like</th><th>What to say</th></tr>
+      <tr><td>x and y swapped</td><td class="mono">⟨1, 4⟩ for ⟨4, 1⟩</td><td>"Right and left first, up and down second."</td></tr>
+      <tr><td>Down isn't negative</td><td class="mono">⟨3, 4⟩ for ⟨3, −4⟩</td><td>"Which way does it point? Down means minus."</td></tr>
+      <tr><td>Tip to tail, backwards</td><td>Every sign flipped</td><td>"Start at the plain end and count to the arrowhead."</td></tr>
+      <tr><td>Position, not move</td><td>The tip's coordinates</td><td>"Where it ends isn't the move. How far did it go?"</td></tr>
+      <tr><td>Adding lengths</td><td>|u| + |v| for |u + v|</td><td>"Add the parts, then take the length."</td></tr>
+      <tr><td>Same line, same vector</td><td>Ticking −u as equal to u</td><td>"Would those directions get you to the same place?"</td></tr>
+    </table>
+  </div>
+
+  <div class="panel" id="slides">
+    <h2>Lecture slides: check-in and exit ticket answers</h2>
+    <table>
+      <tr><th>Slide</th><th>Question</th><th>Answer</th></tr>
+      <tr><td>6 · Check-in</td><td>p, q, r</td><td class="mono">p = ⟨2, 3⟩ · q = ⟨−4, 1⟩ · r = ⟨1, −3⟩</td></tr>
+      <tr><td>7 · Length</td><td>⟨6, 8⟩</td><td class="mono">10</td></tr>
+      <tr><td>9 · Your turn</td><td class="mono">⟨−3, 2⟩ + ⟨5, 4⟩</td><td class="mono">⟨2, 6⟩</td></tr>
+      <tr><td>13 · Trace</td><td>The loop over [(2, 1), (3, -2), (-1, 4)]</td><td class="mono">(4, 3)</td></tr>
+      <tr><td>14 · Bug</td><td>Expected (7, −1), printed (−1, −1)</td><td>Line 5: <span class="mono">x = x + dy</span> should be <span class="mono">x = x + dx</span></td></tr>
+      <tr><td>15 · Exit 1</td><td>(5, 5) → (7, 2) same as ⟨2, −3⟩?</td><td>Yes: ⟨7 − 5, 2 − 5⟩</td></tr>
+      <tr><td>15 · Exit 2</td><td class="mono">⟨1, 4⟩ + ⟨2, −6⟩</td><td class="mono">⟨3, −2⟩</td></tr>
+      <tr><td>15 · Exit 3</td><td class="mono">3 × ⟨−1, 2⟩</td><td class="mono">⟨−3, 6⟩</td></tr>
+      <tr><td>15 · Exit 4</td><td>Length of ⟨5, 12⟩</td><td class="mono">13</td></tr>
+      <tr><td>15 · Exit 5</td><td>Way back from ⟨3, −7⟩</td><td class="mono">⟨−3, 7⟩</td></tr>
+    </table>
+  </div>
+</main>
+<script>WYZFacets(document.getElementById('head'), { seed: 77, cols: 14, rows: 4 });</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+/* Wyzcon teacher materials: the low-poly look. Fonts are embedded above this by the build. */
+:root {
+  --display: "Oxanium", "Segoe UI", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --midnight: #1e1b4b; --indigo: #312e81; --violet: #7c3aed; --violet-deep: #5b21b6;
+  --blue: #2152ff; --cyan: #21d4fd; --ink: #0f172a; --soft: #475569; --paper: #f8fafc; --white: #fff;
+  --line: #d8d5f5; --tint: #efeafd; --good: #15803d; --good-soft: #e3f4e8; --warn: #b45309; --warn-soft: #fff4dc; --bad: #b42318; --bad-soft: #fdecec;
+  --step: 5px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: var(--body); color: var(--ink); background: var(--paper); line-height: 1.5; }
+h1, h2, h3, h4 { font-family: var(--display); line-height: 1.08; margin: 0; letter-spacing: 0; }
+code, .mono { font-family: var(--mono); }
+button { font: inherit; cursor: pointer; }
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+.btn { font-family: var(--body); font-weight: 700; border: 2px solid var(--midnight); background: var(--white); color: var(--midnight); padding: 0.5em 0.9em; border-radius: 0; box-shadow: 3px 3px 0 var(--midnight); }
+.btn:hover { background: var(--tint); }
+.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--midnight); }
+.btn.solid { background: var(--violet); border-color: var(--violet); color: #fff; box-shadow: 3px 3px 0 var(--midnight); }
+.btn.solid:hover { background: var(--violet-deep); }
+.btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+.vec { font-family: var(--mono); font-weight: 700; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

@@ -110,7 +110,7 @@ export default function Resources({ slug }) {
                     </span>
                   </div>
                   {/* No allow-same-origin: the file gets its own empty origin and cannot touch this site's storage. */}
-                  <iframe title={open.title} sandbox="allow-scripts allow-modals allow-popups" srcDoc={open.html} />
+                  <iframe title={open.title} sandbox="allow-scripts allow-modals allow-popups" allow="fullscreen" srcDoc={open.html} />
                 </div>
               )}
             </>
