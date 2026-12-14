@@ -134,17 +134,18 @@ export default function Landing() {
                 <ul>
                   <li>Every world in the catalog is open. Share the link and your class can play.</li>
                   <li>Students type a name to start. There is no account, sign-in or email.</li>
-                  <li>Worlds run in practice mode: students see their score, and their name and work stay in the browser.</li>
+                  <li>Opened from the catalog, a world runs in practice mode: students see their score, and their name and work stay in the browser.</li>
                   <li>Progress saves in the browser. A student can also download a save file and continue on another computer.</li>
+                  <li>Teacher accounts, by invite while this is new. <a href="/teach">Sign in or create one.</a></li>
+                  <li>Assign a world to a class with one link. Results come back sealed, and only you can open them.</li>
                 </ul>
               </div>
               <div className="status-col status-next">
                 <h3>Next</h3>
                 <ul>
-                  <li>Teacher accounts.</li>
-                  <li>Assign a world to a class with one link.</li>
-                  <li>Results that come back as sealed files only you can open.</li>
+                  <li>Sign-up without an invite, and a way to reset a forgotten password.</li>
                   <li>A live board for worlds that teams play together.</li>
+                  <li>A privacy notice and terms a school can sign off on.</li>
                 </ul>
               </div>
             </div>

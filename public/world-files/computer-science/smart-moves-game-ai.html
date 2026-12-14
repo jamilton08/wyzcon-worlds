@@ -787,7 +787,7 @@ svg.fsm{width:100%;height:auto;display:block;max-width:460px;margin:0 auto;font-
 <!-- WYZ KIT START — do not edit; copy the whole block from kit/wyz-lesson.js (node scripts/update-kit.mjs) -->
 <script>
 /* ============================================================================
-   WYZCON LESSON KIT  v2.0
+   WYZCON LESSON KIT  v2.1
    Every world on Wyzcon Worlds inlines this block unchanged (between the
    WYZ KIT START and WYZ KIT END marker comments). Edit kit/wyz-lesson.js, then
    run `node scripts/update-kit.mjs` to re-copy it into every world. It gives a
@@ -912,11 +912,24 @@ svg.fsm{width:100%;height:auto;display:block;max-width:460px;margin:0 auto;font-
    ========================================================================== */
 (function () {
   'use strict';
-  var KIT = '2.0';
+  var KIT = '2.1';
 
   /* The teacher's public key for this run (RSA-OAEP, JWK), or null. None is built in:
      see "Whose key" in the header. */
   var teacherJwk = null;
+
+  /* v2.1: an assignment for one student. The Wyzcon site's assignment page frames this world and
+     leaves the assignment on its own window: the code, the teacher's public key and its id, a run
+     id from the server, and the server's address. It is read from the framing page only, and only
+     when that page is on this same site (reading a page on another site throws), so a link can
+     never aim a student's result at somebody else's key or server. */
+  var solo = null;
+  try {
+    var pa = window.parent !== window ? window.parent.WYZ_ASSIGNMENT : null;
+    if (pa && typeof pa === 'object' && pa.code && pa.run && pa.kid && /^https?:\/\//.test(String(pa.api || '')) && cleanJwk(pa.public_jwk)) {
+      solo = { code: String(pa.code), run: String(pa.run), kid: String(pa.kid), api: String(pa.api).replace(/\/+$/, ''), key: cleanJwk(pa.public_jwk) };
+    }
+  } catch (e) { solo = null; }
 
   var SAVE_SALT = 'wyzcon-worlds-save-v1';   // part of the student-side key derivation
 
@@ -1000,6 +1013,7 @@ svg.fsm{width:100%;height:auto;display:block;max-width:460px;margin:0 auto;font-
   }
   /* The key this run seals to: the one set from code, else the one that came with the team's assignment. */
   function currentTeacherKey() {
+    if (solo) return solo.key;
     if (teacherJwk) return teacherJwk;
     return (team && team.assignment && cleanJwk(team.assignment.teacherKey)) || null;
   }
@@ -1071,6 +1085,7 @@ svg.fsm{width:100%;height:auto;display:block;max-width:460px;margin:0 auto;font-
       events: ses.events,
       resumes: ses.resumes,
       team: team ? teamForFile() : null,
+      assignment: solo && !team ? { code: solo.code, run: solo.run } : null,
       practice: !tjwk,
       env: { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, ua: navigator.userAgent, url: location.href.split('?')[0] },
     };
@@ -1081,6 +1096,9 @@ svg.fsm{width:100%;height:auto;display:block;max-width:460px;margin:0 auto;font-
     /* header travels in the clear but is authenticated (AES-GCM additional data) */
     var header = { wyz: 1, kit: KIT, lesson: cfg.id, title: cfg.title, student: ses.name, finished: payload.finished, badge: badge };
     if (team) { header.team = team.code; header.teamName = team.name; }
+    /* v2.1: a result that is sent to the server carries no name outside the seal. The name is in
+       the sealed part (payload.student). The header gains the key id and the server's run id. */
+    if (solo && !team) header = { wyz: 1, kit: KIT, lesson: cfg.id, title: cfg.title, finished: payload.finished, badge: badge, kid: solo.kid, run: solo.run };
     var fname = 'WYZ_' + cfg.id + '_' + (team ? 'TEAM-' + slug(team.name) : slug(ses.name)) + '_' + stamp(finished) + '.wyz';
     if (!tjwk) {
       /* PRACTICE RUN: no teacher key, so nothing is sealed for a teacher and nothing is sent.
@@ -1126,6 +1144,23 @@ svg.fsm{width:100%;height:auto;display:block;max-width:460px;margin:0 auto;font-
     };
     clearLocalSave();   // the run is over; no resuming into a finished run
     if (team) await teamSubmit(envelope, payload);
+    else if (solo) await soloSubmit();
+    return result;
+  }
+
+  /* v2.1: send the sealed file for a one-student assignment. It never throws: when sending fails the
+     result still exists, and the end card offers the file to download and hand in. */
+  async function soloSubmit() {
+    result.sent = null; result.sendError = null;
+    try {
+      var r = await fetch(solo.api + '/api/a/' + encodeURIComponent(solo.code) + '/submissions/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: result.text });
+      var j = {};
+      try { j = await r.json(); } catch (e) { j = {}; }
+      if (!r.ok) throw new Error(j.detail || ('The server answered ' + r.status + '.'));
+      result.sent = { receipt: j.receipt, at: j.received_at };
+    } catch (e) {
+      result.sendError = (e && e.message) || String(e);
+    }
     return result;
   }
 
@@ -1776,7 +1811,7 @@ svg.fsm{width:100%;height:auto;display:block;max-width:460px;margin:0 auto;font-
     var hasKeep = opts.keep !== undefined && opts.keep !== null;
     var note = practice
       ? 'Practice run: your score is shown here and nothing was sent or stored anywhere. When a teacher assigns this world, you get a result file to turn in.' + (hasKeep ? ' The file below is your own copy of your work, which this world can open again.' : '')
-      : (opts.note || (team ? 'This is the team\'s result: one file, every member can download it and turn it in. The file is encrypted: only your teacher can open it.' : 'Turn the file in where your teacher asked. If downloads are blocked, copy the code and paste it instead. The file is encrypted: only your teacher can open it.'));
+      : (opts.note || (solo && !team ? 'Your result is sent to your teacher when this card appears. It is encrypted: only your teacher can open it. You can also download the file as your own copy.' : team ? 'This is the team\'s result: one file, every member can download it and turn it in. The file is encrypted: only your teacher can open it.' : 'Turn the file in where your teacher asked. If downloads are blocked, copy the code and paste it instead. The file is encrypted: only your teacher can open it.'));
     el.innerHTML = '<div class="wyz-card">'
       + '<div class="wyz-head"><span><b>Wyzcon Worlds</b> ' + (practice ? 'practice run' : 'result') + '</span><span>' + esc(cfg.title) + '</span></div>'
       + '<div class="wyz-name">' + esc(team ? team.name : (ses ? ses.name : '')) + '</div>'
@@ -1802,6 +1837,15 @@ svg.fsm{width:100%;height:auto;display:block;max-width:460px;margin:0 auto;font-
         return r;
       }
       status.textContent = (r.byTeammate ? r.byTeammate + ' turned the team in. ' : '') + 'Ready: ' + r.filename;
+      if (solo && !team) {
+        var again = function () {
+          if (r.sent) { status.className = 'wyz-status ok'; status.textContent = 'Sent to your teacher. Receipt: ' + r.sent.receipt; return; }
+          status.className = 'wyz-status bad';
+          status.innerHTML = esc('It could not be sent (' + r.sendError + '). ') + '<button type="button" class="wyz-btn wyz-alt wyz-sm wyz-resend">Try again</button> ' + esc('or download the file and hand it in.');
+          status.querySelector('.wyz-resend').onclick = async function () { status.textContent = 'Sending…'; await soloSubmit(); again(); };
+        };
+        again();
+      }
       if (team) sendStatus('end');
       dl.disabled = false; cp.disabled = false;
       dl.onclick = function () { try { download(); status.className = 'wyz-status ok'; status.textContent = 'Downloaded ' + r.filename + ' — now turn it in.'; } catch (e) { status.className = 'wyz-status bad'; status.textContent = e.message; } };

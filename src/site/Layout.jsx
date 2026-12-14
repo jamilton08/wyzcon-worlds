@@ -23,6 +23,7 @@ export function Nav({ here }) {
           <a href="/worlds" aria-current={here === 'worlds' ? 'page' : undefined}>Worlds</a>
           <a href="/#teachers">For teachers</a>
           <a href="/#custom">Custom worlds</a>
+          <a href="/teach" aria-current={here === 'teach' ? 'page' : undefined}>Teacher sign-in</a>
         </nav>
       </div>
     </header>
