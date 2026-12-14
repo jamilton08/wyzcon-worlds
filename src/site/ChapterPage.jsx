@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Nav, Footer, useTitle } from './Layout.jsx';
 import NotFound from './NotFound.jsx';
-import { ChapterCard } from './Cards.jsx';
+import { ChapterCard, Row } from './Cards.jsx';
 import {
   KINDS, RESOURCE_KINDS, chapterBySlug, chapterFile, chapterHref, courseHref, courseSequence, isDraft, isPlayable,
   placements, resourcesHref, subjectBySlug, visibleChapters,
@@ -125,14 +125,12 @@ export default function ChapterPage({ slug }) {
         </section>
 
         {journeyMates.length > 0 && (
-          <section className="band">
-            <div className="wrap">
-              <h2>More in {here.journey.title}</h2>
-              <div className="cards">
-                {journeyMates.map((x) => <ChapterCard key={x.slug} chapter={x.chapter} number={x.number} course={here.course} beat={x.beat} />)}
-              </div>
-            </div>
-          </section>
+          <div className="theater">
+            <Row id="more-in-journey" title={`More in ${here.journey.title}`} numbered
+              more={<a className="row-more" href={courseHref(here.course)}>See the syllabus</a>}>
+              {journeyMates.map((x) => <ChapterCard key={x.slug} chapter={x.chapter} number={x.number} course={here.course} beat={x.beat} />)}
+            </Row>
+          </div>
         )}
       </main>
       <Footer />
