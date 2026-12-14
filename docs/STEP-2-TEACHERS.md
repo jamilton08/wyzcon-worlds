@@ -1,6 +1,6 @@
 # Step 2: teachers
 
-Status: design, not built. Step 1 (the site, the kit, eight worlds in practice mode) is live.
+Status: the server is built (`jamilton08/wyzcon-api`); the site's side is not. Step 1 (the site, the kit, eight worlds) is live.
 
 ## What step 2 delivers
 
@@ -213,9 +213,20 @@ sealed to the teacher. Before building 2b, choose one:
 
 ## Decided
 
-- **Where the API runs.** On its own small Hetzner cloud server, at `api.wyzcon.com`, in a US
-  location. It starts on a small plan (CPX12: 1 vCPU, 2 GB of memory, 40 GB of disk) and is
-  rescaled to a bigger plan when it needs it. Nothing is shared with any other project.
+- **Where the API runs.** On its own small Vultr cloud server in New York, at `api.wyzcon.com`
+  (1 vCPU, 2 GB of memory, 55 GB of disk, with Vultr's automatic backups on). It is rescaled to
+  a bigger plan when it needs it. Nothing is shared with any other project.
+- **Where the code is.** `jamilton08/wyzcon-api`. It was written new instead of copied from the
+  TechHub backend: that backend's models store names, scores and team state in the clear, so
+  2a would have used none of them as they were. Build step 1 below is done that way.
+- **Sign-in.** Email and password. The sign-in is a token the browser sends in a header, not a
+  cookie. Sign-up needs an invite code while the product is new.
+- **Results are kept** 180 days after an assignment closes, unless that is changed.
+
+Built and tested in `wyzcon-api`: accounts, keys, assignments, the two student routes and the
+teacher's results route (build steps 1, 2 and 4, and the server half of 3 and 6). Still to
+build, all in this repo: the sign-up flow and key handling in the site, kit 2.1, the
+`/a/<code>` page, the grader, and the end-to-end run in a browser.
 
 ## Hosting
 
