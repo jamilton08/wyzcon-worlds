@@ -1,4 +1,4 @@
-# Wyzcon world kit v0.11
+# Wyzcon world kit v0.12
 
 Turns a world's work screen into a walkable top-down map. It goes with the Wyzcon lesson kit v2.0
 (`kit/README.md`): the lesson kit does the clock, the log, saves and the result; this kit replaces
@@ -6,6 +6,13 @@ Turns a world's work screen into a walkable top-down map. It goes with the Wyzco
 
 It began as the HSCT world kit v0.6. The version notes below (v0.2 to v0.6) are kept because they
 are still the best description of each feature. v0.7 changed names only: `WYZWorld`, `WYZ`, `wyz-`.
+
+New in v0.12 — steer a car or ship on the map (`cfg.roam: { drive: 'map' }`)
+- A world that walks freely can still drive on the map: while the player is in a car or ship, the
+  camera goes back to the view from above and the arrows mean north, south, east and west again.
+  Getting out goes back to free walking behind the player.
+- First Landing flies its shuttle this way, so a move of ⟨6, 3⟩ is 6 presses of → and 3 of ↑.
+- `roam: true` keeps v0.11's steering relative to the car (Past the router's packet, Manolo's town).
 
 New in v0.11 — walk freely, with the camera behind you (`cfg.roam: true`)
 - In a 3D view that supports it (the HD view: `window.WYZ_3D_URL = '/kit3d/wyz-world-hd.js'`), the
@@ -19,7 +26,7 @@ New in v0.11 — walk freely, with the camera behind you (`cfg.roam: true`)
   turns at the next corner, ↓ turns around. Parked cars remember which way they face.
 - In 2D, or in the low-poly 3D view, a world with `roam` walks tile to tile as before. Worlds
   without `roam` are untouched. `world.player` also reports `fx`, `fy`, `heading` and `roaming`.
-- First world to use it: Past the router.
+- Worlds that use it: Past the router, Inside the cloud, both Manolo worlds, First Landing (with `drive: 'map'`) and the template.
 
 New in v0.10 — 3D is the default view
 - A world starts in low-poly 3D whenever the browser can draw it and the page comes from a web
@@ -65,7 +72,7 @@ Everything in v0.7 works unchanged.
 
 Files
 - kit/wyz-world.js                              the kit (inline it after wyz-lesson.js, between <!-- WYZ WORLD START/END -->)
-- kit/starters/walkable-world-starter.html      copy this to start a walkable world (campus + Team Hall + 3 panels)
+- kit/starters/walkable-world-starter.html      the template: `npm run new-world` copies it. Steps 1 to 7 inside it are all you edit
 - public/world-files/networking/manolo-house-network.html   a full world: a house, rooms, racks, service calls
 - public/world-files/networking/manolo-squishy-mafia.html   the drive module: a town, a car, a store, parking (v0.3 features)
 - public/town.html                              the home page's town: the world kit with no lesson kit at all

@@ -4,7 +4,8 @@
  *
  *   1. Every world file, both starters and the town carry the current kits.
  *   2. Every built chapter has its HTML file and its card picture, and every HTML file in
- *      public/world-files belongs to a built chapter.
+ *      public/world-files belongs to a built or draft chapter. A draft needs only its file.
+ *      (npm run new-world makes a draft.)
  *   3. Chapter and course slugs are unique, each has the fields the site reads, and every
  *      chapter a course lists exists. Every course file is listed in src/data/courses/index.js.
  *   4. Every door in public/town.html, and every FEATURED slug, points at a built chapter.
@@ -38,7 +39,7 @@ for (const ch of CHAPTERS) {
   if (chapters.has(ch.slug)) bad(`${where}: the slug is used twice`);
   chapters.set(ch.slug, ch);
   if (!subjects.has(ch.subject)) bad(`${where}: subject "${ch.subject}" is not in src/data/subjects.js`);
-  if (!['live', 'planned'].includes(ch.status)) bad(`${where}: status must be "live" or "planned"`);
+  if (!['live', 'planned', 'draft'].includes(ch.status)) bad(`${where}: status must be "live", "draft" or "planned"`);
   if (!KINDS[ch.kind]) bad(`${where}: kind "${ch.kind}" is not one of ${Object.keys(KINDS).join(', ')}`);
   for (const f of ['title', 'summary']) if (!String(ch[f] || '').trim()) bad(`${where}: "${f}" is empty`);
   if (ch.standards && !Array.isArray(ch.standards)) bad(`${where}: "standards" must be a list of codes`);
@@ -54,6 +55,12 @@ for (const ch of CHAPTERS) {
         if (r) seen.add(r.file);
       }
     }
+  }
+  if (ch.status === 'draft') {
+    if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(ch.file || '')) { bad(`${where}: a draft needs file: "<folder>/<name>"`); continue; }
+    listed.add(chapterFile(ch));
+    if (!existsSync(pub(chapterFile(ch)))) bad(`${where}: missing file public${chapterFile(ch)}`);
+    continue;
   }
   if (ch.status !== 'live') continue;
   if (!(Number.isInteger(ch.minutes) && ch.minutes > 0)) bad(`${where}: minutes must be a whole number`);

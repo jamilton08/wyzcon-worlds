@@ -3,7 +3,7 @@ import { Nav, Footer, useTitle } from './Layout.jsx';
 import NotFound from './NotFound.jsx';
 import { ChapterCard } from './Cards.jsx';
 import {
-  KINDS, RESOURCE_KINDS, chapterBySlug, chapterFile, chapterHref, courseHref, courseSequence, isLive,
+  KINDS, RESOURCE_KINDS, chapterBySlug, chapterFile, chapterHref, courseHref, courseSequence, isDraft, isPlayable,
   placements, resourcesHref, subjectBySlug, visibleChapters,
 } from '../data/catalog.js';
 import { token } from './teach/api.js';
@@ -25,7 +25,7 @@ export default function ChapterPage({ slug }) {
   const [loaded, setLoaded] = useState(false);
   if (!visible) return <NotFound what="chapter" />;
 
-  const live = isLive(chapter);
+  const live = isPlayable(chapter);
   const kind = KINDS[chapter.kind];
   const subject = subjectBySlug(chapter.subject);
   const where = placements(slug);
@@ -73,6 +73,7 @@ export default function ChapterPage({ slug }) {
 
         {live ? (
           <>
+            {isDraft(chapter) && <p className="drafts-note"><span className="wrap">This world is a draft. Students don't see it until its status is live.</span></p>}
             <p className="practice"><span className="wrap">Practice mode: you get a score at the end. Your name and your work stay in this browser.</span></p>
             <div className={`world-frame${loaded ? ' is-loaded' : ''}`}>
               {!loaded && <p className="world-wait" role="status">Loading the world</p>}
@@ -108,7 +109,7 @@ export default function ChapterPage({ slug }) {
             <aside className="about-side">
               <dl className="specs">
                 {kind && <div><dt>Kind</dt><dd>{kind.label}</dd></div>}
-                {live && <div><dt>Time</dt><dd>About {chapter.minutes} minutes</dd></div>}
+                {live && chapter.minutes > 0 && <div><dt>Time</dt><dd>About {chapter.minutes} minutes</dd></div>}
                 {subject && <div><dt>Subject</dt><dd>{subject.title}</dd></div>}
                 {chapter.standards && chapter.standards.length > 0 && <div><dt>Standards</dt><dd>{chapter.standards.join(', ')}</dd></div>}
               </dl>

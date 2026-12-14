@@ -57,7 +57,7 @@ Node 22 (`.node-version`).
 kit/
   wyz-lesson.js          the lesson kit: clock, log, result card, saves, teams   (kit/README.md)
   wyz-world.js           the world kit: walkable maps                            (kit/README-world.md)
-  starters/              two working worlds to copy when you start a new one
+  starters/              the world template (npm run new-world copies it) and a lab starter
 worker/
   index.js               the Worker script: serves /media/* from the R2 bucket, nothing else
   selftest.html          tests the kit in a browser
@@ -209,10 +209,13 @@ Pieces a chapter can use, served by the site from `public/toolbox/`:
 
 ## Add a chapter
 
-1. Get the file in place. For a TechHub lesson:
+1. Get the file in place. For a new walkable world:
+   `npm run new-world -- <subject> <slug> "Title"` copies the template into
+   `public/world-files/<folder>/<slug>.html` and lists it as a draft chapter (hidden from
+   students; it shows in `npm run dev` and on the site after `?drafts=1`). Fill in Steps 1 to 7
+   at the end of the file; the guide is "How to build a Wyzcon world". For a TechHub lesson:
    `node scripts/port-lesson.mjs path/to/lesson.html --course networking`
-   and fix any `REVIEW` lines it prints. For a new world, copy a file from `kit/starters/`
-   into `public/world-files/<folder>/<slug>.html`.
+   and fix any `REVIEW` lines it prints. For a lab, copy `kit/starters/world-starter.html`.
 2. Add it to `src/data/chapters/<subject>.js` (or change its planned entry): `slug`, `subject`,
    `status: 'live'`, `file: '<folder>/<slug>'`, `title`, `kind` (`walk` or `lab`), `minutes`,
    `summary` (one line for the card), `about` (a paragraph for its page), `skills`, and

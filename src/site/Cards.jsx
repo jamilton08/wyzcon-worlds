@@ -1,4 +1,4 @@
-import { KINDS, chapterHref, chapterShot, courseHref, courseStats, hours, isLive, subjectBySlug } from '../data/catalog.js';
+import { KINDS, chapterHref, chapterShot, courseHref, courseStats, hours, isDraft, isLive, subjectBySlug } from '../data/catalog.js';
 
 /** One chapter in a grid: its picture (or a "Coming" tile), its kind and length, and one line about it. */
 export function ChapterCard({ chapter, number = null, course = null, beat = '' }) {
@@ -9,13 +9,13 @@ export function ChapterCard({ chapter, number = null, course = null, beat = '' }
       <span className="card-shot">
         {live
           ? <img src={chapterShot(chapter)} alt="" loading="lazy" width="640" height="400" />
-          : <span className="card-blank" aria-hidden="true">Not built yet</span>}
+          : <span className="card-blank" aria-hidden="true">{isDraft(chapter) ? 'Draft' : 'Not built yet'}</span>}
         {number != null && <span className="card-num" aria-hidden="true">{number}</span>}
       </span>
       <span className="card-body">
         <span className="card-meta">
           {kind && <span className={`kind kind-${chapter.kind}`}>{kind.label}</span>}
-          {live ? <span className="mins">{chapter.minutes} min</span> : <span className="tag tag-coming">Coming</span>}
+          {live ? <span className="mins">{chapter.minutes} min</span> : <span className="tag tag-coming">{isDraft(chapter) ? 'Draft' : 'Coming'}</span>}
         </span>
         <strong className="card-title">{number != null && <span className="sr">Chapter {number}: </span>}{chapter.title}</strong>
         <span className="card-text">{beat || chapter.summary}</span>

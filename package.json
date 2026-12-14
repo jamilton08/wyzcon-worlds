@@ -11,6 +11,7 @@
     "check": "node scripts/check.mjs",
     "kits": "node scripts/update-kit.mjs",
     "new-course": "node scripts/new-course.mjs",
+    "new-world": "node scripts/new-world.mjs",
     "materials": "node scripts/materials.mjs"
   },
   "dependencies": {
