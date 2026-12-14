@@ -14,11 +14,14 @@
     "not_found_handling": "single-page-application",
     // Lets worker/index.js hand a request back to the static files.
     "binding": "ASSETS",
-    // /media/* goes to the Worker, which serves it from R2. Everything else stays a static file.
-    "run_worker_first": ["/media/*"]
+    // These two go to the Worker, which serves them from R2. Everything else stays a static file.
+    "run_worker_first": ["/media/*", "/teacher-files/*"]
   },
-  // Big files (narration, video, 3D models) live in R2, not in git. worker/index.js serves the
-  // keys under worlds/ in this bucket at /media/<path>. The bucket must exist or the deploy fails.
+  // Where the Worker checks a teacher's sign-in before it serves /teacher-files/*.
+  "vars": { "API_URL": "https://api.wyzcon.com" },
+  // Files that are not in git live in R2. worker/index.js serves worlds/ in this bucket at
+  // /media/<path> (public) and teachers/ at /teacher-files/<path> (signed-in teachers only).
+  // The bucket must exist or the deploy fails.
   "r2_buckets": [
     { "binding": "MEDIA", "bucket_name": "wyzbucket-works" }
   ],

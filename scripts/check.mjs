@@ -17,7 +17,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ROOT, rel } from './lib/kits.mjs';
-import { CHAPTERS, COURSES, FEATURED, KINDS, SUBJECTS, chapterFile, chapterShot } from '../src/data/catalog.js';
+import { CHAPTERS, COURSES, FEATURED, KINDS, RESOURCE_KINDS, SUBJECTS, chapterFile, chapterShot } from '../src/data/catalog.js';
 
 const problems = [];
 const bad = (msg) => problems.push(msg);
@@ -42,6 +42,19 @@ for (const ch of CHAPTERS) {
   if (!KINDS[ch.kind]) bad(`${where}: kind "${ch.kind}" is not one of ${Object.keys(KINDS).join(', ')}`);
   for (const f of ['title', 'summary']) if (!String(ch[f] || '').trim()) bad(`${where}: "${f}" is empty`);
   if (ch.standards && !Array.isArray(ch.standards)) bad(`${where}: "standards" must be a list of codes`);
+  if (ch.resources !== undefined) {
+    if (!Array.isArray(ch.resources)) bad(`${where}: "resources" must be a list`);
+    else {
+      const seen = new Set();
+      for (const r of ch.resources) {
+        if (!r || !/^[A-Za-z0-9][A-Za-z0-9._-]*\.[a-z0-9]+$/.test(r.file || '')) bad(`${where}: a resource needs file: a plain file name like "answer-key.html" (no folders or spaces)`);
+        if (!String((r && r.title) || '').trim()) bad(`${where}: resource "${r && r.file}" needs a title`);
+        if (r && r.kind && !RESOURCE_KINDS[r.kind]) bad(`${where}: resource kind "${r.kind}" is not one of ${Object.keys(RESOURCE_KINDS).join(', ')}`);
+        if (r && seen.has(r.file)) bad(`${where}: resource file "${r.file}" is listed twice`);
+        if (r) seen.add(r.file);
+      }
+    }
+  }
   if (ch.status !== 'live') continue;
   if (!(Number.isInteger(ch.minutes) && ch.minutes > 0)) bad(`${where}: minutes must be a whole number`);
   if (!String(ch.about || '').trim()) bad(`${where}: "about" is empty`);
@@ -102,6 +115,9 @@ const courseFiles = readdirSync(join(ROOT, 'src', 'data', 'courses')).filter((f)
 const indexText = readFileSync(join(ROOT, 'src', 'data', 'courses', 'index.js'), 'utf8');
 for (const f of courseFiles) if (!indexText.includes(`'./${f}'`)) bad(`src/data/courses/${f} is not imported in src/data/courses/index.js, so the site never shows it`);
 const loose = CHAPTERS.filter((ch) => ch.status === 'live' && !inACourse.has(ch.slug)).map((ch) => ch.slug);
+
+// Teacher materials belong in R2 (teachers/), where only a signed-in teacher can fetch them.
+for (const dir of ['teacher-files', 'teachers']) if (existsSync(pub(dir))) bad(`public/${dir}/ exists: anything in public/ is open to everyone. Teacher materials go in the R2 bucket under teachers/ (see README).`);
 
 /* 4. doors and featured */
 const town = readFileSync(pub('town.html'), 'utf8');

@@ -155,6 +155,44 @@ Narration, video, 3D models and anything else too big for git go in the R2 bucke
 To try it locally: `npx wrangler r2 object put wyzbucket-works/worlds/test.txt --file some.txt --local`,
 then `npm run build && npx wrangler dev --local` and open `/media/test.txt`.
 
+## Teacher materials: lecture files and answer keys
+
+A chapter can come with files for the teacher: lecture slides, an answer key, a handout. They
+live in the same R2 bucket under `teachers/<chapter slug>/`, and the site serves them only to a
+signed-in teacher. Never put them in `public/` or under `worlds/`: both are open to everyone
+(`npm run check` refuses a `public/teachers` or `public/teacher-files` folder).
+
+1. Upload the files: `teachers/reading-an-equation/lecture.html`, `teachers/reading-an-equation/answer-key.html`.
+   From your computer: `npx wrangler r2 object put wyzbucket-works/teachers/reading-an-equation/answer-key.html --file answer-key.html --remote`,
+   or make the folders in the bucket on the dashboard and drag the files in.
+2. List them on the chapter in `src/data/chapters/<subject>.js`:
+   ```js
+   resources: [
+     { file: 'lecture.html', title: 'Lecture slides', kind: 'lecture' },
+     { file: 'answer-key.html', title: 'Answer key', kind: 'key' },
+   ],
+   ```
+   `kind` is `lecture`, `key`, `handout` or `other`. The titles are public; the files are not.
+
+What people see:
+- **Everyone:** the chapter page has a "For teachers" box that names the materials and says they
+  come with a teacher account, with a button to sign in or create one.
+- **A signed-in teacher:** the same box links to `/teach/resources/<chapter>`, where an HTML file
+  opens in the page (fullscreen for lecturing) and any file can be downloaded. The course builder
+  shows a Materials link on chapters that have some.
+
+How the lock works: the page fetches `/teacher-files/<chapter>/<file>` with the teacher's sign-in,
+and `worker/index.js` asks the API (`/api/auth/me/`) whether that sign-in is good before it sends
+the file. No sign-in, a wrong one or a signed-out one gets "sign in". An HTML file is shown in a
+sandboxed frame, so it can run its own scripts but cannot read the site's storage; keep each one
+self-contained (styles, scripts and pictures inside the one file), like the worlds.
+
+Two limits to know:
+- **"Teacher" means "has an account".** While sign-up is by invite, that is a real lock. Before
+  sign-up opens to anyone, add a way to confirm someone is a teacher, or a student can make an
+  account and read the answer keys.
+- A teacher who downloads a file has it. The lock stops browsing, not sharing.
+
 ## The toolbox
 
 Pieces a chapter can use, served by the site from `public/toolbox/`:
