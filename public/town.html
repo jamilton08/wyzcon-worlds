@@ -43,7 +43,7 @@
 <!-- WYZ WORLD START — do not edit; copy the whole block from kit/wyz-world.js (node scripts/update-kit.mjs) -->
 <script>
 /* ============================================================================
-   WYZCON WORLD KIT  v0.11  (goes with WYZCON LESSON KIT v2.0)
+   WYZCON WORLD KIT  v0.12  (goes with WYZCON LESSON KIT v2.0)
    A lesson's work screen as a small top-down world: the student makes a
    character, walks a tile map Pokémon-style, talks to NPCs, reads signs,
    enters buildings, and sits down at a desk, whiteboard or computer to do a
@@ -181,6 +181,13 @@
          with a cockpit and engine glow instead of wheels. Everything else in
          the drive module is unchanged: a ship flies on drive tiles, parks on a
          lot, and can't enter a building.
+
+   NEW IN v0.12 — fly or drive on the map (cfg.roam: { drive: 'map' }):
+     A world that walks freely can still steer its car or ship on the map: while the
+     player is driving, the camera goes back to the view from above and the arrows mean
+     north, south, east and west again, as in a world without roam. Getting out goes back
+     to free walking behind the player. First Landing flies its shuttle this way, so a
+     move of 6 right and 3 up is 6 presses of right and 3 of up.
 
    NEW IN v0.11 — free walking with the camera behind you (cfg.roam: true):
      In a 3D view that supports it (the HD view, /kit3d/wyz-world-hd.js), the player
@@ -528,7 +535,7 @@
       S.driving = car.id; S.cars = S.cars || {}; S.cars[car.id] = { map: mapId, x: p.x, y: p.y, facing: pf };
       player.x = p.x; player.y = p.y; player.moving = null; player.path = []; S.x = p.x; S.y = p.y;
       if (roamOn()) { player.facing = pf; S.facing = pf; roamSync(); }
-      toast((car.label || 'The car') + (roamOn() ? ' — up drives, left and right turn at the next corner, down turns around, ' + KEY_LABEL + ' gets out.' : ' — arrows drive, A gets out.'));
+      toast((car.label || 'The car') + (roamOn() ? ' — up drives, left and right turn at the next corner, down turns around, ' + KEY_LABEL + ' gets out.' : ' — arrows drive, ' + KEY_LABEL + ' gets out.'));
       if (cfg.onDrive) cfg.onDrive(true, car.id);
       refresh(); updatePrompt();
     }
@@ -599,7 +606,7 @@
     }
 
     /* ---- v0.11: free walking ---- */
-    function roamOn() { return !!(cfg.roam && view3d && view3d.on && view3d.roam); }
+    function roamOn() { return !!(cfg.roam && view3d && view3d.on && view3d.roam && !(S && S.driving && cfg.roam.drive === 'map')); }   /* v0.12: drive: 'map' steers the car from above */
     function roamSync() { roam.fx = player.x + 0.5; roam.fy = player.y + 0.5; roam.heading = FACE_ANG[player.facing] || 0; roam.yaw = roam.heading; roam.yawOff = 0; roam.speed = 0; roam.wps = []; roam.wpEnd = null; roam.prev = { x: player.x, y: player.y }; roam.moving = false; }
     /* The player is a small circle: blocked when it would overlap a tile you cannot stand on. */
     function roamBlocked(cx, cy) {
@@ -1294,7 +1301,7 @@
     + '.hw-swatches{display:grid;gap:8px;flex:1;min-width:220px}.hw-row{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;font-size:14px}.hw-row>div{display:flex;flex-wrap:wrap;gap:5px}.hw-sw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(0,0,0,.15);cursor:pointer;padding:0}.hw-sw.none{background:repeating-linear-gradient(45deg,#ddd 0 3px,#fff 3px 6px) !important}.hw-sw.on{border-color:#101a3f;box-shadow:0 0 0 2px #fff,0 0 0 4px #1f3fae}.hw-rand{justify-self:start;font:600 13px inherit;padding:6px 11px;border-radius:999px;border:1.5px solid var(--line,#d3d9ee);background:#fff;cursor:pointer}';
   function injectCss() { if (document.getElementById('wyz-world-css')) return; var s = document.createElement('style'); s.id = 'wyz-world-css'; s.textContent = CSS; document.head.appendChild(s); }
 
-  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, WIZZY: WIZZY, version: '0.11' };
+  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, WIZZY: WIZZY, version: '0.12' };
 })();
 </script>
 <!-- WYZ WORLD END -->

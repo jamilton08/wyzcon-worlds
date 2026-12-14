@@ -53,6 +53,10 @@ export const chapterBySlug = (slug) => bySlug.get(slug) || null;
 export const chapterByRef = (ref) => { const s = String(ref || ''); return byFile.get(s) || bySlug.get(s.split('/').pop()) || null; };
 
 export const isLive = (ch) => Boolean(ch && ch.status === 'live');
+/** A draft is a world being built: it has a file but students never see it (see draftsShown). */
+export const isDraft = (ch) => Boolean(ch && ch.status === 'draft');
+/** Whether the chapter page shows the world: every live chapter, and drafts while drafts are showing. */
+export const isPlayable = (ch) => isLive(ch) || (isDraft(ch) && Boolean(ch.file) && draftsShown());
 export const chapterHref = (ch, course) => `/chapters/${ch.slug}${course && course.slug ? `?course=${encodeURIComponent(course.slug)}` : ''}`;
 export const chapterFile = (ch) => `/world-files/${ch.file}.html`;
 export const chapterShot = (ch) => `/shots/${ch.slug}.jpg`;
@@ -79,11 +83,11 @@ const slugOf = (item) => (typeof item === 'string' ? item : item && item.chapter
 
 export const visibleCourses = () => { const d = draftsShown(); return COURSES.filter((c) => c.status === 'live' || d); };
 
-/** Chapters students can see: every built one, plus planned ones that a visible course lists. */
+/** Chapters students can see: every built one, plus planned ones that a visible course lists. Drafts only while drafts are showing. */
 export function visibleChapters() {
   if (draftsShown()) return CHAPTERS;
   const listed = new Set(visibleCourses().flatMap((c) => c.journeys.flatMap((j) => j.chapters.map(slugOf))));
-  return CHAPTERS.filter((c) => isLive(c) || listed.has(c.slug));
+  return CHAPTERS.filter((c) => isLive(c) || (!isDraft(c) && listed.has(c.slug)));
 }
 
 /* ---------- reading a course ---------- */

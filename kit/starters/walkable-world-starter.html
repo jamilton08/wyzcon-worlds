@@ -3,25 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>World starter: Campus day one — Wyzcon Worlds</title>
+<title>Help desk, day one — Wyzcon Worlds</title>
 <!--
-  WYZCON WALKABLE-WORLD STARTER  (copy this file to start a world the student walks around in)
-  Same three screens as world-starter.html, same kit calls:
-    1. #view-intro   the rules, the student's name, and a CHARACTER CREATOR  -> WYZ.start(name)  + WYZ.resumeUI(...)
-    2. #view-work    the WORLD: a map the character walks; buildings, NPCs and desks open "panels"
-                     where the actual work happens (a panel = a builder function, like a level)
-    3. #view-end     the wrap-up + the standard result card                   -> WYZ.endScreen(...)
-  The world's own state (where the player is, how they look, what they opened) lives in L.world,
-  so WYZ.saveable saves and restores it with everything else.
-  Scripts, in order: WYZCON LESSON KIT (unchanged), WYZCON WORLD KIT (unchanged), then this lesson.
+  WYZCON WORLD TEMPLATE
+  Start a new world with:   npm run new-world -- <subject> <slug> "Title"
+  It copies this file into public/world-files/ and lists it as a draft chapter.
+
+  You only edit the last script in this file: Steps 1 to 7. The page (the three screens
+  below) fills itself in from Step 1, and the two big scripts in the middle are the kits,
+  which every world shares. Never edit those: run `npm run kits` after changing kit/.
+  The guide is "How to build a Wyzcon world". The full map and object reference is the
+  header of kit/wyz-world.js.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#f5f7fc; --paper:#fff; --ink:#101a3f; --muted:#5b6485; --line:#d3d9ee;
-  --blue:#1f3fae; --blue-soft:#e9edf8; --green:#1f7a3d; --green-soft:#e1f2e6; --red:#b3261e; --red-soft:#fbe3e1; --amber-soft:#fff4d6;
+  --blue:#5b21b6; --blue-soft:#efe9fb; --green:#1f7a3d; --green-soft:#e1f2e6; --red:#b3261e; --red-soft:#fbe3e1; --amber-soft:#fff4d6;
   --wyz-color: var(--blue);
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:17px;line-height:1.55}
@@ -29,15 +30,14 @@ h1,h2,h3,h4{margin:0;line-height:1.15}
 p{margin:0 0 .8rem}
 button{font:inherit;cursor:pointer;color:inherit}
 input,textarea{font:inherit;color:inherit}
-button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #a9b7ea;outline-offset:2px}
-code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.92em;background:var(--blue-soft);padding:.05em .35em;border-radius:5px}
-kbd{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.82em;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:.05em .4em;background:#fff}
+button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #b9a5ef;outline-offset:2px}
+code{font-family:var(--mono);font-size:.92em;background:var(--blue-soft);padding:.05em .35em;border-radius:5px}
+kbd{font-family:var(--mono);font-size:.82em;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:.05em .4em;background:#fff}
 .view{display:none}.view.active{display:block}
 .wrap{max-width:760px;margin:0 auto;padding:40px 20px 80px}
 .wrap.wide{max-width:1040px;padding-top:18px}
 .kicker{color:var(--muted);font-size:14px;margin-bottom:6px}
 h1{font-size:2rem;font-weight:700;letter-spacing:-.01em;margin-bottom:.4rem}
-h2{font-size:1.5rem;font-weight:700;margin-bottom:.4rem}
 h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
 .lede{color:var(--muted);font-size:1.1rem;margin-bottom:1.4rem;max-width:66ch}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
@@ -48,80 +48,95 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
 .btn:hover{filter:brightness(.92)}.btn.ghost{background:transparent;color:var(--blue)}.btn.small{padding:6px 11px;font-size:14px}.btn:disabled{opacity:.5;cursor:not-allowed}
 .err{color:var(--red);margin-top:8px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.muted{color:var(--muted)}.small{font-size:14px}
+.muted{color:var(--muted)}
 .topbar{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .topbar .who{font-weight:700}
-.xp{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+.xp{font-family:var(--mono);font-size:14px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
 .xp b{color:var(--blue)}
-.q{font-size:1.1rem;font-weight:600;margin-bottom:10px}
-.choices{display:grid;gap:8px;margin-bottom:12px}
+.breakdown{width:100%;border-collapse:collapse;font-size:15px}
+.breakdown td{padding:6px 4px;border-top:1px solid var(--line)}
+.breakdown td:last-child{text-align:right;font-family:var(--mono);font-size:14px}
+.hw-extra{white-space:normal!important;line-height:1.5}
+/* stops and questions */
+.teach{background:var(--blue-soft);border-left:4px solid var(--blue);border-radius:0 10px 10px 0;padding:12px 16px;margin:0 0 16px}
+.teach p:last-child{margin-bottom:0}
+.ask{margin:18px 0 0;padding-top:16px;border-top:1px solid var(--line)}
+.ask:first-child,.teach+.ask{margin-top:0;padding-top:0;border-top:0}
+.ask-q{font-weight:600;margin-bottom:8px}
+.ask-q .pts{font-weight:400;color:var(--muted);font-size:14px;margin-left:6px}
+.ok-line{color:var(--green);font-weight:600;margin:0}
+.fb{padding:10px 13px;border-radius:10px;background:var(--blue-soft);margin:8px 0 0;font-size:15px}
+.fb.good{background:var(--green-soft)}.fb.bad{background:var(--red-soft)}
+.out-in{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.out-in input{width:16em;max-width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;font-size:1rem}
+.out-in .unit{color:var(--muted)}
+.choices{display:grid;gap:8px}
 .choice{text-align:left;padding:11px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper)}
 .choice:hover:not(:disabled){border-color:var(--blue)}
 .choice.right{border-color:var(--green);background:var(--green-soft)}
 .choice.wrong{border-color:var(--red);background:var(--red-soft)}
 .choice:disabled{cursor:default}
-.fb{padding:10px 13px;border-radius:10px;background:var(--blue-soft);margin-bottom:12px;font-size:15px}
-.fb.good{background:var(--green-soft)}.fb.bad{background:var(--red-soft)}
-.field textarea{width:100%;min-height:110px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;resize:vertical}
-.field .count{font-size:13px;color:var(--muted);margin-top:4px}
-.field .count.ok{color:var(--green);font-weight:600}
-.breakdown{width:100%;border-collapse:collapse;font-size:15px}
-.breakdown td{padding:6px 4px;border-top:1px solid var(--line)}
-.breakdown td:last-child{text-align:right;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px}
-.confirm{background:var(--amber-soft);border:1px solid #e6c67a;border-radius:10px;padding:12px 14px;margin-top:12px;font-size:15px}
+.write textarea{width:100%;min-height:110px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;resize:vertical}
+.write .count{font-size:13px;color:var(--muted);margin:4px 0 8px}
+.write .count.ok{color:var(--green);font-weight:600}
+.write .said{white-space:pre-wrap;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 8px}
+.panel-foot{margin-top:22px}
+/* the list of mistakes in Steps 1 to 7 (only you see it, and only while there are any) */
+.problems{border:2px solid var(--red);background:var(--red-soft)}
+.problems ul{margin:.4rem 0 0;padding-left:1.2rem;font-family:var(--mono);font-size:14px}
 </style>
 </head>
 <body>
 <div id="app">
 
-  <!-- ===== 1. INTRO ===== -->
+  <!-- ===== 1. INTRO: filled in from Step 1 ===== -->
   <section class="view active" id="view-intro">
     <div class="wrap">
-      <p class="kicker">Workplace Challenge · Working with a team</p>
-      <h1>Campus day one</h1>
-      <p class="lede">It's your first day on campus. Walk around, talk to people, and get three things done: the whiteboard in the Team Hall, a note in the Workshop, then the Arcade when the other two are checked off.</p>
+      <div class="card problems" id="problems" hidden></div>
+      <p class="kicker" id="intro-kicker"></p>
+      <h1 id="intro-title"></h1>
+      <p class="lede" id="intro-lede"></p>
       <div class="card">
         <h3>Make your character</h3>
         <div id="picker"></div>
       </div>
       <div class="card">
         <ul class="rules">
-          <li>50 XP: 30 at the whiteboard, 20 at the Workshop desk. The Arcade opens when both are done.</li>
-          <li>Walk with the arrow keys or WASD, or click where you want to go. Press <kbd>Space</kbd>, <kbd>Enter</kbd> or the <b>A</b> button to talk, read and sit down.</li>
-          <li>The clock starts when you click Start and stops when you finish.</li>
-          <li>Need more than one class? <b>Save and continue later</b> is under the map. Your character, your spot on the map and your work come back.</li>
-          <li>At the end you see your score, and if your teacher assigned this world you download a result file to turn in.</li>
+          <li id="rule-points"></li>
+          <li>In 3D, <kbd>W</kbd> or <kbd>↑</kbd> walks forward, <kbd>A</kbd> and <kbd>D</kbd> (or <kbd>←</kbd> <kbd>→</kbd>) turn, <kbd>Shift</kbd> runs and <kbd>Space</kbd> jumps. Drag the view to look around; the compass shows north. In 2D the arrow keys or WASD walk. Either way you can click where you want to go, and <kbd>E</kbd> or <kbd>Enter</kbd> (or the <b>A</b> button) talks and uses things.</li>
+          <li>Questions with choices get one try. On typed answers a wrong try costs a point, never more than half.</li>
+          <li>The clock starts when you click Start and stops when you finish. Need more than one class? <b>Save and continue later</b> is under the map.</li>
+          <li>At the end you see your score, and if your teacher assigned this world your result goes to them.</li>
         </ul>
         <div class="name-row">
           <input id="name" type="text" placeholder="Your full name (goes on your result)" autocomplete="off" maxlength="60" aria-label="Your full name">
           <button class="btn" id="start">Start</button>
         </div>
-        <div class="err" id="name-err" hidden>Enter your name first. It goes on your result file.</div>
+        <div class="err" id="name-err" hidden>Enter your name first. It goes on your result.</div>
       </div>
       <div id="wyz-resume"></div>
       <div id="wyz-team"></div>
     </div>
   </section>
 
-  <!-- ===== 2. WORK ===== -->
+  <!-- ===== 2. THE WORLD ===== -->
   <section class="view" id="view-work">
     <div class="wrap wide">
-      <div class="topbar"><span class="who" id="hud-name"></span><span class="xp"><b id="xp-n">0</b> / 50 XP</span></div>
+      <div class="topbar"><span class="who" id="hud-name"></span><span class="xp"><b id="xp-n">0</b> / <span id="xp-max">0</span> points</span></div>
       <div id="world"></div>
-      <div id="finish-confirm"></div>
       <div id="wyz-save"></div>
     </div>
   </section>
 
-  <!-- ===== 3. END ===== -->
+  <!-- ===== 3. END: filled in from Step 1 ===== -->
   <section class="view" id="view-end">
     <div class="wrap">
-      <p class="kicker">Campus day one · complete</p>
-      <h1>Day one done.</h1>
+      <p class="kicker" id="end-kicker"></p>
+      <h1 id="end-h1"></h1>
       <p class="lede" id="end-lede"></p>
       <div class="card"><h3 id="end-title"></h3><table class="breakdown"><tbody id="end-breakdown"></tbody></table></div>
       <div id="wyz-result"></div>
-      <div class="row"><button class="btn ghost" id="again">Try again</button></div>
+      <div class="row"><button class="btn ghost" id="again">Start over</button></div>
     </div>
   </section>
 </div>
@@ -1291,7 +1306,7 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
 <!-- WYZ WORLD START — do not edit; copy the whole block from kit/wyz-world.js (node scripts/update-kit.mjs) -->
 <script>
 /* ============================================================================
-   WYZCON WORLD KIT  v0.11  (goes with WYZCON LESSON KIT v2.0)
+   WYZCON WORLD KIT  v0.12  (goes with WYZCON LESSON KIT v2.0)
    A lesson's work screen as a small top-down world: the student makes a
    character, walks a tile map Pokémon-style, talks to NPCs, reads signs,
    enters buildings, and sits down at a desk, whiteboard or computer to do a
@@ -1429,6 +1444,13 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
          with a cockpit and engine glow instead of wheels. Everything else in
          the drive module is unchanged: a ship flies on drive tiles, parks on a
          lot, and can't enter a building.
+
+   NEW IN v0.12 — fly or drive on the map (cfg.roam: { drive: 'map' }):
+     A world that walks freely can still steer its car or ship on the map: while the
+     player is driving, the camera goes back to the view from above and the arrows mean
+     north, south, east and west again, as in a world without roam. Getting out goes back
+     to free walking behind the player. First Landing flies its shuttle this way, so a
+     move of 6 right and 3 up is 6 presses of right and 3 of up.
 
    NEW IN v0.11 — free walking with the camera behind you (cfg.roam: true):
      In a 3D view that supports it (the HD view, /kit3d/wyz-world-hd.js), the player
@@ -1776,7 +1798,7 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
       S.driving = car.id; S.cars = S.cars || {}; S.cars[car.id] = { map: mapId, x: p.x, y: p.y, facing: pf };
       player.x = p.x; player.y = p.y; player.moving = null; player.path = []; S.x = p.x; S.y = p.y;
       if (roamOn()) { player.facing = pf; S.facing = pf; roamSync(); }
-      toast((car.label || 'The car') + (roamOn() ? ' — up drives, left and right turn at the next corner, down turns around, ' + KEY_LABEL + ' gets out.' : ' — arrows drive, A gets out.'));
+      toast((car.label || 'The car') + (roamOn() ? ' — up drives, left and right turn at the next corner, down turns around, ' + KEY_LABEL + ' gets out.' : ' — arrows drive, ' + KEY_LABEL + ' gets out.'));
       if (cfg.onDrive) cfg.onDrive(true, car.id);
       refresh(); updatePrompt();
     }
@@ -1847,7 +1869,7 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
     }
 
     /* ---- v0.11: free walking ---- */
-    function roamOn() { return !!(cfg.roam && view3d && view3d.on && view3d.roam); }
+    function roamOn() { return !!(cfg.roam && view3d && view3d.on && view3d.roam && !(S && S.driving && cfg.roam.drive === 'map')); }   /* v0.12: drive: 'map' steers the car from above */
     function roamSync() { roam.fx = player.x + 0.5; roam.fy = player.y + 0.5; roam.heading = FACE_ANG[player.facing] || 0; roam.yaw = roam.heading; roam.yawOff = 0; roam.speed = 0; roam.wps = []; roam.wpEnd = null; roam.prev = { x: player.x, y: player.y }; roam.moving = false; }
     /* The player is a small circle: blocked when it would overlap a tile you cannot stand on. */
     function roamBlocked(cx, cy) {
@@ -2542,158 +2564,502 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
     + '.hw-swatches{display:grid;gap:8px;flex:1;min-width:220px}.hw-row{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;font-size:14px}.hw-row>div{display:flex;flex-wrap:wrap;gap:5px}.hw-sw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(0,0,0,.15);cursor:pointer;padding:0}.hw-sw.none{background:repeating-linear-gradient(45deg,#ddd 0 3px,#fff 3px 6px) !important}.hw-sw.on{border-color:#101a3f;box-shadow:0 0 0 2px #fff,0 0 0 4px #1f3fae}.hw-rand{justify-self:start;font:600 13px inherit;padding:6px 11px;border-radius:999px;border:1.5px solid var(--line,#d3d9ee);background:#fff;cursor:pointer}';
   function injectCss() { if (document.getElementById('wyz-world-css')) return; var s = document.createElement('style'); s.id = 'wyz-world-css'; s.textContent = CSS; document.head.appendChild(s); }
 
-  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, WIZZY: WIZZY, version: '0.11' };
+  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, WIZZY: WIZZY, version: '0.12' };
 })();
 </script>
 <!-- WYZ WORLD END -->
-
 <script>
-/* =====================================================================
-   THE LESSON. State lives in `L` (plain JSON): L.world is the kit's,
-   the rest is ours. Three panels: quiz (30), notes (20), finish.
-   ===================================================================== */
-WYZ.lesson({ id: 'world-starter-campus-day-one', title: 'Campus day one', version: '1.0', course: 'starter', possible: 50 });
+/* =====================================================================================
+   YOUR WORLD. Fill in Steps 1 to 7, top to bottom. Everything under "THE ENGINE" works
+   by itself: you don't need to change it.
 
+   While you work, open the world with `npm run dev`. If something in a step is wrong
+   (a door off the edge of a map, a question with no right answer), a red box at the top
+   of the start screen lists it. Students never see the box: it is only there while
+   something is wrong.
+   ===================================================================================== */
+
+/* The HD 3D look: real light, shadows, textured ground. Leave this line in. */
+window.WYZ_3D_URL = '/kit3d/wyz-world-hd.js';
+
+
+/* ---------- STEP 1. ABOUT THIS WORLD ----------
+   id must be the chapter's slug in src/data/chapters/, and course its folder in
+   public/world-files/. `npm run new-world` fills in id, course and title for you. */
+const INFO = {
+  id: 'world-template',
+  course: 'starter',
+  title: 'Help desk, day one',
+  kicker: 'Wyzcon world template',                       // the small line above the title
+  intro: 'Your first day at the Wyzcon repair shop. Answer the customer at the help desk, fix the laptop on the repair bench, then get your score at the town hall.',
+  finishTitle: 'Day one done.',                          // the big line on the end screen
+  finishText: 'Every customer left happy. Your result is below.',   // shown with full points
+  version: '1.0',   // raise it when you change the points, so old results can be told apart
+};
+
+
+/* ---------- STEP 2. STOPS AND QUESTIONS ----------
+   A stop is a panel of questions. It opens when the student uses something on the map
+   that names it in Step 5: a door, a desk, a computer. Points add up by themselves.
+
+   Every question has an id (short, no spaces, never used twice), a kind, points and q.
+   The kinds:
+     choice   options: ['...', '...'], right: which one is right, counting from 0. One try.
+     typed    answers: ['8', 'eight'], every answer you accept. Capitals, extra spaces
+              and a period at the end don't matter. A wrong try costs a point, never
+              more than half.
+     number   answer: 3000. Optional: within: 5 (how far off still counts), unit: 'KB'.
+              Scored like typed.
+     write    min: 60, the fewest characters that earn the points. The teacher reads it
+              in the result. Optional: placeholder: 'Start of a sentence…'
+   Any question can also have:
+     explain  shown once it is answered: why the answer is right
+     hint     typed and number: shown after two wrong tries
+     wrong    typed and number: { 'an answer you expect': 'what to tell them' }
+   A stop can also have:
+     teach    a paragraph (HTML) shown above the questions
+     needs    ['desk'], the stops to finish first. Until then, whatever opens this stop
+              is locked and says why. */
+const STOPS = [
+  {
+    id: 'desk',
+    title: 'The help desk',
+    teach: 'A customer walks in with a laptop and a lot of questions. Answer them right and they trust you with the repair.',
+    questions: [
+      { id: 'storage', kind: 'choice', points: 5,
+        q: 'Which part keeps your files when the computer is turned off?',
+        options: ['RAM (memory)', 'The storage drive (an SSD or a hard drive)', 'The CPU'], right: 1,
+        explain: 'RAM forgets everything when the power goes off. The drive keeps files until you delete them.' },
+      { id: 'byte', kind: 'typed', points: 5,
+        q: 'How many bits are in one byte?',
+        answers: ['8', 'eight'],
+        hint: 'It is a power of 2 between 4 and 16.',
+        explain: 'A byte is 8 bits, enough for 256 different values.' },
+      { id: 'kb', kind: 'number', points: 10,
+        q: 'The customer\'s photo is 3 MB. How many KB is that? Use 1 MB = 1000 KB.',
+        answer: 3000, unit: 'KB',
+        wrong: { '3072': 'That is with 1 MB = 1024 KB. This question uses 1000.' },
+        explain: '3 × 1000 = 3000 KB.' },
+    ],
+  },
+  {
+    id: 'bench',
+    title: 'The repair bench',
+    needs: ['desk'],
+    teach: 'The laptop on the bench won\'t turn on. Work it like a tech: the simplest thing first.',
+    questions: [
+      { id: 'power', kind: 'choice', points: 10,
+        q: 'The laptop shows no lights at all. What do you check first?',
+        options: ['Reinstall the operating system', 'The charger, its cable and the outlet', 'Replace the screen'], right: 1,
+        explain: 'No lights means no power. Check the cheapest, simplest thing first.' },
+      { id: 'cpu', kind: 'typed', points: 10,
+        q: 'What does CPU stand for?',
+        answers: ['central processing unit'],
+        hint: 'C is for central.',
+        explain: 'The CPU runs every instruction a program gives it.' },
+      { id: 'handoff', kind: 'write', points: 10, min: 60,
+        q: 'The charger was broken. Write what you tell the customer when you hand the laptop back.',
+        placeholder: 'Your laptop works again. The problem was…' },
+    ],
+  },
+];
+
+
+/* ---------- STEP 3. RANKS ----------
+   The rank on the result card: the first line whose share of the points the student
+   reached. 90 means 90% of the points or more. Keep 0 last. */
+const RANKS = [
+  [90, 'Senior tech'],
+  [70, 'Tech'],
+  [40, 'Apprentice'],
+  [0, 'Trainee'],
+];
+
+
+/* ---------- STEP 4. THE MAPS ----------
+   Each map is rows of letters, every row the same length. x counts from 0 at the left,
+   y from 0 at the top. The letters:
+     .  grass          ,  flowers        =  path           ~  water (solid)
+     T  tree (solid)   #  stone wall     f  fence          g  tall grass
+     _  wood floor     r  rug            W  inside wall    b  shelf     c  counter
+     R  road           Y  road with a center line          L  parking lot    S  sidewalk
+   Solid means nobody walks through it. Buildings are not letters: leave grass where a
+   building goes and add the building in Step 5. Give every map a solid border (trees
+   outside, walls inside) so nobody walks off the edge. */
+const MAPS = {
+  town: {
+    title: 'Wyzcon Street',
+    rows: [
+      'TTTTTTTTTTTTTTTTTTTTTTTTTT',
+      'T........................T',
+      'T........................T',
+      'T........................T',
+      'T........................T',
+      'T...=.........=.......=..T',
+      'T...=.........=.......=..T',
+      'T========================T',
+      'T...........=............T',
+      'T..~~~~.....=......,.....T',
+      'T..~~~~.....=.......ffff.T',
+      'T..~~~~.....=............T',
+      'T,..........=.....,......T',
+      'TTTTTTTTTTTTTTTTTTTTTTTTTT',
+    ],
+  },
+  shop: {
+    title: 'The repair shop',
+    rows: [
+      'WWWWWWWWWWWW',
+      'Wbbb____cccW',
+      'W__________W',
+      'W____rr____W',
+      'W____rr____W',
+      'W__________W',
+      'W__________W',
+      'W__________W',
+      'WWWWW_WWWWWW',
+    ],
+  },
+};
+
+
+/* ---------- STEP 5. PEOPLE AND THINGS ----------
+   One line each, listed under the map they stand on.
+     building  { type: 'building', x, y, w, h, label, color, door: { x, y } }
+               x, y is its top-left corner. Put the door on its bottom row.
+     door      { type: 'portal', x, y, to: { map: 'shop', x, y, facing: 'up' } }   to another map
+               { type: 'portal', x, y, to: { panel: 'desk' } }                     straight into a stop
+     desk      { type: 'hotspot', x, y, panel: 'bench', label: 'Repair bench', icon: 'desk' }
+               icons: desk, pc, board, chest, flag, kiosk, gate, coin, chip
+     person    { type: 'npc', x, y, name, facing, look: { skin, hair, shirt, pants, hat }, say: [...] }
+     Wizzy     { type: 'npc', x, y, name: 'Wizzy', art: WYZWorld.WIZZY, say: [...] }
+     sign      { type: 'sign', x, y, text: ['first line', 'second line'] }
+     car       { type: 'car', id: 'van', x, y, color, facing, label }     add parked: true for scenery
+   facing is 'up', 'down', 'left' or 'right' (up is north).
+   say can be a function, so people say new things as the student gets further:
+     say: () => done('desk') ? ['Nice work.'] : ['Start at the help desk.']
+   Anything can be locked: locked: () => done('desk') ? false : 'Why it is locked.'
+   A door or desk that opens a stop with `needs` locks by itself until those are done.
+   The finish is any door or desk that opens 'finish': the score and the result button. */
+const PEOPLE = {
+  ada: { skin: '#b07a45', hair: '#1b1b1b', shirt: '#7c3aed', pants: '#2f3b5c' },
+  jo: { skin: '#ffe0c2', hair: '#d9a53c', shirt: '#1f7a3d', pants: '#1b1b1b', hat: '#b3261e' },
+};
+const THINGS = {
+  town: [
+    { type: 'building', x: 2, y: 1, w: 5, h: 4, label: 'Help desk', color: '#0f766e', door: { x: 4, y: 4 } },
+    { type: 'portal', x: 4, y: 4, to: { panel: 'desk' } },
+    { type: 'building', x: 12, y: 1, w: 6, h: 4, label: 'Repair shop', color: '#7c3aed', door: { x: 14, y: 4 } },
+    { type: 'portal', x: 14, y: 4, to: { map: 'shop', x: 5, y: 7, facing: 'up' } },
+    { type: 'building', x: 20, y: 1, w: 5, h: 4, label: 'Town hall', color: '#b45309', door: { x: 22, y: 4 } },
+    { type: 'portal', x: 22, y: 4, to: { panel: 'finish' } },
+    { type: 'sign', x: 11, y: 8, text: ['WYZCON STREET', 'Help desk · Repair shop · Town hall'] },
+    { type: 'npc', x: 14, y: 9, name: 'Wizzy', art: WYZWorld.WIZZY,
+      say: () => !done('desk') ? ['Hi, I\'m Wizzy. This world is the template: copy it and make it yours.', 'Start at the Help desk. Its door opens the questions right away.']
+        : !done('bench') ? ['The Repair shop has a room inside. The bench is against the back wall.']
+        : ['Everything is done. The Town hall has your score.'] },
+    { type: 'npc', x: 18, y: 8, name: 'Jo', facing: 'left', look: PEOPLE.jo,
+      say: ['Every person in a world is one line in Step 5.', 'Change my name, my clothes and what I say, or delete me.'] },
+  ],
+  shop: [
+    { type: 'portal', x: 5, y: 8, to: { map: 'town', x: 14, y: 5, facing: 'down' }, quiet: true },
+    { type: 'hotspot', x: 5, y: 1, panel: 'bench', label: 'Repair bench', icon: 'desk' },
+    { type: 'npc', x: 3, y: 4, name: 'Ms. Ada', facing: 'right', look: PEOPLE.ada,
+      say: () => done('bench') ? ['Good work. The customer is happy, and so am I.'] : ['The bench is against the back wall. Face it and press E.'] },
+  ],
+};
+
+
+/* ---------- STEP 6. THE START, AND HOW THE STUDENT MOVES ----------
+   START: where the student appears, on a walkable tile.
+   FREE_WALK: true     walk freely in 3D with the camera behind (W walks, A and D turn)
+              'drive-on-map'   the same, but a car or ship drives on the map from above,
+                               so the arrows mean north, south, east and west
+              false    tile by tile in 3D too, with the camera above the map */
+const START = { map: 'town', x: 12, y: 11, facing: 'up' };
+const FREE_WALK = true;
+/* The line at the top of the map. This one always names the next stop. */
+function objective() {
+  const next = STOPS.find((s) => !stopDone(s));
+  return next ? `Next: ${next.title}` : 'Every stop is done. Get your score at the finish.';
+}
+
+
+/* ---------- STEP 7 (optional). YOUR OWN PANELS ----------
+   For work that isn't questions (a command prompt, a drag and drop, a chart), write a panel.
+   build(host, api) draws into host; api.close() goes back to the map. award('id') gives
+   the points listed for that id, and isDone('id') says whether it happened. Open it from the
+   map like a stop: { type: 'hotspot', x, y, panel: 'poster', label: 'Poster wall', icon: 'board' }.
+   Example:
+     poster: {
+       title: 'The poster wall', points: { poster: 5 },
+       build(host, api) {
+         host.innerHTML = '<p>Read the poster, then press the button.</p><button class="btn small">I read it</button>';
+         host.querySelector('button').onclick = () => { award('poster'); api.close(); };
+       },
+     }, */
+const MY_PANELS = {
+};
+
+
+/* =====================================================================================
+   THE ENGINE. You don't need to change anything below this line.
+   State lives in L (plain JSON, so saves and teams work): L.world is the world kit's,
+   L.ans holds every answer.
+   ===================================================================================== */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let L = null, world = null;
 function show(id) { document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === id)); window.scrollTo(0, 0); }
 
-/* ---------- the work: three panels ---------- */
-const QUESTIONS = [
-  { q: 'A team of four is building a game. Who decides what "done" means for this week?', a: ['Whoever codes fastest', 'The team, written down in the contract before work starts', 'The teacher, at the end'], right: 1, fb: 'A contract is a promise the team makes to itself: what each person owns and what "done" looks like. It is written before the first line of code.' },
-  { q: 'One teammate stops answering messages for three days. What does a good contract already say about this?', a: ['Nothing; you figure it out when it happens', 'What counts as "checked out," who to tell, and what the team does next', 'That the teammate is removed'], right: 1, fb: 'The best time to agree on what happens when someone disappears is before anyone disappears.' },
-  { q: 'Two teammates both want to be "the coder." What is the fair move?', a: ['Split the game into parts and give each person a part they own', 'Let the better coder do it all', 'Flip a coin and the loser does the art'], right: 0, fb: 'Ownership, not titles. Player movement, obstacles, scoring, screens: a jumping game has plenty of parts to own.' },
-];
-const PTS = 10;
-function quizPts() { return L.quiz.answers.filter((a) => a && a.right).length * PTS; }
-function notesPts() { return L.notes.trim().length >= 40 ? 20 : 0; }
-function total() { return quizPts() + notesPts(); }
+/* ---------- points ---------- */
+const PTS = {};
+STOPS.forEach((s) => (s.questions || []).forEach((q) => { PTS[q.id] = q.points; }));
+Object.values(MY_PANELS).forEach((p) => Object.assign(PTS, p.points || {}));
+const POSSIBLE = Object.values(PTS).reduce((n, v) => n + (+v || 0), 0);
+const stopById = (id) => STOPS.find((s) => s.id === id);
+const isDone = (k) => !!(L && L.ans[k] && L.ans[k].done);
+const pts = (k) => (L && L.ans[k] && L.ans[k].earned) || 0;
+const ids = (s) => (s.questions || []).map((q) => q.id);
+const stopPts = (s) => ids(s).reduce((n, k) => n + pts(k), 0);
+const stopMax = (s) => ids(s).reduce((n, k) => n + PTS[k], 0);
+const stopDone = (s) => ids(s).every(isDone);
+const stopPart = (s) => ids(s).filter(isDone).length / Math.max(1, ids(s).length);
+/** done('desk'): is that stop (or your own panel's points) finished? For say and locked in Step 5. */
+const done = (id) => { const s = stopById(id); if (s) return stopDone(s); const p = MY_PANELS[id]; return !!(p && Object.keys(p.points || {}).every(isDone)); };
+const allDone = () => STOPS.every(stopDone);
+const total = () => Object.keys(PTS).reduce((n, k) => n + pts(k), 0);
+const typedPts = (k, wrong) => Math.max(Math.ceil(PTS[k] / 2), PTS[k] - wrong);
+/** For Step 7: give the points for an id once. */
+function award(k, earned) {
+  if (isDone(k)) return;
+  L.ans[k] = { done: true, earned: earned == null ? PTS[k] : earned };
+  WYZ.log('done', { item: k, earned: L.ans[k].earned });
+  renderXp();
+}
+function needsMissing(s) { return (s.needs || []).map(stopById).filter((n) => n && !stopDone(n)); }
+function lockFor(s) {
+  return () => { const m = needsMissing(s); return m.length ? `Finish ${m.map((n) => n.title).join(' and ')} first.` : false; };
+}
 
-function buildQuiz(host, api) {
+/* ---------- asking ---------- */
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+const clean = (v) => String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!]+$/, '');
+const head = (q) => `<p class="ask-q">${q.q}<span class="pts">${PTS[q.id]} ${PTS[q.id] === 1 ? 'point' : 'points'}</span></p>`;
+const explainLine = (q) => (q.explain ? `<p class="fb good">${q.explain}</p>` : '');
+
+function askChoice(box, q) {
   const paint = () => {
-    host.innerHTML = QUESTIONS.map((q, i) => {
-      const a = L.quiz.answers[i];
-      return `<div class="card" style="margin-bottom:12px"><p class="q">${i + 1}. ${esc(q.q)}</p><div class="choices">${q.a.map((t, k) => `<button type="button" class="choice${a ? (k === q.right ? ' right' : k === a.picked ? ' wrong' : '') : ''}" data-q="${i}" data-k="${k}" ${a ? 'disabled' : ''}>${esc(t)}</button>`).join('')}</div>${a ? `<div class="fb ${a.right ? 'good' : 'bad'}">${a.right ? 'Right. ' : 'Not that one. '}${esc(q.fb)}</div>` : ''}</div>`;
-    }).join('') + `<div class="row"><span class="muted small">${L.quiz.answers.filter(Boolean).length} of ${QUESTIONS.length} answered · ${quizPts()} / 30 XP</span>${L.quiz.answers.filter(Boolean).length === QUESTIONS.length ? '<button type="button" class="btn small" id="quiz-done">Back to the map</button>' : ''}</div>`;
-    const d = host.querySelector('#quiz-done'); if (d) d.onclick = api.close;
+    const a = L.ans[q.id];
+    box.innerHTML = head(q) + `<div class="choices">${q.options.map((t, i) => `<button type="button" class="choice${a ? (i === q.right ? ' right' : i === a.pick ? ' wrong' : '') : ''}" data-i="${i}"${a ? ' disabled' : ''}>${t}</button>`).join('')}</div>`
+      + (a ? `<p class="fb ${a.right ? 'good' : 'bad'}">${a.right ? 'Right.' : 'Not that one.'} ${q.explain || ''} <b>${a.earned} / ${PTS[q.id]}</b></p>` : '');
+    box.querySelectorAll('.choice').forEach((b) => { b.onclick = () => {
+      if (L.ans[q.id]) return;
+      const i = +b.dataset.i, right = i === q.right;
+      L.ans[q.id] = { done: true, pick: i, right, earned: right ? PTS[q.id] : 0 };
+      WYZ.log('answer', { item: q.id, picked: i, right });
+      renderXp(); paint();
+    }; });
   };
-  host.addEventListener('click', (e) => {
-    const b = e.target.closest('.choice'); if (!b || b.disabled) return;
-    const i = +b.dataset.q, k = +b.dataset.k, right = k === QUESTIONS[i].right;
-    L.quiz.answers[i] = { picked: k, right };
-    WYZ.log('answer', { q: i, picked: k, right });
-    paint(); renderXp();
-  });
   paint();
 }
-function buildNotes(host, api) {
-  host.innerHTML = `<p>Write the first rule of your team contract. Say what the rule is <b>and</b> what happens when someone breaks it. At least 40 characters.</p>
-    <div class="field"><textarea id="notes-ta" maxlength="600" placeholder="Rule 1: Everyone posts what they did by Friday 3 pm. If you miss two Fridays, …">${esc(L.notes)}</textarea><div class="count" id="notes-count"></div></div>
-    <div class="row" style="margin-top:10px"><button type="button" class="btn small" id="notes-done">Back to the map</button></div>`;
-  const ta = host.querySelector('#notes-ta'), count = host.querySelector('#notes-count');
-  const paint = () => { const n = L.notes.trim().length; count.textContent = n >= 40 ? `✓ ${n} characters · 20 XP` : `${n} / 40 characters`; count.className = 'count' + (n >= 40 ? ' ok' : ''); };
-  ta.addEventListener('input', () => { L.notes = ta.value; paint(); renderXp(); });
-  ta.addEventListener('blur', () => WYZ.log('notes', { chars: L.notes.trim().length }));
-  host.querySelector('#notes-done').onclick = api.close;
+
+/** typed and number: a wrong try costs a point, never more than half. */
+function askTyped(box, q) {
+  const isNum = q.kind === 'number';
+  const toNum = (v) => { const m = String(v).replace(/,/g, '').match(/-?\d*\.?\d+/); return m ? parseFloat(m[0]) : NaN; };
+  const right = (v) => isNum ? Math.abs(toNum(v) - q.answer) <= (q.within || 0) : q.answers.some((a) => clean(a) === clean(v));
+  const paint = () => {
+    const a = L.ans[q.id];
+    if (a && a.done) {
+      box.innerHTML = head(q) + `<p class="ok-line">✓ ${esc(isNum ? q.answer + (q.unit ? ' ' + q.unit : '') : q.answers[0])} · ${a.earned} / ${PTS[q.id]}</p>` + explainLine(q);
+      return;
+    }
+    box.innerHTML = head(q) + `<div class="out-in"><input autocomplete="off" spellcheck="false" maxlength="80"${isNum ? ' inputmode="decimal"' : ''} aria-label="Your answer">${q.unit ? `<span class="unit">${esc(q.unit)}</span>` : ''}<button type="button" class="btn small">Check</button></div><p class="fb bad" hidden></p>`;
+    const i = box.querySelector('input'), fb = box.querySelector('.fb');
+    const go = () => {
+      const v = i.value.trim();
+      if (!v) { fb.hidden = false; fb.className = 'fb'; fb.textContent = 'Type your answer first.'; return; }
+      if (isNum && isNaN(toNum(v))) { fb.hidden = false; fb.className = 'fb'; fb.textContent = 'Type a number.'; return; }
+      const prev = L.ans[q.id] || { wrong: 0 }, ok = right(v);
+      WYZ.log('answer', { item: q.id, value: v.slice(0, 80), right: ok });
+      if (ok) { L.ans[q.id] = { done: true, wrong: prev.wrong, value: v, earned: typedPts(q.id, prev.wrong) }; renderXp(); paint(); return; }
+      prev.wrong += 1; L.ans[q.id] = prev;
+      const expected = q.wrong && Object.keys(q.wrong).find((k) => isNum ? toNum(k) === toNum(v) : clean(k) === clean(v));
+      let t = expected ? q.wrong[expected] : 'Not yet.';
+      if (prev.wrong >= 2 && q.hint) t += ' Hint: ' + q.hint;
+      fb.hidden = false; fb.className = 'fb bad'; fb.textContent = t;
+      renderXp(); i.select();
+    };
+    box.querySelector('button').onclick = go;
+    i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+  };
   paint();
+}
+
+function askWrite(box, q) {
+  const paint = () => {
+    const a = L.ans[q.id];
+    if (a && a.done) { box.innerHTML = head(q) + `<p class="write said">${esc(a.text)}</p><p class="ok-line">✓ Saved · ${a.earned} / ${PTS[q.id]}</p>` + explainLine(q); return; }
+    box.innerHTML = head(q) + `<div class="write"><textarea maxlength="1200" placeholder="${esc(q.placeholder || '')}" aria-label="Your answer">${esc((a && a.draft) || '')}</textarea><p class="count"></p><button type="button" class="btn small" disabled>Save my answer</button></div>`;
+    const ta = box.querySelector('textarea'), count = box.querySelector('.count'), btn = box.querySelector('button');
+    const upd = () => { const n = ta.value.trim().length, ok = n >= q.min; count.textContent = ok ? `✓ ${n} characters` : `${n} of at least ${q.min} characters`; count.className = 'count' + (ok ? ' ok' : ''); btn.disabled = !ok; };
+    ta.addEventListener('input', () => { L.ans[q.id] = { done: false, draft: ta.value }; upd(); });
+    btn.onclick = () => {
+      const text = ta.value.trim(); if (text.length < q.min) return;
+      L.ans[q.id] = { done: true, text, earned: PTS[q.id] };
+      WYZ.log('answer', { item: q.id, chars: text.length });
+      renderXp(); paint();
+    };
+    upd();
+  };
+  paint();
+}
+const ASK = { choice: askChoice, typed: askTyped, number: askTyped, write: askWrite };
+
+function buildStop(s) {
+  return (host, api) => {
+    host.innerHTML = '';
+    if (s.teach) host.appendChild(el('div', 'teach', `<p>${s.teach}</p>`));
+    s.questions.forEach((q) => ASK[q.kind](host.appendChild(el('div', 'ask')), q));
+    const foot = host.appendChild(el('p', 'panel-foot'));
+    const b = foot.appendChild(el('button', 'btn small', 'Back to the map')); b.type = 'button'; b.onclick = api.close;
+  };
 }
 function buildFinish(host, api) {
-  host.innerHTML = `<p>The Arcade is open. Here is where your XP came from.</p>
-    <table class="breakdown"><tbody><tr><td>Whiteboard (Team Hall)</td><td>${quizPts()} / 30</td></tr><tr><td>Workshop desk</td><td>${notesPts()} / 20</td></tr><tr><td><b>Total</b></td><td><b>${total()} / 50</b></td></tr></tbody></table>
-    <div class="row" style="margin-top:14px"><button type="button" class="btn" id="finish-btn">Finish and get my result</button><button type="button" class="btn ghost small" id="finish-back">Not yet, back to the map</button></div>`;
+  const left = STOPS.filter((s) => !stopDone(s));
+  host.innerHTML = `<table class="breakdown"><tbody>${sections().map((x) => `<tr><td>${esc(x.title)}</td><td>${x.earned} / ${x.possible}</td></tr>`).join('')}<tr><td><b>Total</b></td><td><b>${total()} / ${POSSIBLE}</b></td></tr></tbody></table>`
+    + (left.length ? `<p class="fb">Not done yet: ${left.map((s) => esc(s.title)).join(', ')}. You can still go back, or finish now with the points you have.</p>` : '')
+    + `<div class="row panel-foot"><button type="button" class="btn" id="finish-btn">${left.length ? 'Finish now' : 'Finish and get my result'}</button><button type="button" class="btn ghost small" id="finish-back">Back to the map</button></div>`;
   host.querySelector('#finish-btn').onclick = renderEnd;
   host.querySelector('#finish-back').onclick = api.close;
 }
+function sections() {
+  return STOPS.map((s) => ({ id: s.id, title: s.title, earned: stopPts(s), possible: stopMax(s) }))
+    .concat(Object.keys(MY_PANELS).filter((id) => MY_PANELS[id].points).map((id) => { const ks = Object.keys(MY_PANELS[id].points); return { id, title: MY_PANELS[id].title, earned: ks.reduce((n, k) => n + pts(k), 0), possible: ks.reduce((n, k) => n + PTS[k], 0) }; }));
+}
 
 /* ---------- the world ---------- */
-const CAMPUS = [
-  'TTTTTTTTTTTTTTTTTTTTTTTTTT',
-  'T........................T',
-  'T..,...........,.........T',
-  'T........................T',
-  'T........................T',
-  'T........................T',
-  'T....=.......=.......=...T',
-  'T....=.......=.......=...T',
-  'T..=======================T',
-  'T........................T',
-  'T...,..~~~~.......,......T',
-  'T......~~~~.........ffff.T',
-  'T......~~~~..............T',
-  'T,.......................T',
-  'T...........,.......,....T',
-  'TTTTTTTTTTTTTTTTTTTTTTTTTT',
-];
-const HALL = [
-  'WWWWWWWWWWWW',
-  'Wbbb____bbbW',
-  'W__________W',
-  'W____rr____W',
-  'W____rr____W',
-  'W__________W',
-  'W__________W',
-  'W__________W',
-  'WWWWW_WWWWWW',
-];
-const quizDone = () => L.quiz.answers.filter(Boolean).length === QUESTIONS.length;
-const notesDone = () => notesPts() > 0;
+function panels() {
+  const out = {};
+  STOPS.forEach((s) => { out[s.id] = { title: s.title, subtitle: `${s.questions.length} ${s.questions.length === 1 ? 'question' : 'questions'} · ${stopMax(s)} points`, build: buildStop(s), rebuild: true, done: () => stopPart(s) }; });
+  Object.keys(MY_PANELS).forEach((id) => {
+    const p = MY_PANELS[id], ks = Object.keys(p.points || {});
+    out[id] = Object.assign({ rebuild: true, subtitle: ks.length ? `${ks.reduce((n, k) => n + PTS[k], 0)} points` : '', done: () => ks.length ? ks.filter(isDone).length / ks.length : false }, p);
+  });
+  out.finish = { title: 'Finish', subtitle: 'Your score and your result', build: buildFinish, rebuild: true, done: () => false };
+  return out;
+}
+function maps() {
+  const out = {};
+  Object.keys(MAPS).forEach((m) => {
+    const objects = (THINGS[m] || []).map((o) => {
+      const target = o.type === 'hotspot' ? o.panel : o.type === 'portal' && o.to ? o.to.panel : null;
+      const s = target && stopById(target);
+      return s && s.needs && o.locked === undefined ? Object.assign({}, o, { locked: lockFor(s) }) : o;
+    });
+    out[m] = { title: MAPS[m].title, rows: MAPS[m].rows, objects };
+  });
+  return out;
+}
 function ensureWorld() {
   if (world) { world.sync(); return; }
-  world = WYZWorld.create({
+  const cfg = {
     mount: '#world',
     state: () => L.world,
-    start: { map: 'campus', x: 12, y: 12, facing: 'up' },
-    objective: () => !quizDone() ? 'Find the whiteboard in the Team Hall' : !notesDone() ? 'Write your rule at the Workshop desk' : 'The Arcade is open. Go finish.',
-    maps: {
-      campus: {
-        title: 'The campus',
-        rows: CAMPUS,
-        objects: [
-          { type: 'building', x: 3, y: 2, w: 5, h: 4, label: 'Team Hall', color: '#b3463c', door: { x: 5, y: 5 } },
-          { type: 'portal', x: 5, y: 5, to: { map: 'hall', x: 5, y: 7, facing: 'up' } },
-          { type: 'building', x: 11, y: 2, w: 5, h: 4, label: 'Workshop', color: '#1f3fae', door: { x: 13, y: 5 } },
-          { type: 'portal', x: 13, y: 5, to: { panel: 'notes' } },
-          { type: 'building', x: 19, y: 2, w: 5, h: 4, label: 'Arcade', color: '#7a3fb0', door: { x: 21, y: 5 } },
-          { type: 'portal', x: 21, y: 5, to: { panel: 'finish' }, locked: () => (quizDone() && notesDone()) ? false : 'The Arcade is closed until the whiteboard and the Workshop are done.' },
-          { type: 'sign', x: 12, y: 9, text: ['← Team Hall · Workshop · Arcade →', 'Press A next to people and desks to use them.'] },
-          { type: 'npc', x: 14, y: 12, name: 'Ms. Ada', facing: 'left', look: { skin: '#b07a45', hair: '#1b1b1b', shirt: '#e0a000', pants: '#2f3b5c' },
-            say: () => !quizDone() ? ['Welcome to campus! Day one is simple: three stops.', 'Start at the Team Hall, up and to the left. The whiteboard inside has three questions for you.'] : !notesDone() ? ['Nice work at the whiteboard.', 'Now the Workshop, the blue building. Write your team\'s first rule at the desk.'] : ['Both done. The Arcade is open, go celebrate and finish.'] },
-          { type: 'npc', x: 22, y: 13, name: 'Jo', facing: 'up', look: { skin: '#ffe0c2', hair: '#d9a53c', shirt: '#1f7a3d', pants: '#1b1b1b', hat: '#b3261e' },
-            say: ['I heard the next project is a jumping game. Teams of four.', 'Rumor is the Arcade only opens for people who finished the hall and the workshop.'] },
-        ],
-      },
-      hall: {
-        title: 'Team Hall',
-        rows: HALL,
-        objects: [
-          { type: 'portal', x: 5, y: 8, to: { map: 'campus', x: 5, y: 6, facing: 'down' }, quiet: true },
-          { type: 'hotspot', x: 5, y: 1, panel: 'quiz', label: 'Use the whiteboard', icon: 'board' },
-          { type: 'npc', x: 3, y: 4, name: 'Coach Ruiz', facing: 'right', look: { skin: '#d9a066', hair: '#3b2a1a', shirt: '#b3261e', pants: '#2f3b5c' },
-            say: () => quizDone() ? ['All three answered. The Workshop is next, back outside.'] : ['The whiteboard is on the back wall. Face it and press A.', 'Three questions about teams. One try each, so read them twice.'] },
-        ],
-      },
-    },
-    panels: {
-      quiz: { title: 'The whiteboard', subtitle: 'Three questions · 10 XP each · one try', build: buildQuiz, done: () => L.quiz.answers.filter(Boolean).length / QUESTIONS.length },
-      notes: { title: 'Workshop desk', subtitle: 'Your first contract rule · 20 XP', build: buildNotes, done: () => notesDone() },
-      finish: { title: 'The Arcade', subtitle: 'Finish and get your result', build: buildFinish, rebuild: true, done: () => false },
-    },
+    start: START,
+    objective,
+    maps: maps(),
+    panels: panels(),
     onPanelOpen: (id) => WYZ.log('panel', { id }),
     onEnterMap: (id) => WYZ.log('map', { id }),
-  });
+  };
+  if (FREE_WALK) cfg.roam = FREE_WALK === 'drive-on-map' ? { drive: 'map' } : true;
+  world = WYZWorld.create(cfg);
 }
 function renderXp() { $('xp-n').textContent = total(); if (world) world.refresh(); }
-document.addEventListener('wyz:merged', renderXp);   // a teammate's work just arrived (team mode)
+document.addEventListener('wyz:merged', renderXp);   // a teammate's work just arrived
 
-/* ---------- state, start, saves ---------- */
-function freshState(look) { return { world: { look }, quiz: { answers: [] }, notes: '' }; }
+/* ---------- the mistakes box: checks Steps 1 to 7 ---------- */
+function problems() {
+  const out = [], SOLID = 'T#~fWbcx ';
+  const say = (step, msg) => out.push(`Step ${step}: ${msg}`);
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(INFO.id || '')) say(1, `id "${INFO.id}" must be lowercase words joined by dashes`);
+  const qids = new Set();
+  STOPS.forEach((s, si) => {
+    const where = `stop "${s.id || si + 1}"`;
+    if (!s.id || !s.title) say(2, `${where} needs an id and a title`);
+    if (!Array.isArray(s.questions) || !s.questions.length) { say(2, `${where} has no questions`); return; }
+    (s.needs || []).forEach((n) => { if (!stopById(n)) say(2, `${where} needs "${n}", which is not a stop`); });
+    s.questions.forEach((q, qi) => {
+      const w = `${where}, question ${qi + 1}${q.id ? ` ("${q.id}")` : ''}`;
+      if (!q.id) say(2, `${w} has no id`); else if (qids.has(q.id)) say(2, `${w}: the id is used twice`); else qids.add(q.id);
+      if (!ASK[q.kind]) say(2, `${w}: kind must be choice, typed, number or write`);
+      if (!(Number.isInteger(q.points) && q.points > 0)) say(2, `${w}: points must be a whole number above 0`);
+      if (!q.q) say(2, `${w} has no q (the question)`);
+      if (q.kind === 'choice' && !(Array.isArray(q.options) && Number.isInteger(q.right) && q.right >= 0 && q.right < q.options.length)) say(2, `${w}: right must count an option from 0 (0 to ${(q.options || []).length - 1})`);
+      if (q.kind === 'typed' && !(Array.isArray(q.answers) && q.answers.length)) say(2, `${w}: answers must list at least one answer`);
+      if (q.kind === 'number' && typeof q.answer !== 'number') say(2, `${w}: answer must be a number (no quotes)`);
+      if (q.kind === 'write' && !(q.min > 0)) say(2, `${w}: min must be the fewest characters, above 0`);
+    });
+  });
+  const panelIds = new Set(STOPS.map((s) => s.id).concat(Object.keys(MY_PANELS), ['finish']));
+  let finish = false;
+  const tileAt = (m, x, y) => (MAPS[m] && MAPS[m].rows[y] ? MAPS[m].rows[y][x] : undefined);
+  Object.keys(MAPS).forEach((m) => {
+    const rows = MAPS[m].rows || [];
+    if (!rows.length) say(4, `map "${m}" has no rows`);
+    rows.forEach((r, y) => { if (r.length !== rows[0].length) say(4, `map "${m}", row ${y} is ${r.length} letters long, but row 0 is ${rows[0].length}`); });
+  });
+  Object.keys(THINGS).forEach((m) => {
+    if (!MAPS[m]) { say(5, `things are listed under "${m}", which is not a map in Step 4`); return; }
+    const W = MAPS[m].rows[0].length, H = MAPS[m].rows.length;
+    THINGS[m].forEach((o, i) => {
+      const what = `${o.type || 'thing'} ${o.label || o.name || ''} at (${o.x}, ${o.y}) on "${m}"`.replace(/\s+/g, ' ');
+      if (!(o.x >= 0 && o.x < W && o.y >= 0 && o.y < H)) say(5, `${what} is off the map (it is ${W} wide and ${H} tall)`);
+      if (o.type === 'building' && o.door && !(o.door.y === o.y + o.h - 1 && o.door.x >= o.x && o.door.x < o.x + o.w)) say(5, `${what}: put its door on the building's bottom row (y = ${o.y + o.h - 1})`);
+      const target = o.type === 'hotspot' ? o.panel : o.type === 'portal' && o.to ? o.to.panel : null;
+      if (target === 'finish') finish = true;
+      if (target && !panelIds.has(target)) say(5, `${what} opens "${target}", which is not a stop`);
+      if (o.type === 'portal' && o.to && o.to.map) {
+        if (!MAPS[o.to.map]) say(5, `${what} goes to map "${o.to.map}", which is not in Step 4`);
+        else { const t = tileAt(o.to.map, o.to.x, o.to.y); if (t === undefined || SOLID.includes(t)) say(5, `${what} lands on (${o.to.x}, ${o.to.y}) on "${o.to.map}", which is ${t === undefined ? 'off the map' : 'solid'}`); }
+      }
+    });
+  });
+  Object.keys(MY_PANELS).forEach((id) => { if (typeof MY_PANELS[id].build !== 'function') say(7, `panel "${id}" needs a build(host, api) function`); });
+  if (!MAPS[START.map]) say(6, `START is on map "${START.map}", which is not in Step 4`);
+  else { const t = tileAt(START.map, START.x, START.y); if (t === undefined || SOLID.includes(t)) say(6, `START (${START.x}, ${START.y}) is ${t === undefined ? 'off the map' : 'on a solid tile'}`); }
+  if (!finish) say(5, 'nothing opens "finish", so nobody can get a result. Add { type: \'portal\', ..., to: { panel: \'finish\' } }');
+  return out;
+}
+
+/* ---------- the page, from Step 1 ---------- */
+document.title = `${INFO.title} — Wyzcon Worlds`;
+$('intro-kicker').textContent = INFO.kicker || '';
+$('intro-title').textContent = INFO.title;
+$('intro-lede').textContent = INFO.intro || '';
+$('rule-points').textContent = `${POSSIBLE} points at ${STOPS.length} ${STOPS.length === 1 ? 'stop' : 'stops'}: ${STOPS.map((s) => s.title).join(', ')}.`;
+$('xp-max').textContent = POSSIBLE;
+$('end-kicker').textContent = `${INFO.title} · complete`;
+$('end-h1').textContent = INFO.finishTitle || 'Done.';
+const PROBLEMS = problems();
+if (PROBLEMS.length) {
+  $('problems').hidden = false;
+  $('problems').innerHTML = `<h3>Something in Steps 1 to 7 needs fixing</h3><ul>${PROBLEMS.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>`;
+  console.error('World template problems:\n' + PROBLEMS.join('\n'));
+}
+
+/* ---------- start, saves ---------- */
+WYZ.lesson({ id: INFO.id, title: INFO.title, version: INFO.version, course: INFO.course, possible: POSSIBLE });
+function freshState(look) { return { world: { look }, ans: {} }; }
 const picker = WYZWorld.characterPicker('#picker', { look: WYZWorld.randomLook() });
+function enterWork() { show('view-work'); $('hud-name').textContent = WYZ.session ? WYZ.session.name : ''; ensureWorld(); renderXp(); WYZ.saveUI('#wyz-save'); world.focus(); }
 WYZ.saveable({
   autosave: true,
   get: () => L,
-  set: (s) => { L = Object.assign(freshState(picker.look), s); show('view-work'); $('hud-name').textContent = WYZ.session ? WYZ.session.name : ''; ensureWorld(); renderXp(); WYZ.saveUI('#wyz-save'); world.focus(); },
-  summary: () => ({ earned: total(), possible: 50, label: `${quizDone() ? 'whiteboard done' : 'whiteboard not done'} · ${notesDone() ? 'workshop done' : 'workshop not done'}` }),
+  set: (s) => { L = Object.assign(freshState(picker.look), s); enterWork(); },
+  summary: () => ({ earned: total(), possible: POSSIBLE, label: `${STOPS.filter(stopDone).length} of ${STOPS.length} stops done` }),
 });
 WYZ.resumeUI('#wyz-resume');
 $('start').onclick = () => {
@@ -2703,8 +3069,7 @@ $('start').onclick = () => {
   L = freshState(picker.look);
   WYZ.start(name);
   WYZ.log('look', picker.look);
-  show('view-work'); $('hud-name').textContent = name;
-  ensureWorld(); renderXp(); WYZ.saveUI('#wyz-save'); world.focus();
+  enterWork();
 };
 $('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('start').click(); });
 
@@ -2712,14 +3077,17 @@ $('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('start')
 function renderEnd() {
   if (world) world.closePanel();
   show('view-end');
-  const t = total();
-  $('end-lede').textContent = t === 50 ? 'Whiteboard, workshop, arcade. Your result is below.' : 'Your result is below.';
-  $('end-title').textContent = `${WYZ.session ? WYZ.session.name : ''} · ${t} / 50`;
-  $('end-breakdown').innerHTML = `<tr><td>Whiteboard</td><td>${quizPts()} / 30</td></tr><tr><td>Workshop desk</td><td>${notesPts()} / 20</td></tr><tr><td><b>Total</b></td><td><b>${t} / 50</b></td></tr>`;
+  const t = total(), pct = POSSIBLE ? (100 * t) / POSSIBLE : 0;
+  const rank = (RANKS.find(([p]) => pct >= p) || RANKS[RANKS.length - 1])[1];
+  $('end-lede').textContent = t === POSSIBLE ? (INFO.finishText || 'Full points. Your result is below.') : 'Your result is below.';
+  $('end-title').textContent = `${WYZ.session ? WYZ.session.name : ''} · ${t} / ${POSSIBLE} · ${rank}`;
+  $('end-breakdown').innerHTML = sections().map((x) => `<tr><td>${esc(x.title)}</td><td>${x.earned} / ${x.possible}</td></tr>`).join('') + `<tr><td><b>Total</b></td><td><b>${t} / ${POSSIBLE}</b></td></tr>`;
+  const writing = [];
+  STOPS.forEach((s) => s.questions.forEach((q) => { if (q.kind === 'write' && L.ans[q.id] && L.ans[q.id].text) writing.push({ title: q.q, text: L.ans[q.id].text }); }));
   WYZ.endScreen('#wyz-result', {
-    earned: t, possible: 50, tier: t === 50 ? 'All three' : t >= 30 ? 'Two stops' : 'Day one',
-    sections: [{ id: 'quiz', title: 'Whiteboard', earned: quizPts(), possible: 30 }, { id: 'notes', title: 'Workshop desk', earned: notesPts(), possible: 20 }],
-    extra: { answers: L.quiz.answers, look: L.world.look, visited: L.world.visited, opened: L.world.opened, report: [{ title: 'First contract rule', text: L.notes }] },
+    earned: t, possible: POSSIBLE, tier: rank,
+    sections: sections(),
+    extra: { look: L.world.look, answers: L.ans, report: writing },
   }).catch(() => {});
 }
 $('again').onclick = () => location.reload();

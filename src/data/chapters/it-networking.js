@@ -10,6 +10,11 @@
  * status: "planned", title, kind and summary. It shows up only where a course that
  * students can see lists it (marked "Coming"), and everywhere when drafts are shown.
  *
+ * A draft chapter is a world being built. It has a file but no card picture yet, and
+ * students never see it: it shows only in `npm run dev`, or on the site after ?drafts=1.
+ * `npm run new-world` makes one. Set status: 'live' (with minutes, about, skills and a
+ * card picture) when it is ready.
+ *
  * Optional on any chapter: standards (codes from a course's standards list).
  */
 

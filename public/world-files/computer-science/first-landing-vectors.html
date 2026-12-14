@@ -109,7 +109,8 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
       <div class="card">
         <ul class="rules">
           <li>100 points at six stops: the Nav console and the Docking console on the Ark, the flight down, then the Survey post, the trail and the Colony computer on Earth.</li>
-          <li>Walk with the arrow keys or WASD, or click where you want to go. Press <kbd>E</kbd>, <kbd>Space</kbd> or <kbd>Enter</kbd> (or the <b>A</b> button) to talk, use a console, and get in or out of the shuttle.</li>
+          <li>In 3D, <kbd>W</kbd> or <kbd>↑</kbd> walks forward, <kbd>A</kbd> and <kbd>D</kbd> (or <kbd>←</kbd> <kbd>→</kbd>) turn, <kbd>Shift</kbd> runs and <kbd>Space</kbd> jumps. Drag the view to look around; the compass shows north. In 2D the arrow keys or WASD walk. Either way you can click where you want to go, and <kbd>E</kbd> or <kbd>Enter</kbd> (or the <b>A</b> button) talks, uses a console, and gets you in or out of the shuttle.</li>
+          <li>Flying the shuttle: the view goes back to the map from above, and the arrow keys fly right, left, up and down, the same way a move is written.</li>
           <li>Questions with choices get one try. On typed answers a wrong try costs a point, never more than half.</li>
           <li>The clock starts when you click Start and stops when you finish. Need more than one class? <b>Save and continue later</b> is under the map.</li>
           <li>At the end you see your score, and if your teacher assigned this world your result goes to them.</li>
@@ -1312,7 +1313,7 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
 <!-- WYZ WORLD START — do not edit; copy the whole block from kit/wyz-world.js (node scripts/update-kit.mjs) -->
 <script>
 /* ============================================================================
-   WYZCON WORLD KIT  v0.11  (goes with WYZCON LESSON KIT v2.0)
+   WYZCON WORLD KIT  v0.12  (goes with WYZCON LESSON KIT v2.0)
    A lesson's work screen as a small top-down world: the student makes a
    character, walks a tile map Pokémon-style, talks to NPCs, reads signs,
    enters buildings, and sits down at a desk, whiteboard or computer to do a
@@ -1450,6 +1451,13 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
          with a cockpit and engine glow instead of wheels. Everything else in
          the drive module is unchanged: a ship flies on drive tiles, parks on a
          lot, and can't enter a building.
+
+   NEW IN v0.12 — fly or drive on the map (cfg.roam: { drive: 'map' }):
+     A world that walks freely can still steer its car or ship on the map: while the
+     player is driving, the camera goes back to the view from above and the arrows mean
+     north, south, east and west again, as in a world without roam. Getting out goes back
+     to free walking behind the player. First Landing flies its shuttle this way, so a
+     move of 6 right and 3 up is 6 presses of right and 3 of up.
 
    NEW IN v0.11 — free walking with the camera behind you (cfg.roam: true):
      In a 3D view that supports it (the HD view, /kit3d/wyz-world-hd.js), the player
@@ -1797,7 +1805,7 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
       S.driving = car.id; S.cars = S.cars || {}; S.cars[car.id] = { map: mapId, x: p.x, y: p.y, facing: pf };
       player.x = p.x; player.y = p.y; player.moving = null; player.path = []; S.x = p.x; S.y = p.y;
       if (roamOn()) { player.facing = pf; S.facing = pf; roamSync(); }
-      toast((car.label || 'The car') + (roamOn() ? ' — up drives, left and right turn at the next corner, down turns around, ' + KEY_LABEL + ' gets out.' : ' — arrows drive, A gets out.'));
+      toast((car.label || 'The car') + (roamOn() ? ' — up drives, left and right turn at the next corner, down turns around, ' + KEY_LABEL + ' gets out.' : ' — arrows drive, ' + KEY_LABEL + ' gets out.'));
       if (cfg.onDrive) cfg.onDrive(true, car.id);
       refresh(); updatePrompt();
     }
@@ -1868,7 +1876,7 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
     }
 
     /* ---- v0.11: free walking ---- */
-    function roamOn() { return !!(cfg.roam && view3d && view3d.on && view3d.roam); }
+    function roamOn() { return !!(cfg.roam && view3d && view3d.on && view3d.roam && !(S && S.driving && cfg.roam.drive === 'map')); }   /* v0.12: drive: 'map' steers the car from above */
     function roamSync() { roam.fx = player.x + 0.5; roam.fy = player.y + 0.5; roam.heading = FACE_ANG[player.facing] || 0; roam.yaw = roam.heading; roam.yawOff = 0; roam.speed = 0; roam.wps = []; roam.wpEnd = null; roam.prev = { x: player.x, y: player.y }; roam.moving = false; }
     /* The player is a small circle: blocked when it would overlap a tile you cannot stand on. */
     function roamBlocked(cx, cy) {
@@ -2563,7 +2571,7 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
     + '.hw-swatches{display:grid;gap:8px;flex:1;min-width:220px}.hw-row{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;font-size:14px}.hw-row>div{display:flex;flex-wrap:wrap;gap:5px}.hw-sw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(0,0,0,.15);cursor:pointer;padding:0}.hw-sw.none{background:repeating-linear-gradient(45deg,#ddd 0 3px,#fff 3px 6px) !important}.hw-sw.on{border-color:#101a3f;box-shadow:0 0 0 2px #fff,0 0 0 4px #1f3fae}.hw-rand{justify-self:start;font:600 13px inherit;padding:6px 11px;border-radius:999px;border:1.5px solid var(--line,#d3d9ee);background:#fff;cursor:pointer}';
   function injectCss() { if (document.getElementById('wyz-world-css')) return; var s = document.createElement('style'); s.id = 'wyz-world-css'; s.textContent = CSS; document.head.appendChild(s); }
 
-  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, WIZZY: WIZZY, version: '0.11' };
+  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, WIZZY: WIZZY, version: '0.12' };
 })();
 </script>
 <!-- WYZ WORLD END -->
@@ -3106,6 +3114,7 @@ function ensureWorld() {
   if (world) { world.sync(); return; }
   world = WYZWorld.create({
     mount: '#world',
+    roam: { drive: 'map' },   /* walk freely in the HD 3D view; the shuttle flies on the map from above, so arrows match ⟨right, up⟩ */
     state: () => L.world,
     legend: LEGEND, paint: PAINT,
     start: { map: 'ark', x: 7, y: 5, facing: 'up' },

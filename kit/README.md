@@ -13,7 +13,7 @@ The kit began as the HSCT lesson kit 1.3. What changed in 2.0 is under "Whose ke
 | `wyz-lesson.js` | The kit. Every world inlines the whole file between the `<!-- WYZ KIT START -->` and `<!-- WYZ KIT END -->` markers. Never edit it inside a world: edit it here and run `npm run kits`. |
 | `wyz-world.js` | The world kit (walkable maps). See `README-world.md`. Inlined after the lesson kit, between `<!-- WYZ WORLD START -->` and `<!-- WYZ WORLD END -->`. |
 | `starters/world-starter.html` | A complete, working lab (a three-question quiz). Copy it to start a lab. |
-| `starters/walkable-world-starter.html` | A complete, working walkable world. Copy it to start one. |
+| `starters/walkable-world-starter.html` | The world template: a complete, working walkable world in the HD 3D view. Start a world with `npm run new-world -- <subject> <slug> "Title"`, which copies it and lists it as a draft chapter. You edit only Steps 1 to 7 at the end of it. |
 | `selftest.html` | Tests the kit in a browser: practice runs, sealed runs, saves, tamper checks. Run `npm run dev` and open `/kit/selftest.html`. |
 
 ## Anatomy of a world
