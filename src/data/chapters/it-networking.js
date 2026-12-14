@@ -1,0 +1,77 @@
+/**
+ * CHAPTERS: one entry per world or lab. A chapter can sit in any number of courses;
+ * courses point at it by its slug (see src/data/courses/).
+ *
+ * A live chapter is built: its file is public/world-files/<file>.html and its card picture
+ * is public/shots/<slug>.jpg. `file` is also what an assignment stores, so never change it
+ * for a chapter that teachers may already have assigned.
+ *
+ * A planned chapter is on the map but not built yet. It needs only slug, subject,
+ * status: "planned", title, kind and summary. It shows up only where a course that
+ * students can see lists it (marked "Coming"), and everywhere when drafts are shown.
+ *
+ * Optional on any chapter: standards (codes from a course's standards list).
+ */
+
+export default [
+  {
+    slug: 'home-network-setup',
+    subject: 'it-networking',
+    status: 'live',
+    file: 'networking/home-network-setup',
+    title: 'Set up the Rivera home network',
+    kind: 'lab',
+    minutes: 50,
+    summary: 'Cable a modem, router and switch for a family that just moved in, set up Wi-Fi and DHCP, then fix four service calls.',
+    about: 'A family just moved in and the internet company left the modem on the floor. Students cable the modem, router, office switch and devices, find the router at its address and change the factory password, then configure it through its admin page: the Wi-Fi name and password, the DHCP pool and what it has to leave out, and a reservation so the printer always gets the same address. Four service calls follow: a laptop with a 169.254 address, a printer that moved, a PC on the wrong network and a chewed cable. It ends with five questions on IP addresses and ranges.',
+    skills: ['Cabling: modem, router, switch', 'Wi-Fi name and WPA password', 'DHCP pool and reservations', 'Reading ipconfig', 'Troubleshooting from evidence'],
+  },
+  {
+    slug: 'home-network-setup-2',
+    subject: 'it-networking',
+    status: 'live',
+    file: 'networking/home-network-setup-2',
+    title: 'The Riveras bought a house',
+    kind: 'lab',
+    minutes: 60,
+    summary: 'Two rooms, a managed switch in each, a guest network and a new subnet. Then five service calls, including a broadcast storm.',
+    about: 'The harder sequel. Two rooms have their own cable runs and a managed switch each, there are six wired devices and a guest network, and the subnet is new (192.168.10.x) so nothing can be copied from last time. Students plan the address space in zones, add three reservations, then configure each switch: a name, a fixed management address, the gateway and loop protection. Five service calls come with the evidence: a dead room, a broadcast storm, an IP address conflict, a laptop that can print but cannot get online, and a party that empties the DHCP pool.',
+    skills: ['Planning an address space', 'Managed switches', 'Guest networks and isolation', 'Loops and broadcast storms', 'IP conflicts and DHCP leases'],
+  },
+  {
+    slug: 'manolo-house-network',
+    subject: 'it-networking',
+    status: 'live',
+    file: 'networking/manolo-house-network',
+    title: 'OG Manolo\'s house: wire the whole thing',
+    kind: 'walk',
+    minutes: 60,
+    summary: 'Walk the house and wire it room by room: the closet, the office, the living room. Day two brings five service calls.',
+    about: 'This time students walk the house. They make a character, ring Manolo\'s bell, and cable the closet (modem, router, two wall jacks), then the office and the living room, each with its own switch. They find the router\'s page from the office PC, set up Wi-Fi with a guest network, the address plan, the pool and three reservations, then plug a laptop into each managed switch to give it a name, a fixed address and loop protection. On day two there are five service calls, each in the room where it is happening, then six questions on the porch.',
+    skills: ['Cable runs and wall jacks', 'Router and switch setup', 'Guest Wi-Fi', 'Static and reserved addresses', 'Troubleshooting on site'],
+  },
+  {
+    slug: 'manolo-squishy-mafia',
+    subject: 'it-networking',
+    status: 'live',
+    file: 'networking/manolo-squishy-mafia',
+    title: 'OG Manolo\'s house 4: the Squishy Mafia',
+    kind: 'walk',
+    minutes: 75,
+    summary: 'Someone is trying the camera login. Find the five holes, buy the right gear on a budget, and lock the house network down.',
+    about: 'A gray van has been across the street for three days, something tried the camera recorder\'s login 400 times last night, and the tablet keeps joining a second "Casa Manolo". Students walk the house and the block, read the evidence and name the five holes. Then they drive to the store, buy the right gear under $350, and bring it home: cable the camera rack, give the switch a fixed address and a cameras VLAN, close the port forwards, UPnP and remote admin on the router, build an isolated cameras network and move the Wi-Fi to WPA3. They harden the recorder, set up a nightly backup, check it with SHA-256, and get the tablet off the evil twin.',
+    skills: ['Port forwards, UPnP and remote admin', 'VLANs and network isolation', 'PoE switches', 'Evil twin Wi-Fi', 'Backups and hash checks', 'Working to a budget'],
+  },
+  {
+    slug: 'seized-drive-forensics',
+    subject: 'it-networking',
+    status: 'live',
+    file: 'networking/seized-drive-forensics',
+    title: 'The Seized Drive: a digital forensics case',
+    kind: 'lab',
+    minutes: 50,
+    summary: 'Patient records were stolen from a clinic. Keep the chain of custody, prove your copy with hashes, read the logs and write the findings.',
+    about: 'The hacker has been caught, and now students have to prove it the legal way. He stole patient records from the Northside Clinic, and they have his seized laptop and a signed warrant. They keep the chain of custody, prove their forensic copy is exact with SHA-256 hashes, read the logs, catch the file whose hash gives it away, trace where 48 MB left the network, put the events in order, and close the case with a findings report they can download. There is no hacking back, and the victims\' data is never shown.',
+    skills: ['Chain of custody', 'SHA-256 and integrity', 'Reading access logs', 'Public and private addresses, WHOIS', 'Building a timeline', 'Writing a findings report'],
+  },
+];

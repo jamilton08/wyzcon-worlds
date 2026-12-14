@@ -1,0 +1,17 @@
+/**
+ * Every course file, in the order the site lists them inside each subject.
+ * `npm run new-course` adds the line for you. src/data/courses/_template.js explains the fields.
+ */
+import networkingFundamentals from './networking-fundamentals.js';
+import cybersecurityBasics from './cybersecurity-basics.js';
+import gameDesignPython from './game-design-python.js';
+import dataAiLiteracy from './data-ai-literacy.js';
+import algebra1 from './algebra-1.js';
+
+export const COURSES = [
+  networkingFundamentals,
+  cybersecurityBasics,
+  gameDesignPython,
+  dataAiLiteracy,
+  algebra1,
+];

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Nav, Footer, useTitle } from '../Layout.jsx';
-import { TRACKS, findWorld } from '../../data/worlds.js';
+import { SUBJECTS, chapterByRef, liveChapters } from '../../data/catalog.js';
 import { call, token, assignmentLink } from './api.js';
 import { canDoCrypto, makeKey, usable, lock, newRecoveryCode, remember } from './keys.js';
 
@@ -24,7 +24,7 @@ export default function Teach() {
         <div className="page-head"><div className="wrap teach-head">
           <div>
             <h1>For teachers</h1>
-            <p>Assign a world to a class with one link. Results come back sealed, and only you can open them.</p>
+            <p>Assign a chapter to a class with one link. Results come back sealed, and only you can open them.</p>
           </div>
           {me && <div className="teach-who"><span>{me.email}</span><button type="button" className="btn btn-line" onClick={signOut}>Sign out</button></div>}
         </div></div>
@@ -160,7 +160,7 @@ function KeySetup({ onDone }) {
 }
 
 const when = (iso) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-export const worldTitle = (slug) => { const [t, w] = String(slug).split('/'); const hit = findWorld(t, w); return hit ? hit.world.title : slug; };
+export const worldTitle = (ref) => { const ch = chapterByRef(ref); return ch ? ch.title : ref; };
 
 function Dashboard() {
   const [rows, setRows] = useState(null);
@@ -168,6 +168,11 @@ function Dashboard() {
   const load = () => call('GET', '/api/assignments/').then(setRows).catch((e) => setProblem(e.message));
   useEffect(() => { load(); }, []);
   return (
+    <>
+    <div className="teach-courses-bar">
+      <p><strong>Your courses.</strong> Build a course from the chapters, with your own syllabus, and assign from it.</p>
+      <a className="btn btn-solid" href="/teach/courses">My courses</a>
+    </div>
     <div className="teach-grid">
       <NewAssignment onMade={load} />
       <section aria-label="Your assignments">
@@ -178,12 +183,26 @@ function Dashboard() {
         {rows && rows.map((a) => <AssignmentRow key={a.id} a={a} onChange={load} />)}
       </section>
     </div>
+    </>
   );
 }
 
+/** ?assign=<chapter slug> (from a course page) picks that chapter and brings the form into view. */
+function startingChapter() {
+  const asked = chapterByRef(new URLSearchParams(window.location.search).get('assign'));
+  return asked && asked.file ? asked.file : liveChapters()[0].file;
+}
+
 function NewAssignment({ onMade }) {
-  const first = `${TRACKS[0].slug}/${TRACKS[0].units[0].worlds[0].slug}`;
-  const [f, setF] = useState({ world: first, title: '', class_label: '', due: '' });
+  const [f, setF] = useState(() => ({ world: startingChapter(), title: '', class_label: '', due: '' }));
+  const form = useRef(null);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('assign') && form.current) {
+      form.current.scrollIntoView({ block: 'start' });
+      const cls = form.current.querySelector('input');
+      if (cls) cls.focus({ preventScroll: true });
+    }
+  }, []);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -196,19 +215,22 @@ function NewAssignment({ onMade }) {
     setBusy(false);
   };
   return (
-    <form className="card-form" onSubmit={submit}>
+    <form className="card-form" onSubmit={submit} ref={form} id="new-assignment">
       <h2>New assignment</h2>
-      <Field label="World">
+      <Field label="Chapter">
         <select value={f.world} onChange={set('world')}>
-          {TRACKS.map((t) => (
-            <optgroup key={t.slug} label={t.title}>
-              {t.units.flatMap((u) => u.worlds.map((w) => <option key={w.slug} value={`${t.slug}/${w.slug}`}>{w.title}</option>))}
-            </optgroup>
-          ))}
+          {SUBJECTS.map((s) => {
+            const list = liveChapters().filter((c) => c.subject === s.slug);
+            return list.length ? (
+              <optgroup key={s.slug} label={s.title}>
+                {list.map((c) => <option key={c.slug} value={c.file}>{c.title}</option>)}
+              </optgroup>
+            ) : null;
+          })}
         </select>
       </Field>
       <Field label="Class" hint="Students see this on the assignment page. For example: Period 3."><input value={f.class_label} onChange={set('class_label')} maxLength={80} /></Field>
-      <Field label="Title" hint="Optional. Leave empty to use the world's own title."><input value={f.title} onChange={set('title')} maxLength={160} /></Field>
+      <Field label="Title" hint="Optional. Leave empty to use the chapter's own title."><input value={f.title} onChange={set('title')} maxLength={160} /></Field>
       <Field label="Due" hint="Optional. Shown to students; late results still arrive."><input type="datetime-local" value={f.due} onChange={set('due')} /></Field>
       <Problem>{problem}</Problem>
       <button className="btn btn-solid" disabled={busy}>{busy ? 'Making it…' : 'Make assignment'}</button>

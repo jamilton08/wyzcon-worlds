@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { Nav, Footer, useTitle } from './Layout.jsx';
 import SpinningHat from './SpinningHat.jsx';
-import WorldCard from './WorldCard.jsx';
+import { ChapterCard, CourseCard } from './Cards.jsx';
 import { BRAND, mailto } from './brand.js';
-import { COMING, FEATURED, KINDS, allWorlds, worldShot } from '../data/worlds.js';
+import { COMING, FEATURED, KINDS, chapterBySlug, chapterShot, liveChapters, normalizeCourse, visibleCourses } from '../data/catalog.js';
 
 /**
  * The live town in the hero, with the Wyzcon hat turning on top of its screen.
@@ -49,10 +49,11 @@ function Town() {
 
 export default function Landing() {
   useTitle('');
-  const worlds = allWorlds();
-  const featured = FEATURED.map((slug) => worlds.find((x) => x.world.slug === slug)).filter(Boolean);
-  const count = (kind) => worlds.filter((x) => x.world.kind === kind).length;
-  const sample = (kind) => worlds.find((x) => x.world.kind === kind);
+  const chapters = liveChapters();
+  const featured = FEATURED.map(chapterBySlug).filter(Boolean);
+  const courses = visibleCourses().filter((c) => c.status === 'live').map(normalizeCourse);
+  const count = (kind) => chapters.filter((c) => c.kind === kind).length;
+  const sample = (kind) => chapters.find((c) => c.kind === kind);
   const custom = mailto('A custom world for my class');
 
   return (
@@ -69,7 +70,7 @@ export default function Landing() {
                 students never make an account.
               </p>
               <p className="hero-actions">
-                <a className="btn btn-bright" href="/worlds">Browse the worlds</a>
+                <a className="btn btn-bright" href="/courses">Browse the courses</a>
                 <a className="btn btn-line" href="#teachers">For teachers</a>
               </p>
             </div>
@@ -84,8 +85,8 @@ export default function Landing() {
               {['walk', 'lab'].map((k) => {
                 const s = sample(k);
                 return (
-                  <a className="kind-row" key={k} href={`/worlds?kind=${k}`}>
-                    {s && <img src={worldShot(s.world)} alt="" loading="lazy" width="640" height="400" />}
+                  <a className="kind-row" key={k} href={`/chapters?kind=${k}`}>
+                    {s && <img src={chapterShot(s)} alt="" loading="lazy" width="640" height="400" />}
                     <span>
                       <strong>{KINDS[k].label}</strong>
                       <span>{KINDS[k].blurb}</span>
@@ -107,13 +108,28 @@ export default function Landing() {
           <div className="wrap">
             <div className="band-head">
               <div>
+                <h2>Courses are journeys</h2>
+                <p className="lede">A course is a few journeys, and a journey is one story told in chapters. Every chapter can also be assigned on its own.</p>
+              </div>
+              <a className="btn btn-solid" href="/courses">See every course</a>
+            </div>
+            <div className="course-cards">
+              {courses.map((c) => <CourseCard key={c.slug} course={c} />)}
+            </div>
+          </div>
+        </section>
+
+        <section className="band">
+          <div className="wrap">
+            <div className="band-head">
+              <div>
                 <h2>Start with these four</h2>
                 <p>They are the four doors in the town at the top of this page.</p>
               </div>
-              <a className="btn btn-solid" href="/worlds">See all {worlds.length} worlds</a>
+              <a className="btn btn-solid" href="/chapters">See all {chapters.length} chapters</a>
             </div>
             <div className="cards cards-4">
-              {featured.map((x) => <WorldCard key={x.world.slug} track={x.track} world={x.world} number={null} />)}
+              {featured.map((c) => <ChapterCard key={c.slug} chapter={c} />)}
             </div>
             <div className="coming">
               <h3>Coming next</h3>
@@ -124,7 +140,7 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="band" id="teachers">
+        <section className="band band-white" id="teachers">
           <div className="wrap">
             <h2>For teachers: where this stands</h2>
             <p className="lede">{BRAND.name} is new. This is what works today and what is being built.</p>
@@ -132,12 +148,13 @@ export default function Landing() {
               <div className="status-col status-now">
                 <h3>Today</h3>
                 <ul>
-                  <li>Every world in the catalog is open. Share the link and your class can play.</li>
+                  <li>Every chapter in the catalog is open. Share the link and your class can play.</li>
                   <li>Students type a name to start. There is no account, sign-in or email.</li>
-                  <li>Opened from the catalog, a world runs in practice mode: students see their score, and their name and work stay in the browser.</li>
+                  <li>Opened from the catalog, a chapter runs in practice mode: students see their score, and their name and work stay in the browser.</li>
                   <li>Progress saves in the browser. A student can also download a save file and continue on another computer.</li>
                   <li>Teacher accounts, by invite while this is new. <a href="/teach">Sign in or create one.</a></li>
-                  <li>Assign a world to a class with one link. Results come back sealed, and only you can open them.</li>
+                  <li>Assign a chapter to a class with one link. Results come back sealed, and only you can open them.</li>
+                  <li>Make your own course from the chapters, with your own syllabus.</li>
                 </ul>
               </div>
               <div className="status-col status-next">

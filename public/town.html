@@ -11,7 +11,7 @@
   file in an iframe, so its styles and keys stay out of the site's way.
 
   To change which worlds the doors open, edit DOORS below. `npm run check` makes sure every
-  door still points at a world that exists in src/data/worlds.js.
+  door still points at a chapter that exists in src/data/chapters/.
 -->
 <style>
   :root { color-scheme: light; }
@@ -1147,13 +1147,13 @@
 <script>
 /* The four doors. `href` is the world's page on the site. */
 const DOORS = {
-  rivera: { href: '/worlds/networking/home-network-setup', title: 'Set up the Rivera home network', kind: 'Lab', minutes: 50,
+  rivera: { href: '/chapters/home-network-setup', title: 'Set up the Rivera home network', kind: 'Lab', minutes: 50,
     text: 'A family just moved in and the internet company left the modem on the floor. Cable it up, set up the Wi-Fi and the router, then take four service calls.' },
-  manolo: { href: '/worlds/networking/manolo-house-network', title: 'OG Manolo\'s house: wire the whole thing', kind: 'Walkable world', minutes: 60,
+  manolo: { href: '/chapters/manolo-house-network', title: 'OG Manolo\'s house: wire the whole thing', kind: 'Walkable world', minutes: 60,
     text: 'The same job, but you walk the house: the closet, the office, the living room. Each room has its own switch, and every service call happens where the problem is.' },
-  clinic: { href: '/worlds/networking/seized-drive-forensics', title: 'The Seized Drive: a digital forensics case', kind: 'Lab', minutes: 50,
+  clinic: { href: '/chapters/seized-drive-forensics', title: 'The Seized Drive: a digital forensics case', kind: 'Lab', minutes: 50,
     text: 'Patient records were stolen from the Northside Clinic. You have the laptop and a warrant. Prove what happened with hashes, logs and a timeline.' },
-  studio: { href: '/worlds/computer-science/save-point-build-a-game', title: 'Save Point: build a game that remembers', kind: 'Lab', minutes: 60,
+  studio: { href: '/chapters/save-point-build-a-game', title: 'Save Point: build a game that remembers', kind: 'Lab', minutes: 60,
     text: 'Build a dungeon game from blocks, watch each rule turn into Python you can edit, then save it, load it and fix two real save bugs.' },
 };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

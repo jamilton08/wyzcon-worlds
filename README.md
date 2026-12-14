@@ -60,42 +60,96 @@ kit/
   starters/              two working worlds to copy when you start a new one
   selftest.html          tests the kit in a browser
 public/
-  world-files/<track>/   the worlds: one self-contained HTML file each
-  shots/                 one card picture per world (960 x 600 JPG)
+  world-files/<folder>/  the chapters: one self-contained HTML file each
+  shots/                 one card picture per chapter (960 x 600 JPG)
   wizzy.png, wizzy-96.png, favicon.png, apple-touch-icon.png    Wizzy, the mascot
   town.html              the walkable town on the home page
   kit3d/                 the 3D view: the renderer, and three.js copied in by npm install
 src/
-  data/worlds.js         THE CATALOG: tracks, units, worlds. The whole site reads this.
-  site/                  the pages: Landing, Catalog, WorldPage, and site.css
+  data/catalog.js        THE CATALOG: reads the three below, and the helpers every page uses
+  data/subjects.js       the four subjects
+  data/chapters/         every chapter, built or planned, one file per subject
+  data/courses/          one file per course: its syllabus and journeys (_template.js explains)
+  site/                  the pages: Landing, Courses, CoursePage, Syllabus, Chapters, ChapterPage, site.css
+  site/teach/            teachers: sign-in, assignments, grader, and their own courses
   site/hat.js            the spinning Wyzcon hat
   site/brand.js          name, company, contact email
 scripts/
   port-lesson.mjs        bring a TechHub lesson over
   update-kit.mjs         re-copy the kits into every world
   check.mjs              npm run check
+  new-course.mjs         npm run new-course: start a course file
   copy-three.mjs         copies three.js into public/kit3d/vendor after npm install
 docs/ROADMAP.md
 wrangler.jsonc           how Cloudflare serves the site
 ```
 
-Pages are `/`, `/worlds` and `/worlds/<track>/<world>`. `src/main.jsx` is the whole router.
+Pages are `/`, `/courses`, `/courses/<course>`, `/chapters` and `/chapters/<chapter>`, plus the
+teacher pages under `/teach`. `src/main.jsx` is the whole router. The old `/worlds` addresses
+forward to the new ones.
 
-## Add a world
+## How the catalog fits together
+
+```
+Subject    IT and networking, Computer science, Data science, Mathematics
+ └ Course     a syllabus and an ordered list of journeys      src/data/courses/<slug>.js
+    └ Journey    one story arc, usually one unit
+       └ Chapter    one world or lab, the thing a teacher assigns    src/data/chapters/<subject>.js
+```
+
+A chapter lives once, in `src/data/chapters/`, and any number of courses list it by its slug.
+"OG Manolo's house 4" is the last chapter of Networking fundamentals and the first of
+Cybersecurity basics. A chapter page follows the course it was opened from (`?course=`).
+
+A chapter is `live` (built: it has a file and a picture) or `planned` (on the map, not built:
+it needs only a title, kind and summary). A course is `live` or `draft`. Drafts, and planned
+chapters that no live course lists, are hidden on the public site. They show in `npm run dev`,
+and on the live site after you open any page with `?drafts=1` (`?drafts=0` hides them again).
+Use drafts to map a course before it's built.
+
+### Start a course
+
+```
+npm run new-course -- algebra-2 mathematics "Algebra II"
+```
+
+That makes `src/data/courses/algebra-2.js` as a draft from `_template.js` and lists it in
+`src/data/courses/index.js`. Fill in the syllabus (overview, outcomes, prerequisites, story,
+framework, credits), the journeys and their chapters. Each chapter in a journey can carry a
+`beat`: one line of what happens in the story at that point. Chapters that don't exist yet go in
+`src/data/chapters/<subject>.js` as `status: 'planned'`.
+
+If the course follows a list of standards, put it in `standards` and tag chapters with codes.
+The syllabus then shows which standards have a chapter and which are still open.
+
+Set `status: 'live'` when students may see it. A live course needs at least one built chapter
+and no empty journeys; `npm run check` says so if not.
+
+### Teachers' own courses
+
+Signed-in teachers can build their own courses at `/teach/courses`: from blank, or as a copy of
+a catalog course. They pick built chapters, put them in journeys, write their own syllabus, and
+assign chapters straight from it. These courses live in the API (`/api/courses/`), are private to
+the teacher, and use the same shape as a course file, so the same `Syllabus` page shows both.
+
+## Add a chapter
 
 1. Get the file in place. For a TechHub lesson:
    `node scripts/port-lesson.mjs path/to/lesson.html --course networking`
    and fix any `REVIEW` lines it prints. For a new world, copy a file from `kit/starters/`
-   into `public/world-files/<track>/<slug>.html`.
-2. Add it to a unit in `src/data/worlds.js`: `slug`, `title`, `kind` (`walk` or `lab`),
-   `minutes`, `summary` (one line for the card), `about` (a paragraph for its page), `skills`.
+   into `public/world-files/<folder>/<slug>.html`.
+2. Add it to `src/data/chapters/<subject>.js` (or change its planned entry): `slug`, `subject`,
+   `status: 'live'`, `file: '<folder>/<slug>'`, `title`, `kind` (`walk` or `lab`), `minutes`,
+   `summary` (one line for the card), `about` (a paragraph for its page), `skills`, and
+   optionally `standards`. Never change `file` once teachers may have assigned the chapter:
+   assignments store it.
 3. Add its card picture at `public/shots/<slug>.jpg`: a screenshot of the most visual part of
    the world, 16:10, saved at 960 x 600.
-4. `npm run check`.
+4. List it in a course's journey, then `npm run check`.
 
-To change which worlds the town's doors open, edit `DOORS` in `public/town.html`. To change
-the four worlds on the home page, edit `FEATURED` in `src/data/worlds.js`. The check makes
-sure both point at worlds that exist.
+To change which chapters the town's doors open, edit `DOORS` in `public/town.html`. To change
+the four chapters on the home page, edit `FEATURED` in `src/data/catalog.js`. The check makes
+sure both point at built chapters.
 
 ## Change a kit
 

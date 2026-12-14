@@ -9,7 +9,8 @@
     "build": "npm run check && vite build",
     "preview": "vite preview",
     "check": "node scripts/check.mjs",
-    "kits": "node scripts/update-kit.mjs"
+    "kits": "node scripts/update-kit.mjs",
+    "new-course": "node scripts/new-course.mjs"
   },
   "dependencies": {
     "@fontsource-variable/oxanium": "^5.3.1",
