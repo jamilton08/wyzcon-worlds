@@ -20,7 +20,8 @@ export function Nav({ here }) {
       <div className="wrap nav-row">
         <a className="brand" href="/"><Wizzy /><span>{BRAND.name}</span></a>
         <nav aria-label="Site">
-          <a href="/worlds" aria-current={here === 'worlds' ? 'page' : undefined}>Worlds</a>
+          <a href="/courses" aria-current={here === 'courses' ? 'page' : undefined}>Courses</a>
+          <a href="/chapters" aria-current={here === 'chapters' ? 'page' : undefined}>Chapters</a>
           <a href="/#teachers">For teachers</a>
           <a href="/#custom">Custom worlds</a>
           <a href="/teach" aria-current={here === 'teach' ? 'page' : undefined}>Teacher sign-in</a>

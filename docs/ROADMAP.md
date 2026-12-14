@@ -12,13 +12,20 @@ Five steps. Each one ships something a teacher can use.
 
 What step 1 does not have, on purpose: accounts, a server, payments, result files.
 
+**Since then: courses.** The catalog is now subjects → courses → journeys → chapters. A course
+is a syllabus plus journeys (one story arc each); a chapter is one world and can sit in many
+courses. Three live courses (Networking fundamentals, Cybersecurity basics, Game design with
+Python) use the eight built chapters. Algebra I and Data and AI literacy are drafts, for mapping.
+Teachers can build their own courses from the chapters at `/teach/courses`. See "How the
+catalog fits together" in the README.
+
 ## 2. Teachers
 
 **2a is built:** accounts (by invite), a grading key per teacher, assignment links, sealed
 results and the grader. The server is `jamilton08/wyzcon-api`; the design and what is left
 are in `docs/STEP-2-TEACHERS.md`. Still open from 2a: changing to a new grading key, password
-reset and email, a privacy notice, and a test on real school devices. 2b (teams and the live
-board) is not started. The notes below are the original plan.
+a privacy notice, and a test on real school devices. 2b (teams and the live board): the
+server half is on a pull request in wyzcon-api; the site half is not built. The notes below are the original plan.
 
 A teacher signs up, assigns a world to a class with a link, and gets results back.
 

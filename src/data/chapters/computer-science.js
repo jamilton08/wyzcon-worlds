@@ -1,0 +1,40 @@
+/** Computer science chapters. See src/data/chapters/it-networking.js for what each field means. */
+
+export default [
+  {
+    slug: 'save-point-build-a-game',
+    subject: 'computer-science',
+    status: 'live',
+    file: 'computer-science/save-point-build-a-game',
+    title: 'Save Point: build a game that remembers',
+    kind: 'lab',
+    minutes: 60,
+    summary: 'Build a dungeon game from blocks, watch each rule turn into Python, then save it, load it and fix two real save bugs.',
+    about: 'Students build a dungeon game from drag-and-drop pieces, snap rule blocks onto them, and watch every rule turn into a Python function they can edit. They play it while the whole game shows up as one state dict, then save, quit, load, and change a save file by hand. They fix two real save bugs in Python (a quick save that shares memory, and an infinite-coin glitch), write the rulebook, and take the game home as a .py file.',
+    skills: ['Functions and conditionals', 'State as a dict', 'JSON save files', 'Copies and references', 'Debugging'],
+  },
+  {
+    slug: 'stat-check-game-database',
+    subject: 'computer-science',
+    status: 'live',
+    file: 'computer-science/stat-check-game-database',
+    title: 'Stat Check: every game is a database',
+    kind: 'lab',
+    minutes: 60,
+    summary: 'Play an RPG while watching every read and write, build its tables, then query the game with SELECT, WHERE and JOIN.',
+    about: 'The follow-up to Save Point. Students play a small RPG while watching every read and write it makes, then build the monster and stage tables themselves, write one rule function that works for every row, and query the game with SELECT, WHERE and JOIN. They fix two real bugs (goblins that share one body, and a free potion), sketch the tables for a game of their own, and take the game home as a Python file and a SQL database.',
+    skills: ['Tables, rows and columns', 'SELECT, WHERE and JOIN', 'INSERT and UPDATE', 'One function for every row', 'Debugging shared data'],
+  },
+  {
+    slug: 'smart-moves-game-ai',
+    subject: 'computer-science',
+    status: 'live',
+    file: 'computer-science/smart-moves-game-ai',
+    title: 'Smart Moves: build a game AI',
+    kind: 'lab',
+    minutes: 60,
+    summary: 'Give danger a number, score every move and pick the best one. Then code a castle guard and try to sneak past it.',
+    about: 'Every enemy that ever chased a player was a few lines of code answering two questions: what can I sense, and where should I go? Students start where game AI started, then build a brain for a small robot: give danger a number, write if / elif / else rules, score every possible move and pick the best one. They code a castle guard that switches between patrol, chase, search and flee, then try to sneak past it. They decide how intelligent it really is, design an AI character of their own, and take the brain home as a Python file.',
+    skills: ['if / elif / else', 'Scoring moves', 'State machines', 'Sense, think, act', 'What "AI" means in a game'],
+  },
+];

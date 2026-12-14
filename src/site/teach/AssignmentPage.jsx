@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Nav, Footer, useTitle } from '../Layout.jsx';
-import { findWorld, worldFile } from '../../data/worlds.js';
+import { chapterByRef, chapterFile, isLive } from '../../data/catalog.js';
 import { API } from './api.js';
 
 /**
@@ -30,14 +30,15 @@ export default function AssignmentPage({ code }) {
       .catch(() => setProblem('Could not reach Wyzcon Worlds. Check your connection and reload the page.'));
   }, [code]);
 
-  const hit = a ? findWorld(...String(a.world).split('/')) : null;
+  const chapter = a ? chapterByRef(a.world) : null;
+  const hit = chapter && isLive(chapter) ? { world: chapter } : null;
   const fullscreen = () => { const el = frame.current; if (!el) return; if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen(); };
 
   let message = null;
   if (problem) message = problem;
   else if (a === undefined) message = 'Opening your assignment…';
   else if (a === null) message = 'There is no assignment with this code. Check the link your teacher gave you.';
-  else if (!hit) message = 'This assignment points at a world that is no longer in the catalog. Tell your teacher.';
+  else if (!hit) message = 'This assignment points at a chapter that is no longer in the catalog. Tell your teacher.';
   else if (!a.open) message = 'This assignment is closed. Ask your teacher if you still need to turn it in.';
 
   return (
@@ -58,7 +59,7 @@ export default function AssignmentPage({ code }) {
               <div className="practice assigned"><div className="wrap">Assigned by your teacher. Type your name, do the work, and your result is sent to your teacher when you finish. Only your teacher can open it.</div></div>
               <div className={`world-frame${loaded ? ' is-loaded' : ''}`}>
                 {!loaded && <div className="world-wait">Loading the world…</div>}
-                <iframe ref={frame} src={worldFile(hit.track, hit.world)} title={a.title || hit.world.title} allow="fullscreen; clipboard-write" onLoad={() => setLoaded(true)} />
+                <iframe ref={frame} src={chapterFile(hit.world)} title={a.title || hit.world.title} allow="fullscreen; clipboard-write" onLoad={() => setLoaded(true)} />
               </div>
             </>
           )}

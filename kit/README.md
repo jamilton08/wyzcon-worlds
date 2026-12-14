@@ -35,7 +35,7 @@ Register the world once at load:
 WYZ.lesson({ id: 'home-network-setup', title: 'Set up the Rivera home network', version: '1.0', course: 'networking', possible: 100 });
 ```
 
-`id` must equal the world's `slug` in `src/data/worlds.js`, and `course` its track. Bump
+`id` must equal the chapter's `slug` in `src/data/chapters/`, and `course` its folder. Bump
 `version` when the scoring changes so old results can be told apart.
 
 ## Assignments for one student (new in 2.1)
@@ -207,12 +207,12 @@ such as "IT Network" are worth renaming to the Wyzcon track.
 
 ## Checklist before a world ships
 
-- [ ] `WYZ.lesson` id equals the slug in `src/data/worlds.js`; the title matches the card
+- [ ] `WYZ.lesson` id equals the slug in `src/data/chapters/`; the title matches the card
 - [ ] Name required; `WYZ.start` called from the Start button
 - [ ] `WYZ.log` on the meaningful actions
 - [ ] `WYZ.endScreen` with `earned`, `possible`, and `sections` when there are parts
 - [ ] Saved halfway, reloaded, resumed, finished: the result card shows "Resumed: 1 time from a save"
 - [ ] Played through once in practice mode: the card shows the score and no download button
 - [ ] Looks right at 390px and inside the site's frame; keyboard works end to end
-- [ ] File in `public/world-files/<track>/`, entry in `src/data/worlds.js`, picture in `public/shots/`
+- [ ] File in `public/world-files/<folder>/`, entry in `src/data/chapters/<subject>.js`, listed in a course, picture in `public/shots/`
 - [ ] `npm run check` passes
