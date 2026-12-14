@@ -19,6 +19,7 @@ export default {
     'Close common holes in a home network: port forwards, UPnP, remote admin and weak Wi-Fi.',
     'Explain how a request reaches a server: private and public addresses, NAT, DNS and routing.',
     'Use ipconfig, ping, nslookup and tracert to find where a connection breaks.',
+    'Explain what the cloud is: load balancers, scaling, availability zones, what it costs, and IaaS, PaaS and SaaS.',
   ],
   prerequisites: 'None.',
   story: 'You are the person the neighborhood calls when the internet stops working. It starts with one family\'s new apartment, moves to their new house, and ends at OG Manolo\'s place, where someone is trying to get in. Then the Riveras\' son asks where his homework goes when he clicks Submit, and you follow it all the way there.',
@@ -43,7 +44,7 @@ export default {
       story: 'Diego Rivera wants to know where his homework goes when he clicks Submit. The answer is a long way past the router.',
       chapters: [
         { chapter: 'past-the-router', beat: 'One click, followed out of the house: NAT, DNS and three routers to a data center in Virginia.' },
-        { chapter: 'inside-the-cloud', beat: 'Sunday night, two minutes before the deadline, the homework site fails for everyone at once.' },
+        { chapter: 'inside-the-cloud', beat: 'Sunday night, two minutes before the deadline, the homework site fails for everyone at once. Go behind the data center door.' },
       ],
     },
   ],
