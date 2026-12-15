@@ -1,5 +1,5 @@
 /*
- * WYZCON BALANCE  v1.0: an equation on a balance scale, for the scales in a world (world kit 0.14).
+ * WYZCON BALANCE  v1.1: an equation on a balance scale, for the scales in a world (world kit 0.14).
  *
  * A sack weighs x and a block weighs 1, so 2x + 3 = 11 is two sacks and three blocks on the left
  * pan and eleven blocks on the right. The student walks to a pan, presses E, and takes blocks
@@ -31,11 +31,14 @@
  *   b.equation()   the scale as text: '2x + 3 = 11', or '2x < 11' while it is tipped
  *   b.steps        [{ from, move, to, fair }]   b.solved   b.value   b.fair   b.level
  *   b.save() / b.reset() / b.attach(world) / b.draw()
+ *   b.spec('left' | 'right' | 'post')   that part's card as data ({ title, html, buttons }), without
+ *        opening it, and b.note, the last message: for a page that shows the controls its own way
+ *        (the lecture slides do). Its world only needs balance(id, drawing); card() can do nothing.
  *   WYZBalance.side([2, 3]) -> '2x + 3'    WYZBalance.version
  */
 (function (root) {
   'use strict';
-  var VERSION = '1.0';
+  var VERSION = '1.1';
   var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
   var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many || one + 's'); };
   function sideText(s, letter) {
@@ -162,6 +165,11 @@
     function card(part) {
       if (!world) return;
       open = part;
+      var spec = specFor(part);
+      spec.onClose = function () { open = null; };
+      world.card(spec);
+    }
+    function specFor(part) {
       var eq = '<p class="wb-eq' + (tiltOf() ? ' tipped' : '') + '">' + esc(st.solved ? letter + ' = ' + api.value : eqOf(st.L, st.R)) + '</p>' + (note ? '<p class="wb-note">' + esc(note) + '</p>' : '');
       var spec;
       if (part === 'post') {
@@ -179,12 +187,13 @@
         }
         spec = { title: (part === 'left' ? 'Left' : 'Right') + ' pan: ' + (s[0] || s[1] ? [s[0] ? plural(s[0], 'sack') : '', s[1] ? plural(s[1], 'block') : ''].filter(Boolean).join(' and ') : 'empty'), html: eq + stepsHtml(2), buttons: b };
       }
-      spec.onClose = function () { open = null; };
-      world.card(spec);
+      return spec;
     }
 
     api = {
       use: function (part) { note = ''; card(part); },
+      spec: function (part) { return specFor(part); },
+      get note() { return note; },
       equation: function () { return eqOf(st.L, st.R); },
       get steps() { return st.steps.slice(); },
       get solved() { return st.solved; },

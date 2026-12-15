@@ -20,8 +20,9 @@ npm run materials -- local first-landing-vectors    build and put in wrangler's 
 ```
 
 In a source, `<!-- WYZ THEME -->` becomes the embedded fonts, theme and backdrop script,
-`<!-- WYZ DECK -->` the slide deck, `<!-- WYZ VECTORS -->` the vector board and `<!-- WYZ PY -->` the
-small Python. A lecture is its slides plus a `WIDGETS` object, ending with
+`<!-- WYZ DECK -->` the slide deck, `<!-- WYZ VECTORS -->` the vector board, `<!-- WYZ PY -->` the
+small Python, and `<!-- WYZ TOOL name -->` any toolbox piece (`<!-- WYZ TOOL wyz-balance -->` puts the
+balance scale's rules in, so a slide's scale follows the world's rules exactly). A lecture is its slides plus a `WIDGETS` object, ending with
 `WYZDeck.start({ widgets: WIDGETS })`; the header of `_shared/deck.js` lists the helpers. A
 `data-widget="py"` around a `<textarea>` of code is a Python box that really runs. The build refuses anything loaded from the web, so
 every file works offline and inside the site's locked-down viewer (scripts run; the site's storage
@@ -29,5 +30,5 @@ can't be reached). List each built file on its chapter as `resources` in `src/da
 
 When a chapter's numbers change, its answer key changes with it: every number in an answer key
 comes from that chapter's HTML file. Slides use different numbers from the world on purpose, so
-they teach the idea without handing out the world's answers. First Landing and Rover Trials are
-the examples.
+they teach the idea without handing out the world's answers. First Landing, Rover Trials and
+Terms that move are the examples.

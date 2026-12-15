@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terms that move · Lecture slides · Wyzcon Worlds</title>
+<!--
+  Lecture slides for Terms that move: reading an equation (Algebra I · Linear equations ·
+  chapter 1). Teacher material: served only to signed-in teachers
+  (R2 teachers/reading-an-equation/lecture.html).
+  Build: npm run materials -- build reading-an-equation. The build embeds the fonts, the theme,
+  the shared deck and the balance scale's rules (public/toolbox/wyz-balance.js), so the scales on
+  these slides follow exactly the rules of the world's scale, in one file that works offline.
+  The numbers on these slides are different from the world's on purpose.
+-->
+<!-- WYZ THEME -->
+<!-- WYZ DECK -->
+<style>
+.scale-w { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.scale-w svg { width: 100%; height: auto; max-height: min(calc(100vh - 330px), 52vh); display: block; background: var(--white); border: 2px solid var(--midnight); box-shadow: var(--step) var(--step) 0 var(--midnight); }
+.scale-ctrl h4 { font-family: var(--display); font-size: 0.8em; margin: 0.5em 0 0.25em; color: var(--soft); }
+.scale-ctrl h4:first-child { margin-top: 0; }
+.scale-ctrl .toolrow { margin: 0; }
+.scale-ctrl .btn { font-size: 0.8em; }
+.scale-msg { min-height: 2.6em; margin: 0.6em 0 0; font-family: var(--body); font-size: 0.85em; line-height: 1.4; }
+.scale-log { margin: 0.4em 0 0; padding-left: 1.3em; font-size: 0.82em; }
+.scale-log li.guess { color: var(--bad); }
+.scale-log b { font-family: var(--mono); }
+.parts { display: grid; grid-template-columns: repeat(5, auto); justify-content: start; column-gap: 0.5em; row-gap: 0.2em; align-items: end; }
+.parts .eq { font-family: var(--mono); font-weight: 800; font-size: clamp(34px, 5.4vw, 84px); line-height: 1; padding: 0.08em 0.18em; }
+.parts .eq.c { color: var(--violet-deep); background: #ede9fe; }
+.parts .eq.k { color: #a16207; background: #fef3c7; }
+.parts .eq.r { color: #0f766e; background: #ccfbf1; }
+.parts .lab { align-self: start; font-size: 0.8em; color: var(--soft); max-width: 13ch; line-height: 1.25; }
+.parts .lab b { display: block; color: var(--ink); }
+.why-table { width: 100%; border-collapse: collapse; }
+.why-table td { padding: 0.35em 0.6em; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.why-table td:first-child { font-family: var(--mono); font-weight: 800; font-size: 1.15em; white-space: nowrap; }
+.why-table td:last-child { color: var(--soft); }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- 1 ─────────────────────────────────────────────── -->
+<section class="slide dark" data-title="Terms that move" data-facets="dark">
+  <div class="frame"><div class="title-wrap">
+    <div>
+      <p class="kicker">Algebra I · Linear equations · Chapter 1</p>
+      <h1>Terms that move</h1>
+      <p class="sub">A scale doesn’t lie: level means equal. Today, equations you can walk around, and the moves that keep them true.</p>
+    </div>
+    <svg viewBox="0 0 400 300" role="img" aria-label="A low-poly balance scale, level, with two sacks and three blocks on the left pan and eleven blocks on the right">
+      <polygon points="150,286 250,286 236,270 164,270" fill="#5c3b1e"/><rect x="194" y="78" width="12" height="194" fill="#8a5a30"/><polygon points="194,78 206,78 206,272 200,272" fill="#6b4423"/>
+      <rect x="40" y="70" width="320" height="12" fill="#6b4423"/><rect x="40" y="70" width="320" height="4" fill="#a8743f"/><circle cx="200" cy="76" r="10" fill="#ffd84d"/>
+      <g stroke="#e6dcbe" stroke-width="2"><line x1="46" y1="80" x2="6" y2="190"/><line x1="46" y1="80" x2="96" y2="190"/><line x1="354" y1="80" x2="304" y2="190"/><line x1="354" y1="80" x2="394" y2="190"/></g>
+      <polygon points="0,190 102,190 92,202 10,202" fill="#c0c6d8"/><polygon points="298,190 400,190 390,202 308,202" fill="#c0c6d8"/>
+      <g><polygon points="14,190 18,160 28,148 40,160 44,190" fill="#b07a43"/><polygon points="28,148 22,140 34,140" fill="#7a5230"/><polygon points="18,160 28,148 28,190 14,190" fill="#9a6838"/></g>
+      <g><polygon points="48,190 52,160 62,148 74,160 78,190" fill="#b07a43"/><polygon points="62,148 56,140 68,140" fill="#7a5230"/><polygon points="52,160 62,148 62,190 48,190" fill="#9a6838"/></g>
+      <g fill="#aab3d4" stroke="#5b6485" stroke-width="2"><rect x="80" y="178" width="12" height="12"/><rect x="80" y="166" width="12" height="12"/><rect x="80" y="154" width="12" height="12"/></g>
+      <g fill="#aab3d4" stroke="#5b6485" stroke-width="2"><rect x="306" y="178" width="12" height="12"/><rect x="320" y="178" width="12" height="12"/><rect x="334" y="178" width="12" height="12"/><rect x="348" y="178" width="12" height="12"/><rect x="362" y="178" width="12" height="12"/><rect x="376" y="178" width="12" height="12"/><rect x="313" y="166" width="12" height="12"/><rect x="327" y="166" width="12" height="12"/><rect x="341" y="166" width="12" height="12"/><rect x="355" y="166" width="12" height="12"/><rect x="369" y="166" width="12" height="12"/></g>
+      <rect x="128" y="14" width="144" height="38" fill="rgba(5,30,20,.85)" stroke="#34d399" stroke-width="3"/><text x="200" y="41" text-anchor="middle" fill="#fff" font-family="IBM Plex Mono, monospace" font-weight="800" font-size="20">2x + 3 = 11</text>
+    </svg>
+  </div></div>
+  <aside class="notes">Open with the story: students are opening a dry goods shop, and the supplier's sacks of beans come with no weight on them. A balance scale and some one-pound blocks are all they have. By the end of the world they'll have priced every sack, and written down every move. Keys: → or Space for next, N for these notes, F for fullscreen.</aside>
+</section>
+
+<!-- 2 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Mystery numbers" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Warm-up</p>
+    <h2>What number goes in the box?</h2>
+    <div class="cols even">
+      <div class="card"><div class="qa" style="row-gap:0.7em">
+        <span>1. □ + 4 = 10</span><span class="step">6</span>
+        <span>2. 3 × □ = 21</span><span class="step">7</span>
+        <span>3. 2 × □ + 1 = 9</span><span class="step">4</span>
+      </div></div>
+      <div class="card step">
+        <h3>How did you get number 3?</h3>
+        <p>Most people work backwards: take away the 1 (that leaves 8), then halve it (4). Today that backwards thinking gets rules, so it works even when the numbers are too hard to guess.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Two minutes. Ask a student to explain number 3 out loud: the "undo it backwards" idea is the whole chapter in one sentence. Write their words on the board and come back to them on slide 9.</aside>
+</section>
+
+<!-- 3 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="A letter for a number" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Writing it down</p>
+    <h2>A letter stands for a number you don’t know yet.</h2>
+    <p class="lead">“3 bags of flour and 2 lb of sugar weigh 17 lb.”</p>
+    <div class="card"><div class="qa" style="row-gap:0.7em">
+      <span>Let f be the weight of one bag of flour.</span><span class="step">f</span>
+      <span>Then 3 bags weigh…</span><span class="step">3f</span>
+      <span>Plus the 2 lb of sugar:</span><span class="step">3f + 2</span>
+      <span>All of it weighs 17 lb:</span><span class="step">3f + 2 = 17</span>
+    </div></div>
+    <p class="hint step">3f means 3 × f. The number goes in front, and we leave out the × sign.</p>
+  </div>
+  <aside class="notes">Reveal one line at a time and have students say the next piece before you show it. The letter is the weight of ONE bag, not the number of bags: the number of bags is already known (3). That mix-up comes up on the world's first question.</aside>
+</section>
+
+<!-- 4 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="The parts of an equation" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Names for the pieces</p>
+    <h2>Terms, coefficients and constants</h2>
+    <div class="card">
+      <div class="parts" aria-label="4y + 7 = 31, labeled">
+        <span class="eq c">4y</span><span class="eq">+</span><span class="eq k">7</span><span class="eq">=</span><span class="eq r">31</span>
+        <span class="lab"><b>a term</b>4 is its coefficient, y its variable</span><span></span><span class="lab"><b>a term</b>a constant: a number on its own</span><span></span><span class="lab"><b>the right side</b>also a constant</span>
+      </div>
+    </div>
+    <div class="cols even" style="margin-top:16px">
+      <div class="card step"><div class="rule"><b>term</b><span>a piece joined to the others by + or −</span><b>coefficient</b><span>the number multiplying the variable: how many y’s</span><b>constant</b><span>a number with no variable</span></div></div>
+      <div class="card step"><p>Order doesn’t change the parts: in <b>7 + 4y = 31</b> the coefficient is still 4 and the constant on the left is still 7.</p></div>
+    </div>
+  </div>
+  <aside class="notes">AI-A.SSE.1a asks students to identify terms, coefficients and the constant term. Point at each colored piece. Then ask: in the flour equation, 3f + 2 = 17, what's the coefficient? (3) The constant on the left? (2)</aside>
+</section>
+
+<!-- 5 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Check: parts and words" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Check-in</p>
+    <h2>Name the parts. Then write the equation.</h2>
+    <div class="card"><div class="qa" style="row-gap:0.6em">
+      <span>1. In 6n + 1 = 25, the coefficient and the constant on the left?</span><span class="step">6 and 1</span>
+      <span>2. In 8 + 2k = 20, the coefficient and the constant on the left?</span><span class="step">2 and 8</span>
+      <span>3. “5 boxes and 3 lb of packing weigh 23 lb.” (x for one box)</span><span class="step">5x + 3 = 23</span>
+      <span>4. “A sack and 9 lb weigh 14 lb.”</span><span class="step">x + 9 = 14</span>
+    </div></div>
+  </div>
+  <aside class="notes">Number 2 checks that order doesn't confuse them. On 3 and 4, accept the sides or terms in any order (3 + 5x = 23, 23 = 5x + 3): the world does too. In number 4 the coefficient is 1, which we don't write.</aside>
+</section>
+
+<!-- 6 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="A scale is an equation" data-facets="light">
+  <div class="frame">
+    <p class="kicker">The shop scale</p>
+    <h2>Level means equal. Get the sack alone.</h2>
+    <p class="lead">A sack weighs x and a block weighs 1 lb. This scale is <b>x + 6 = 10</b>.</p>
+    <div data-widget="scale" data-x="4" data-left="1,6" data-right="0,10" data-split="no"></div>
+  </div>
+  <aside class="notes">Ask the class what to take off first. Take one block off the left: the scale tips toward the right, and the label reads x + 5 &lt; 10. Let them tell you how to make it level again. Take 6 off both and the sack is alone: x = 4. If a student says "take a sack off", try it: the scale tips the other way. Start over resets it.</aside>
+</section>
+
+<!-- 7 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Same to both sides" data-facets="light">
+  <div class="frame">
+    <p class="kicker">The rule</p>
+    <h2>Whatever you do to one side, do to the other.</h2>
+    <div class="cols even">
+      <div class="card">
+        <p class="big">x + 6 = 10</p>
+        <p class="step">take 6 off both sides (subtract 6)</p>
+        <p class="big step">x = 4</p>
+      </div>
+      <div>
+        <div class="card step"><h3>Tipped means not equal</h3><p>Take 6 off the left only and the scale says <b>x &lt; 10</b>. The two sides aren’t equal any more, so it isn’t the same equation.</p></div>
+        <div class="card step" style="margin-top:14px"><h3>Putting on works too</h3><p>Put 2 blocks on both sides: x + 8 = 12. Still level, still true, just not closer to the answer.</p></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">This is the idea behind AI-A.REI.1a: each step follows from the one before because both sides stay equal. Have students say the rule back in their own words. In the world, a step only goes in the log once both pans got the same change.</aside>
+</section>
+
+<!-- 8 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="More than one sack" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Two moves</p>
+    <h2>Take away first, then split into equal groups.</h2>
+    <p class="lead">This scale is <b>3x + 2 = 14</b>. When only sacks are on one side, split both pans into equal groups and keep one group of each.</p>
+    <div data-widget="scale" data-x="4" data-left="3,2" data-right="0,14"></div>
+  </div>
+  <aside class="notes">Take 2 off both (3x = 12), then split both into 3 (x = 4). Ask why 3: because there are 3 sacks. Then try a guess: Start over, take a sack off the left and 4 blocks off the right. It levels, because a sack really is 4 lb, but the log calls it a guess: you could only do it if you already knew the answer.</aside>
+</section>
+
+<!-- 9 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Which move first?" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Order matters, sometimes</p>
+    <h2>Undo the + first, then the coefficient.</h2>
+    <div class="cols even">
+      <div class="card">
+        <h3>Split first can work</h3>
+        <p>2x + 6 = 14: 2 sacks, 6 blocks and 14 blocks all split into 2.</p>
+        <p class="big step">x + 3 = 7</p>
+        <p class="big step">x = 4</p>
+      </div>
+      <div class="card">
+        <h3>Split first can fail</h3>
+        <p>5x + 2 = 22: 2 blocks won’t share into 5 equal groups.</p>
+        <p class="big step">5x = 20</p>
+        <p class="big step">x = 4</p>
+        <p class="step">Taking the loose blocks off first always works. It’s the warm-up’s “work backwards”: undo the + 2, then the × 5.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Connect back to slide 2. The world's third order asks both of these ideas, with different numbers.</aside>
+</section>
+
+<!-- 10 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Writing the steps" data-facets="light">
+  <div class="frame">
+    <p class="kicker">No scale</p>
+    <h2>Each step is a new equation, with a reason.</h2>
+    <div class="card">
+      <table class="why-table">
+        <tr><td>6x + 5 = 41</td><td>the start</td></tr>
+        <tr class="step"><td>6x = 36</td><td>subtract 5 from both sides</td></tr>
+        <tr class="step"><td>x = 6</td><td>divide both sides by 6</td></tr>
+        <tr class="step"><td>6 × 6 + 5 = 41 ✓</td><td>check: put it back in the start</td></tr>
+      </table>
+    </div>
+    <p class="hint">This is the scale written down: “take 5 blocks off both pans” is “subtract 5 from both sides.”</p>
+  </div>
+  <aside class="notes">The world's last stop, the ledger, asks for exactly this: the equation after each move. The check line is a habit worth starting now.</aside>
+</section>
+
+<!-- 11 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Check: solve with reasons" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Check-in</p>
+    <h2>Solve. Write each step and its reason.</h2>
+    <div class="card"><div class="qa" style="row-gap:0.6em">
+      <span>1. x + 12 = 20</span><span class="step">x = 8 (subtract 12)</span>
+      <span>2. 2x + 9 = 25</span><span class="step">2x = 16 (subtract 9), x = 8 (divide by 2)</span>
+      <span>3. 7x + 4 = 46</span><span class="step">7x = 42 (subtract 4), x = 6 (divide by 7)</span>
+    </div></div>
+  </div>
+  <aside class="notes">Pairs: one student says the move, the other writes the equation, then switch. Check answers by substituting.</aside>
+</section>
+
+<!-- 12 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Exit ticket" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Exit ticket</p>
+    <h2>Five quick ones</h2>
+    <div class="card"><div class="qa" style="row-gap:0.55em">
+      <span>1. In 9x + 4 = 40, what is the coefficient?</span><span class="step">9</span>
+      <span>2. Write: “2 sacks and 7 lb weigh 19 lb.”</span><span class="step">2x + 7 = 19</span>
+      <span>3. Solve your equation from 2.</span><span class="step">x = 6</span>
+      <span>4. Jay writes 3x + 4 = 19, then 3x = 19. What went wrong?</span><span class="step">He took 4 off the left only: 3x = 15</span>
+      <span>5. For 4x + 10 = 30, what’s the first move, and why?</span><span class="step">Subtract 10 from both sides: 10 won’t split into 4 equal groups. Then x = 5.</span>
+    </div></div>
+  </div>
+  <aside class="notes">Use as an exit ticket or as a warm-up before the world. Number 4 is the most common mistake in the chapter.</aside>
+</section>
+
+<!-- 13 ─────────────────────────────────────────────── -->
+<section class="slide dark" data-title="Into the world" data-facets="dark">
+  <div class="frame">
+    <p class="kicker">Now play it</p>
+    <h2>Terms that move: five stops, 100 points</h2>
+    <div class="stops">
+      <div class="stop"><b>The delivery note</b><span>Write the note as an equation; name its parts</span><span class="pts">The crate by the truck · 20</span></div>
+      <div class="stop"><b>Order 1</b><span>One sack on the scale: get it alone</span><span class="pts">The scale · 20</span></div>
+      <div class="stop"><b>Order 2</b><span>Two sacks: take away, then split</span><span class="pts">The scale · 20</span></div>
+      <div class="stop"><b>Order 3</b><span>The big order, and which move first</span><span class="pts">The scale · 20</span></div>
+      <div class="stop"><b>The ledger</b><span>No scale: write each step, then price the sack</span><span class="pts">The desk by the west wall · 20</span></div>
+    </div>
+    <p class="hint">Walk to a pan and press E. Number keys pick a move. The post in the middle splits both pans, shows every step, and starts over. About 50 minutes.</p>
+  </div>
+  <aside class="notes">Share the assignment link from your teacher page. The orders come one at a time: each order's board has two questions, and the next order goes on the scale once they're answered. Every move that levels the scale is in the result, so you can see how each student got there.</aside>
+</section>
+
+</div>
+
+<!-- WYZ TOOL wyz-balance -->
+<script>
+(function () {
+  'use strict';
+  var D = WYZDeck, el = D.el, esc = D.esc, NS = 'http://www.w3.org/2000/svg';
+  var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* A scale on a slide. The rules are the world's own (WYZBalance); this only draws them. */
+  function scaleWidget(host) {
+    var num = function (k) { return (host.dataset[k] || '0,0').split(',').map(Number); };
+    var wrap = host.appendChild(el('div', 'scale-w')), left = wrap.appendChild(el('div')), right = wrap.appendChild(el('div', 'scale-ctrl'));
+    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 560 300'); svg.setAttribute('role', 'img'); left.appendChild(svg);
+    var mk = function (tag, a, parent) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); (parent || svg).appendChild(e); return e; };
+    mk('rect', { x: 0, y: 0, width: 560, height: 300, fill: '#fbfaff' });
+    mk('rect', { x: 0, y: 278, width: 560, height: 22, fill: '#e9e4d6' });
+    mk('polygon', { points: '236,284 324,284 312,266 248,266', fill: '#5c3b1e' });
+    mk('rect', { x: 275, y: 82, width: 10, height: 186, fill: '#8a5a30' });
+    var beam = mk('g', {});
+    mk('rect', { x: 95, y: 78, width: 370, height: 10, fill: '#6b4423' }, beam); mk('rect', { x: 95, y: 78, width: 370, height: 3, fill: '#a8743f' }, beam);
+    mk('circle', { cx: 280, cy: 83, r: 9, fill: '#ffd84d' });
+    var pans = [mk('g', {}), mk('g', {})];
+    var labelBg = mk('rect', { x: 170, y: 10, width: 220, height: 44, fill: 'rgba(5,30,20,.88)', stroke: '#34d399', 'stroke-width': 3 });
+    var label = mk('text', { x: 280, y: 41, 'text-anchor': 'middle', fill: '#fff', 'font-family': 'IBM Plex Mono, ui-monospace, monospace', 'font-weight': 800, 'font-size': 24 });
+    var ctrl = right.appendChild(el('div')), msg = right.appendChild(el('p', 'readout scale-msg')), log = right.appendChild(el('ol', 'scale-log'));
+    var drawing = null, tiltNow = 0, sig = '', running = false;
+
+    function panContents(g, side) {
+      while (g.firstChild) g.removeChild(g.firstChild);
+      mk('line', { x1: 0, y1: 0, x2: -72, y2: 86, stroke: '#cfc4a5', 'stroke-width': 2 }, g); mk('line', { x1: 0, y1: 0, x2: 72, y2: 86, stroke: '#cfc4a5', 'stroke-width': 2 }, g);
+      mk('polygon', { points: '-80,86 80,86 70,100 -70,100', fill: '#c0c6d8', stroke: '#5b6485', 'stroke-width': 2 }, g);
+      var s = Math.min(side.sacks || 0, 4), b = Math.min(side.blocks || 0, 40), sackW = s * 36, x0 = -76;
+      for (var i = 0; i < s; i++) {
+        var sx = x0 + i * 36 + 18;
+        mk('path', { d: 'M' + (sx - 15) + ',86 L' + (sx - 12) + ',56 L' + (sx - 4) + ',46 L' + (sx + 4) + ',46 L' + (sx + 12) + ',56 L' + (sx + 15) + ',86 Z', fill: '#b07a43', stroke: '#7a5230', 'stroke-width': 2 }, g);
+        mk('polygon', { points: (sx - 5) + ',46 ' + (sx + 5) + ',46 ' + sx + ',38', fill: '#7a5230' }, g);
+        var t = mk('text', { x: sx, y: 76, 'text-anchor': 'middle', fill: '#fff', 'font-family': 'IBM Plex Mono, monospace', 'font-weight': 800, 'font-size': 16 }, g); t.textContent = 'x';
+      }
+      var bx0 = s ? x0 + sackW + 4 : x0 + 4, cols = Math.max(1, Math.floor((76 - bx0) / 17));
+      for (var k = 0; k < b; k++) {
+        var c = k % cols, r = Math.floor(k / cols);
+        mk('rect', { x: bx0 + c * 17, y: 70 - r * 17, width: 15, height: 15, fill: '#aab3d4', stroke: '#5b6485', 'stroke-width': 2 }, g);
+      }
+    }
+    function place() {
+      var th = tiltNow * 9 * Math.PI / 180;
+      beam.setAttribute('transform', 'rotate(' + (-tiltNow * 9) + ' 280 83)');
+      pans[0].setAttribute('transform', 'translate(' + (280 - 180 * Math.cos(th)) + ',' + (83 + 180 * Math.sin(th)) + ')');
+      pans[1].setAttribute('transform', 'translate(' + (280 + 180 * Math.cos(th)) + ',' + (83 - 180 * Math.sin(th)) + ')');
+    }
+    function animate() {
+      var want = drawing ? drawing.tilt || 0 : 0;
+      if (REDUCED) { tiltNow = want; place(); return; }
+      if (running) return;   // one swing at a time; it reads the newest tilt every frame
+      running = true;
+      var step = function () { var w = drawing ? drawing.tilt || 0 : 0; tiltNow += (w - tiltNow) * 0.18; if (Math.abs(w - tiltNow) < 0.01) tiltNow = w; place(); if (tiltNow !== w) requestAnimationFrame(step); else running = false; };
+      requestAnimationFrame(step);
+    }
+    function controls() {
+      ctrl.innerHTML = '';
+      [['left', 'Left pan'], ['right', 'Right pan'], ['post', 'The post']].forEach(function (p) {
+        var spec = b.spec(p[0]), buttons = spec.buttons.filter(function (x) { return !(p[0] === 'post' && host.dataset.split === 'no' && /^Split/.test(x.label)); });
+        ctrl.appendChild(el('h4', null, esc(p[1])));
+        var row = ctrl.appendChild(el('div', 'toolrow'));
+        buttons.forEach(function (x) { var bt = D.button(row, esc(x.label), function () { x.onClick(); }); bt.disabled = !!x.disabled; });
+      });
+      msg.textContent = b.note || 'Level. Whatever you do to one pan, do to the other.';
+      log.innerHTML = b.steps.map(function (s) { return '<li' + (s.fair ? '' : ' class="guess"') + '>' + esc(s.move) + (s.fair ? '' : ' (a guess)') + ' → <b>' + esc(s.to) + '</b></li>'; }).join('');
+    }
+    function render() {
+      if (!drawing) return;
+      var now = JSON.stringify([drawing.left, drawing.right]);
+      if (now !== sig) { sig = now; panContents(pans[0], drawing.left || {}); panContents(pans[1], drawing.right || {}); }
+      label.textContent = drawing.text || '';
+      labelBg.setAttribute('stroke', drawing.done ? '#34d399' : drawing.tilt ? '#fbbf24' : '#34d399');
+      labelBg.setAttribute('fill', drawing.done ? '#065f46' : drawing.tilt ? 'rgba(40,25,0,.88)' : 'rgba(5,30,20,.88)');
+      svg.setAttribute('aria-label', 'A balance scale showing ' + (drawing.text || ''));
+      animate();
+      if (b) controls();
+    }
+    var b = null;
+    b = WYZBalance.create({
+      world: { balance: function (id, d) { drawing = d; render(); }, card: function () {} },
+      id: 'slide', x: +host.dataset.x, left: num('left'), right: num('right'), unit: 'lb', put: false,
+    });
+    render();
+  }
+
+  D.start({ widgets: { scale: scaleWidget } });
+})();
+</script>
+</body>
+</html>

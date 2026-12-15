@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terms that move · Answer key · Wyzcon Worlds</title>
+<!--
+  Answer key for Terms that move: reading an equation (Algebra I · Linear equations · chapter 1),
+  by stop. Teacher material: served only to signed-in teachers
+  (R2 teachers/reading-an-equation/answer-key.html). Every number here comes from
+  public/world-files/mathematics/reading-an-equation.html; change the chapter, change this file.
+  Build: npm run materials -- build reading-an-equation.
+-->
+<!-- WYZ THEME -->
+<style>
+body { font-size: 17px; }
+.head { color: #fff; padding: 40px 24px 34px; }
+.head .in, main { max-width: 900px; margin: 0 auto; }
+.head .in { padding: 0 24px; }
+.head p { margin: 6px 0 0; color: #dcd9ff; max-width: 62ch; }
+.head h1 { font-size: clamp(32px, 5vw, 52px); }
+.kicker { font-family: var(--display); font-weight: 700; color: var(--cyan); font-size: 15px; }
+main { padding: 26px 24px 70px; }
+.tools { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 20px; }
+nav.toc { display: flex; gap: 8px 14px; flex-wrap: wrap; margin-bottom: 26px; font-size: 15px; }
+nav.toc a { color: var(--violet-deep); font-weight: 700; }
+section.stop { background: var(--white); border: 2px solid var(--midnight); box-shadow: var(--step) var(--step) 0 var(--midnight); margin: 0 0 30px; break-inside: avoid-page; }
+.stop-head { display: flex; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; align-items: baseline; padding: 14px 18px; border-bottom: 2px solid var(--midnight); background: var(--tint); }
+.stop-head h2 { font-size: 26px; color: var(--midnight); }
+.stop-head .meta { font-family: var(--mono); font-size: 14px; color: var(--soft); }
+.stop-body { padding: 4px 18px 16px; }
+.q { padding: 14px 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.q:last-child { border-bottom: 0; }
+.q h3 { font-family: var(--body); font-size: 17px; color: var(--ink); margin-bottom: 6px; }
+.q .pts { float: right; font-family: var(--mono); font-size: 14px; color: var(--soft); margin-left: 12px; }
+.ans { font-family: var(--mono); font-weight: 700; font-size: 19px; color: var(--good); margin: 4px 0 6px; }
+.moves { margin: 6px 0; padding-left: 1.4em; }
+.moves li { margin: 2px 0; }
+.moves b { font-family: var(--mono); }
+.why { margin: 0 0 6px; }
+.miss { margin: 6px 0 0; padding: 8px 12px; border-left: var(--step) solid var(--warn); background: var(--warn-soft); font-size: 15.5px; }
+.miss b { color: var(--warn); }
+table { border-collapse: collapse; width: 100%; font-size: 15.5px; margin: 8px 0; }
+th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+th { background: var(--tint); }
+td.mono, .mono { font-family: var(--mono); }
+pre { background: #14123a; color: #e7e3ff; font-family: var(--mono); font-size: 14.5px; padding: 10px 14px; overflow: auto; margin: 6px 0; }
+.note { font-size: 15px; color: var(--soft); }
+.panel { background: var(--white); border: 2px solid var(--midnight); box-shadow: var(--step) var(--step) 0 var(--midnight); padding: 14px 18px; margin: 0 0 30px; }
+.panel h2 { font-size: 24px; color: var(--midnight); margin-bottom: 8px; }
+@media print {
+  body { background: #fff; font-size: 11pt; }
+  .head { background: #fff !important; color: var(--ink); padding: 0 0 10pt; border-bottom: 2pt solid var(--midnight); }
+  .head p, .kicker { color: var(--soft); }
+  .tools, nav.toc { display: none; }
+  main { padding: 10pt 0 0; }
+  section.stop, .panel { box-shadow: none; }
+  pre { background: #f1f1f4; color: #000; border: 1px solid #ccc; }
+}
+</style>
+</head>
+<body>
+<header class="head" id="head"><div class="in">
+  <p class="kicker">Algebra I · Linear equations · Chapter 1 · Teacher material</p>
+  <h1>Terms that move: answer key</h1>
+  <p>Every question and every order on the scale, by stop: the answers and the forms that count, the fair moves, what the step log shows, and the mistakes to watch for. For teachers only: please don't post it where students can find it.</p>
+</div></header>
+<main>
+  <div class="tools"><button class="btn solid" type="button" onclick="window.print()">Print</button></div>
+  <nav class="toc" aria-label="Stops">
+    <a href="#scoring">Scoring</a><a href="#scale">How the scale works</a><a href="#note">1 · The delivery note</a><a href="#weigh1">2 · Order 1</a><a href="#weigh2">3 · Order 2</a><a href="#weigh3">4 · Order 3</a><a href="#ledger">5 · The ledger</a><a href="#watch">Mistakes to watch</a><a href="#slides">Slide answers</a>
+  </nav>
+
+  <div class="panel" id="scoring">
+    <h2>Scoring at a glance</h2>
+    <table>
+      <tr><th>Stop</th><th>Where</th><th>Points</th><th>What counts</th></tr>
+      <tr><td>1 · The delivery note</td><td>The crate by the supply truck, on Market Street</td><td class="mono">20</td><td>Write the equation (6), the coefficient (4), the constant (4), what x means (6)</td></tr>
+      <tr><td>2 · Order 1: one sack</td><td>The scale in the middle of the shop; board 1 on the back wall, west</td><td class="mono">20</td><td>Solve x + 4 = 9 on the scale (12), two questions (4 each)</td></tr>
+      <tr><td>3 · Order 2: two sacks</td><td>The scale; board 2, middle of the back wall</td><td class="mono">20</td><td>Solve 2x + 3 = 11 on the scale (12), two questions (4 each)</td></tr>
+      <tr><td>4 · Order 3: the big order</td><td>The scale; board 3, east</td><td class="mono">20</td><td>Solve 3x + 6 = 21 on the scale (12), two questions (4 each)</td></tr>
+      <tr><td>5 · The ledger</td><td>The desk by the shop's west wall</td><td class="mono">20</td><td>Two equations (6 each), the price (4), the coefficient (4)</td></tr>
+    </table>
+    <p class="note"><b>Orders on the scale</b> give full points once the sack is alone and every step was fair, with no penalty for moves, undoing or starting over. <b>Typed answers</b> (equations and numbers) lose a point for each wrong try, never below half; after two wrong tries the world gives a hint where there is one. Something that isn't an equation at all (no =, or two of them) is turned back without costing a point. <b>Choices</b> get one try.</p>
+    <p class="note"><b>Equations count however they're typed:</b> spaces, capitals, sides swapped, terms in another order or combined. For 3x + 5 = 20, all of 5 + 3x = 20, 20 = 3x + 5 and 3x+5=20 count. An equation that is only equivalent does not: for 2x = 8, x = 4 is wrong (it's the next step).</p>
+    <p class="note">The stops open in order. The orders go on the scale one at a time: the next order arrives once the board for the one before is answered. Ranks on the result: Head of the shop 90+, Shopkeeper 70+, Stock clerk 40+, New hire below that. Every student gets the same numbers. The result also records every step the scale logged, each marked fair or a guess.</p>
+  </div>
+
+  <div class="panel" id="scale">
+    <h2>How the scale works</h2>
+    <p class="why">A sack weighs x and a block weighs 1 lb. Students walk to a pan, face it and press E, and a card offers: 1 take a block off, 2 put a block on, 3 take a sack off, 4 put a sack on. The beam tips as soon as the two sides weigh differently, and the equation over the scale shows &lt; or &gt; while it's tipped. At the post in the middle: 2 to 5 split both pans into that many equal groups and keep one (only when it's level and every pile splits evenly), and 0 starts the order over.</p>
+    <p class="why">A <b>step</b> is logged when the scale is level again and both pans got exactly the same change: "take 4 blocks off both sides → x = 5". Putting the same on both sides is also a fair step, just not a useful one. If the scale levels after different changes on each side (a sack off one pan and 4 blocks off the other), that only works if you already know what a sack weighs, so it is logged as a guess, and the order doesn't count until it's started over and done fairly.</p>
+  </div>
+
+  <section class="stop" id="note">
+    <div class="stop-head"><h2>1 · The delivery note</h2><span class="meta">The crate by the truck · 20 points · terms, coefficients, constants</span></div>
+    <div class="stop-body">
+      <div class="q"><span class="pts">6</span><h3>Dev's note says: "3 sacks and 5 lb of loose beans weigh 20 lb in all." Write it as an equation, with x for one sack's weight.</h3>
+        <p class="ans">3x + 5 = 20</p>
+        <p class="why">Also counts: 5 + 3x = 20, 20 = 3x + 5, 3x+5=20. The stop's teaching text uses a different example (2c + 4 = 30), so it doesn't give this away.</p>
+        <p class="miss"><b>Watch for:</b> 3 + 5 = 20 ("Each sack weighs x, so 3 sacks weigh 3x"), 3x = 20 (the loose beans left out) and x + 5 = 20 (one sack). The world answers each of these with its own message.</p></div>
+      <div class="q"><span class="pts">4</span><h3>In 3x + 5 = 20, what is the coefficient of x?</h3>
+        <p class="ans">3</p>
+        <p class="miss"><b>Watch for:</b> 5, the constant.</p></div>
+      <div class="q"><span class="pts">4</span><h3>What is the constant term on the left side of 3x + 5 = 20?</h3>
+        <p class="ans">5</p>
+        <p class="miss"><b>Watch for:</b> 3 (the coefficient) and 20 (the right side).</p></div>
+      <div class="q"><span class="pts">6</span><h3>In 3x + 5 = 20, what does x stand for?</h3>
+        <p class="ans">The weight of one sack, in pounds</p>
+        <p class="why">The other choices: the number of sacks (that's the coefficient, 3), the total weight (20), the price of a sack.</p></div>
+    </div>
+  </section>
+
+  <section class="stop" id="weigh1">
+    <div class="stop-head"><h2>2 · Order 1: one sack</h2><span class="meta">The scale · 20 points · x + 4 = 9, a sack weighs 5 lb</span></div>
+    <div class="stop-body">
+      <div class="q"><span class="pts">12</span><h3>Task: get the sack alone on the scale, in fair steps.</h3>
+        <p class="why">Left pan: 1 sack and 4 blocks. Right pan: 9 blocks.</p>
+        <ol class="moves"><li>Take 4 blocks off the left pan (the scale tips: <b>x &lt; 9</b>), then 4 off the right. Log: take 4 blocks off both sides → <b>x = 5</b>.</li></ol>
+        <p class="why">The over-scale label then reads x = 5 lb.</p></div>
+      <div class="q"><span class="pts">4</span><h3>You took 4 blocks off the left pan. Why did you have to take 4 off the right pan too?</h3>
+        <p class="ans">To keep the scale level: the two sides stay equal</p>
+        <p class="why">The other choices: "Because the right pan was heavier" (true while it was tipped, but not the reason) and "So the sack would be easier to see".</p></div>
+      <div class="q"><span class="pts">4</span><h3>What does one sack weigh?</h3>
+        <p class="ans">5 (lb)</p>
+        <p class="miss"><b>Watch for:</b> 9 (the right pan before) and 13 (adding the 4).</p></div>
+    </div>
+  </section>
+
+  <section class="stop" id="weigh2">
+    <div class="stop-head"><h2>3 · Order 2: two sacks</h2><span class="meta">The scale · 20 points · 2x + 3 = 11, a sack weighs 4 lb</span></div>
+    <div class="stop-body">
+      <div class="q"><span class="pts">12</span><h3>Task: get one sack alone on the scale, in fair steps.</h3>
+        <p class="why">Left pan: 2 sacks and 3 blocks. Right pan: 11 blocks.</p>
+        <ol class="moves"><li>Take 3 blocks off each pan. Log: take 3 blocks off both sides → <b>2x = 8</b>.</li><li>At the post, split both into 2. Log: split both sides into 2 equal groups and keep one (divide both sides by 2) → <b>x = 4</b>.</li></ol>
+        <p class="why">Splitting first is refused: 3 blocks won't split into 2 equal groups, and the card says so.</p></div>
+      <div class="q"><span class="pts">4</span><h3>After you took 3 blocks off both pans, what equation did the scale show?</h3>
+        <p class="ans">2x = 8</p>
+        <p class="why">8 = 2x counts too.</p>
+        <p class="miss"><b>Watch for:</b> 2x + 3 = 8 (took 3 from the right only), x = 4 (the step after) and 2x = 11 (took 3 from the left only). Each has its own message.</p></div>
+      <div class="q"><span class="pts">4</span><h3>Splitting both pans into 2 equal groups and keeping one of each does what to the equation?</h3>
+        <p class="ans">Divides both sides by 2</p>
+        <p class="why">The other choices: subtracts 2 from both sides, multiplies both sides by 2.</p></div>
+    </div>
+  </section>
+
+  <section class="stop" id="weigh3">
+    <div class="stop-head"><h2>4 · Order 3: the big order</h2><span class="meta">The scale · 20 points · 3x + 6 = 21, a sack weighs 5 lb</span></div>
+    <div class="stop-body">
+      <div class="q"><span class="pts">12</span><h3>Task: get one sack alone on the scale, in fair steps.</h3>
+        <p class="why">Left pan: 3 sacks and 6 blocks. Right pan: 21 blocks. Either order works here:</p>
+        <ol class="moves"><li>Take 6 blocks off each pan → <b>3x = 15</b>, then split both into 3 → <b>x = 5</b>.</li><li>Or split both into 3 first → <b>x + 2 = 7</b>, then take 2 blocks off each pan → <b>x = 5</b>.</li></ol></div>
+      <div class="q"><span class="pts">4</span><h3>Rosa does it the other way round: she splits both pans of 3x + 6 = 21 into 3 groups first. What does one group show?</h3>
+        <p class="ans">x + 2 = 7</p>
+        <p class="why">The other choices: x + 6 = 7 (the 6 blocks not split) and x + 2 = 21 (the right pan not split).</p></div>
+      <div class="q"><span class="pts">4</span><h3>For 4x + 3 = 19, why take 3 blocks off both pans before you split?</h3>
+        <p class="ans">3 blocks won't split into 4 equal groups</p>
+        <p class="why">The other choices: "Splitting first is against the rules" (it isn't: it worked in Rosa's way above) and "Taking away always gives more points".</p></div>
+    </div>
+  </section>
+
+  <section class="stop" id="ledger">
+    <div class="stop-head"><h2>5 · The ledger: no scale</h2><span class="meta">The desk by the west wall · 20 points · 5x + 7 = 42, a sack weighs 7 lb</span></div>
+    <div class="stop-body">
+      <div class="q"><span class="pts">6</span><h3>5x + 7 = 42. Take 7 from both sides. What is the new equation?</h3>
+        <p class="ans">5x = 35</p>
+        <p class="miss"><b>Watch for:</b> 5x = 42 (the 7 taken from the left only), 5x + 7 = 35 (from the right only) and 5x = 49 (adding instead). Hint after two tries: "Left: 5x + 7 − 7. Right: 42 − 7."</p></div>
+      <div class="q"><span class="pts">6</span><h3>Now divide both sides by 5. What is the new equation?</h3>
+        <p class="ans">x = 7</p>
+        <p class="miss"><b>Watch for:</b> x = 35 (only the left divided) and x = 30 (subtracting 5).</p></div>
+      <div class="q"><span class="pts">4</span><h3>Beans sell for $2 a pound. What should one of these sacks cost?</h3>
+        <p class="ans">14 (dollars)</p>
+        <p class="miss"><b>Watch for:</b> 84 (all 42 lb) and 7 (the weight).</p></div>
+      <div class="q"><span class="pts">4</span><h3>In 5x + 7 = 42, which number is the coefficient?</h3>
+        <p class="ans">5</p>
+        <p class="why">The other choices: 7 (the constant on the left) and 42 (the right side).</p></div>
+    </div>
+  </section>
+
+  <div class="panel" id="watch">
+    <h2>Mistakes to watch for</h2>
+    <table>
+      <tr><th>Mistake</th><th>What it looks like</th><th>What to say</th></tr>
+      <tr><td>One side only</td><td>3x + 4 = 19, then 3x = 19</td><td>"You took 4 off the left. The scale tips. What do you take off the right?"</td></tr>
+      <tr><td>x as the number of things</td><td>"x is the number of sacks"</td><td>"We know how many sacks: that's the 3. What don't we know?"</td></tr>
+      <tr><td>Coefficient and constant mixed up</td><td>The constant of 3x + 5 is 3</td><td>"The coefficient is stuck to x. The constant stands on its own."</td></tr>
+      <tr><td>Dividing one side only</td><td>5x = 35, then x = 35</td><td>"Split both pans into 5 groups, not just the sacks."</td></tr>
+      <tr><td>Splitting before taking away</td><td>4x + 3 = 19 split into 4</td><td>"Can 3 blocks share into 4 equal groups? Take the loose blocks off first."</td></tr>
+      <tr><td>Guessing on the scale</td><td>A sack off one pan, 4 blocks off the other</td><td>"It levels, but only because you guessed a sack is 4. Do the same thing to both sides."</td></tr>
+    </table>
+  </div>
+
+  <div class="panel" id="slides">
+    <h2>Lecture slides: check-in and exit ticket answers</h2>
+    <table>
+      <tr><th>Slide</th><th>Question</th><th>Answer</th></tr>
+      <tr><td>2 · Warm-up</td><td class="mono">□ + 4 = 10 · 3 × □ = 21 · 2 × □ + 1 = 9</td><td class="mono">6 · 7 · 4</td></tr>
+      <tr><td>3 · Words</td><td>3 bags of flour and 2 lb of sugar weigh 17 lb</td><td class="mono">3f + 2 = 17</td></tr>
+      <tr><td>5 · Check-in 1</td><td>6n + 1 = 25: coefficient, constant on the left</td><td class="mono">6, 1</td></tr>
+      <tr><td>5 · Check-in 2</td><td>8 + 2k = 20: coefficient, constant on the left</td><td class="mono">2, 8</td></tr>
+      <tr><td>5 · Check-in 3</td><td>5 boxes and 3 lb weigh 23 lb</td><td class="mono">5x + 3 = 23</td></tr>
+      <tr><td>5 · Check-in 4</td><td>A sack and 9 lb weigh 14 lb</td><td class="mono">x + 9 = 14</td></tr>
+      <tr><td>6 · Scale</td><td class="mono">x + 6 = 10</td><td class="mono">x = 4</td></tr>
+      <tr><td>8 · Scale</td><td class="mono">3x + 2 = 14</td><td class="mono">3x = 12, x = 4</td></tr>
+      <tr><td>9 · Which move first</td><td class="mono">2x + 6 = 14 · 5x + 2 = 22</td><td class="mono">x + 3 = 7, x = 4 · 5x = 20, x = 4</td></tr>
+      <tr><td>10 · Writing the steps</td><td class="mono">6x + 5 = 41</td><td class="mono">6x = 36, x = 6</td></tr>
+      <tr><td>11 · Check-in</td><td class="mono">x + 12 = 20 · 2x + 9 = 25 · 7x + 4 = 46</td><td class="mono">8 · 8 · 6</td></tr>
+      <tr><td>12 · Exit 1</td><td>The coefficient in 9x + 4 = 40</td><td class="mono">9</td></tr>
+      <tr><td>12 · Exit 2 and 3</td><td>2 sacks and 7 lb weigh 19 lb</td><td class="mono">2x + 7 = 19, x = 6</td></tr>
+      <tr><td>12 · Exit 4</td><td>3x + 4 = 19, then 3x = 19</td><td>4 was taken off the left only; it should be 3x = 15</td></tr>
+      <tr><td>12 · Exit 5</td><td>The first move for 4x + 10 = 30</td><td>Subtract 10 from both sides (10 won't split into 4 groups); then x = 5</td></tr>
+    </table>
+  </div>
+</main>
+<script>WYZFacets(document.getElementById('head'), { seed: 61, cols: 14, rows: 4 });</script>
+</body>
+</html>
