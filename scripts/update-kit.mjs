@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Re-copies kit/wyz-lesson.js and kit/wyz-world.js into every world that
- * inlines them (between the WYZ KIT / WYZ WORLD START and END marker
- * comments), so a kit upgrade reaches every world without touching the world's
- * own code.
+ * Re-copies kit/wyz-look.js, kit/wyz-lesson.js and kit/wyz-world.js into every
+ * world that inlines them (between the WYZ LOOK / WYZ KIT / WYZ WORLD START and
+ * END marker comments), so a kit upgrade reaches every world without touching
+ * the world's own code. A world with the lesson kit but no look gets the look
+ * added before the lesson kit.
  *
  *   node scripts/update-kit.mjs                     # every world under public/world-files, the starters in kit/starters, and public/town.html
  *   node scripts/update-kit.mjs path/to/world.html  # just these
@@ -31,7 +32,15 @@ for (const f of files) {
   let touched = false;
   for (const k of KITS) {
     const b = findBlock(src, 'WYZ', k.tag);
-    if (!b) continue;
+    if (!b) {
+      // A piece every world should carry (the look) goes in before the block it names.
+      const host = k.before && findBlock(src, 'WYZ', k.before);
+      if (!host) continue;
+      if (check) { behind++; notes.push(`${k.name} missing`); continue; }
+      src = src.slice(0, host.start) + blockFor(k) + '\n\n' + src.slice(host.start);
+      touched = true; notes.push(`${k.name} added ${k.version}`);
+      continue;
+    }
     const have = (src.slice(b.bodyStart, b.bodyEnd).match(k.ver) || [])[1] || '—';
     const next = src.slice(0, b.start) + blockFor(k) + src.slice(b.end);
     const same = next === src;

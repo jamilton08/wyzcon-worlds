@@ -26,7 +26,7 @@ then use it in the world. Nothing new lives only inside one world.
    the one that needed it first.
 5. **It checks itself.** A piece says plainly when it is used wrong. The template's mistakes box,
    `npm run check` and the kit self-test do this today.
-6. **It keeps working.** Pieces carry versions (world kit 0.12, lesson kit 2.1). A new version
+6. **It keeps working.** Pieces carry versions (world kit 0.12, lesson kit 2.1, look 1.0). A new version
    never breaks a world built on an older one: worlds opt in to new behavior, the way
    `roam` and `WYZ_3D_URL` work.
 
@@ -36,6 +36,7 @@ then use it in the world. Nothing new lives only inside one world.
 | --- | --- | --- |
 | World | Maps as rows of letters; buildings, doors, people, desks, signs, cars and items; panels; doors between maps | The header of `kit/wyz-world.js`, and `kit/README-world.md` |
 | Lesson | The session, saves, teams and the sealed result | The header of `kit/wyz-lesson.js` |
+| Page look | The 3D style for a world's own pages: lifted cards, key-like buttons, sunken fields | The header of `kit/wyz-look.js` |
 | Look | 2D, low-poly 3D and HD 3D, swapped with one line | `public/kit3d/`: `create(host)` returns a view |
 | Movement | Tile walking, free walking, and driving on the map | `cfg.roam` in the world kit |
 | Learning | Stops; the choice, typed, number and write question kinds; ranks; your own panels | Steps 1 to 7 of the template, `kit/starters/walkable-world-starter.html` |

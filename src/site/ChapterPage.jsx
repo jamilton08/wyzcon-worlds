@@ -87,7 +87,7 @@ export default function ChapterPage({ slug }) {
           </div></div>
         )}
 
-        <section className="band band-white">
+        <section className="band band-about">
           <div className="wrap about">
             <div className="about-text">
               {here && here.beat && <p className="chapter-beat-lg">{here.beat}</p>}
