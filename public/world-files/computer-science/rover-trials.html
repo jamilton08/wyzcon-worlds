@@ -116,7 +116,7 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
         <ul class="rules">
           <li id="rule-points"></li>
           <li>In 3D, <kbd>W</kbd> or <kbd>↑</kbd> walks forward, <kbd>A</kbd> and <kbd>D</kbd> (or <kbd>←</kbd> <kbd>→</kbd>) turn, <kbd>Shift</kbd> runs and <kbd>Space</kbd> jumps. Drag the view to look around; the compass shows north. In 2D the arrow keys or WASD walk. Either way you can click where you want to go, and <kbd>E</kbd> or <kbd>Enter</kbd> (or the <b>A</b> button) talks and uses things.</li>
-          <li>Questions with choices get one try. On typed answers a wrong try costs a point, never more than half.</li>
+          <li>Questions with choices get one try. On typed answers a wrong try costs a point, never more than half. On the rover computers, each Run that fails a test costs a point, never more than half; running the code you were given, unchanged, is free.</li>
           <li>The clock starts when you click Start and stops when you finish. Need more than one class? <b>Save and continue later</b> is under the map.</li>
           <li>At the end you see your score, and if your teacher assigned this world your result goes to them.</li>
         </ul>
@@ -2839,7 +2839,7 @@ const STOPS = [
     teach: 'Every game moves things with an <b>update</b>: a function that takes where something is and its velocity, and returns where it is one tick later. Python keeps a position as a tuple, <code>(x, y)</code>. Run your code, then watch your rover drive it out on field 2.',
     questions: [
       { id: 'update', kind: 'code', points: 12,
-        q: 'Fix <code>update</code>. Right now the rover won’t move. Run it and read what Python gives back.',
+        q: 'Fix <code>update</code>. Right now the rover won’t move. Run it first (that run is free) and read what Python gives back.',
         starter: 'def update(position, velocity):\n    # return where the rover is one tick later\n    return position + velocity\n',
         check: (run, py) => {
           const t = (p, v, want) => {
@@ -3327,7 +3327,7 @@ function askCode(box, q) {
     a.draft = code;
     if (!a.done) {
       if (pass) { a.done = true; a.code = code; a.earned = typedPts(q.id, a.wrong); }
-      else a.wrong += 1;
+      else if (code.trim() !== String(q.starter || '').trim()) a.wrong += 1;   // running the starter to see what it does is free
     } else if (pass) a.code = code;
     L.ans[q.id] = a;
     WYZ.log('code', { item: q.id, pass, error: r.ok ? null : WYZPy.describe(r.error) });

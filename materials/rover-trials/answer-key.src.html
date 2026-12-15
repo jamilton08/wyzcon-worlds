@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rover Trials · Answer key · Wyzcon Worlds</title>
+<!--
+  Answer key for Rover Trials (Game math · Vectors · chapter 2), by stop. Teacher material:
+  served only to signed-in teachers (R2 teachers/rover-trials/answer-key.html).
+  Every number here comes from public/world-files/computer-science/rover-trials.html;
+  change the chapter, change this file. Build: npm run materials -- build rover-trials.
+-->
+<!-- WYZ THEME -->
+<style>
+body { font-size: 17px; }
+.head { color: #fff; padding: 40px 24px 34px; }
+.head .in, main { max-width: 900px; margin: 0 auto; }
+.head .in { padding: 0 24px; }
+.head p { margin: 6px 0 0; color: #dcd9ff; max-width: 62ch; }
+.head h1 { font-size: clamp(32px, 5vw, 52px); }
+.kicker { font-family: var(--display); font-weight: 700; color: var(--cyan); font-size: 15px; }
+main { padding: 26px 24px 70px; }
+.tools { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 20px; }
+nav.toc { display: flex; gap: 8px 14px; flex-wrap: wrap; margin-bottom: 26px; font-size: 15px; }
+nav.toc a { color: var(--violet-deep); font-weight: 700; }
+section.stop { background: var(--white); border: 2px solid var(--midnight); box-shadow: var(--step) var(--step) 0 var(--midnight); margin: 0 0 30px; break-inside: avoid-page; }
+.stop-head { display: flex; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; align-items: baseline; padding: 14px 18px; border-bottom: 2px solid var(--midnight); background: var(--tint); }
+.stop-head h2 { font-size: 26px; color: var(--midnight); }
+.stop-head .meta { font-family: var(--mono); font-size: 14px; color: var(--soft); }
+.stop-body { padding: 4px 18px 16px; }
+.q { padding: 14px 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.q:last-child { border-bottom: 0; }
+.q h3 { font-family: var(--body); font-size: 17px; color: var(--ink); margin-bottom: 6px; }
+.q .pts { float: right; font-family: var(--mono); font-size: 14px; color: var(--soft); margin-left: 12px; }
+.ans { font-family: var(--mono); font-weight: 700; font-size: 19px; color: var(--good); margin: 4px 0 6px; }
+.why { margin: 0 0 6px; }
+.miss { margin: 6px 0 0; padding: 8px 12px; border-left: var(--step) solid var(--warn); background: var(--warn-soft); font-size: 15.5px; }
+.miss b { color: var(--warn); }
+table { border-collapse: collapse; width: 100%; font-size: 15.5px; margin: 8px 0; }
+th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+th { background: var(--tint); }
+td.mono, .mono { font-family: var(--mono); }
+pre { background: #14123a; color: #e7e3ff; font-family: var(--mono); font-size: 14.5px; padding: 10px 14px; overflow: auto; margin: 6px 0; }
+.note { font-size: 15px; color: var(--soft); }
+.panel { background: var(--white); border: 2px solid var(--midnight); box-shadow: var(--step) var(--step) 0 var(--midnight); padding: 14px 18px; margin: 0 0 30px; }
+.panel h2 { font-size: 24px; color: var(--midnight); margin-bottom: 8px; }
+@media print {
+  body { background: #fff; font-size: 11pt; }
+  .head { background: #fff !important; color: var(--ink); padding: 0 0 10pt; border-bottom: 2pt solid var(--midnight); }
+  .head p, .kicker { color: var(--soft); }
+  .tools, nav.toc { display: none; }
+  main { padding: 10pt 0 0; }
+  section.stop, .panel { box-shadow: none; }
+  pre { background: #f1f1f4; color: #000; border: 1px solid #ccc; }
+}
+</style>
+</head>
+<body>
+<header class="head" id="head"><div class="in">
+  <p class="kicker">Game math · Vectors · Chapter 2 · Teacher material</p>
+  <h1>Rover Trials: answer key</h1>
+  <p>Every task and question in the world, by stop: the answer, the tests the rover computers run, working code, and the mistakes to watch for. For teachers only: please don't post it where students can find it.</p>
+</div></header>
+<main>
+  <div class="tools"><button class="btn solid" type="button" onclick="window.print()">Print</button></div>
+  <nav class="toc" aria-label="Stops">
+    <a href="#scoring">Scoring</a><a href="#field1">1 · Test field 1</a><a href="#field2">2 · Test field 2</a><a href="#code1">3 · Rover computer</a><a href="#field3">4 · Test field 3</a><a href="#code2">5 · Race computer</a><a href="#watch">Mistakes to watch</a><a href="#slides">Slide answers</a>
+  </nav>
+
+  <div class="panel" id="scoring">
+    <h2>Scoring at a glance</h2>
+    <table>
+      <tr><th>Stop</th><th>Where</th><th>Points</th><th>What counts</th></tr>
+      <tr><td>1 · Test field 1</td><td>The west field; its board is in the north-west corner</td><td class="mono">20</td><td>Two tasks on the grass (6 each), one typed move (8)</td></tr>
+      <tr><td>2 · Test field 2</td><td>The middle field</td><td class="mono">20</td><td>The velocity task (8), a typed position (8), a typed number of ticks (4)</td></tr>
+      <tr><td>3 · Rover computer</td><td>Field 2's north-east corner</td><td class="mono">20</td><td>Python: update (12), trip (8)</td></tr>
+      <tr><td>4 · Test field 3</td><td>The east field</td><td class="mono">20</td><td>The length-5 task (5), a typed length (5), a typed unit vector (5), one choice (5)</td></tr>
+      <tr><td>5 · Race computer</td><td>Field 3's north-east corner</td><td class="mono">20</td><td>Python: normalize (10), step (10)</td></tr>
+    </table>
+    <p class="note"><b>Tasks on the grass</b> give full points once done, with no penalty for tries. <b>Typed answers</b> (moves, positions, numbers) lose a point for each wrong try, never below half; after two wrong tries the world gives a hint. A move can be typed as (−5, −3), ⟨−5, −3⟩ or -5 -3. <b>Choices</b> get one try. <b>Code</b> loses a point for each Run that fails a test, never below half; running the code exactly as given is free, so students can see what it does first.</p>
+    <p class="note">The stops open in order: each one needs the one before. Ranks on the result: Lead rover engineer 90+, Rover engineer 70+, Mechanic 40+, Trainee below that. Every student gets the same numbers. The result also records time, tries, every Run and the code that passed, which the grader shows.</p>
+  </div>
+
+  <section class="stop" id="field1">
+    <div class="stop-head"><h2>1 · Test field 1</h2><span class="meta">The west field · 20 points · from here to there, B − A</span></div>
+    <div class="stop-body">
+      <div class="q"><h3>How it works</h3>
+        <p class="why">Walking onto a field switches to one-tile steps and lifts the 3D camera above it; a badge shows where the student stands in the field's coordinates. The rover sits at A with an arrow d from it. Students stand on d's tip, press E to grab it, walk, and press E to put it down. Stepping off the field drops it. Dropping anywhere but the depot just shows d's current value.</p></div>
+      <div class="q"><span class="pts">6</span><h3>Task: pull d from the rover at (1, 1) to the depot at (6, 4).</h3>
+        <p class="ans">d = ⟨5, 3⟩: the tip goes on (6, 4)</p>
+        <p class="why">The tip starts at (2, 1). Once it's down on the depot, the depot moves and round 2 starts.</p></div>
+      <div class="q"><span class="pts">6</span><h3>Task: the depot moved. Pull d from the rover at (7, 1) to the depot at (3, 5).</h3>
+        <p class="ans">d = ⟨−4, 4⟩: the tip goes on (3, 5)</p>
+        <p class="why">The tip starts at (7, 2). This round goes left and up, so both signs matter.</p></div>
+      <div class="q"><span class="pts">8</span><h3>A rover sits at A = (3, 7). The beacon is at B = (−2, 4). Type the vector d that takes the rover from A to B.</h3>
+        <p class="ans">⟨−5, −3⟩</p>
+        <p class="why">B − A = (−2 − 3, 4 − 7).</p>
+        <p class="miss"><b>Watch for:</b> ⟨5, 3⟩, which is A − B. The world answers that one with its own message: "That is A − B: the move from the beacon back to the rover."</p></div>
+    </div>
+  </section>
+
+  <section class="stop" id="field2">
+    <div class="stop-head"><h2>2 · Test field 2</h2><span class="meta">The middle field · 20 points · velocity</span></div>
+    <div class="stop-body">
+      <div class="q"><span class="pts">8</span><h3>Task: set v so the rover gets from (0, 0) to the depot at (6, 3) in 3 ticks.</h3>
+        <p class="ans">v = ⟨2, 1⟩</p>
+        <p class="why">3 × ⟨2, 1⟩ = ⟨6, 3⟩. The tip starts at (1, 0). Each time the tip goes down, the rover drives 3 ticks with faint copies of v showing each tick, so a wrong v shows where it lands instead. Only ⟨2, 1⟩ earns the points; there's no penalty for trying.</p>
+        <p class="miss"><b>Watch for:</b> ⟨6, 3⟩, the whole trip in one tick. The rover overshoots to (18, 9) and the class sees why.</p></div>
+      <div class="q"><span class="pts">8</span><h3>A rover starts at (2, 2) with velocity ⟨3, −1⟩. Where is it after 5 ticks?</h3>
+        <p class="ans">(17, −3)</p>
+        <p class="why">(2, 2) + 5 × ⟨3, −1⟩ = (2 + 15, 2 − 5).</p>
+        <p class="miss"><b>Watch for:</b> (5, 1), one tick only (the world says so), and (15, −5), forgetting the start.</p></div>
+      <div class="q"><span class="pts">4</span><h3>How many ticks does a rover with velocity ⟨3, 2⟩ need to get from (0, 0) to (12, 8)?</h3>
+        <p class="ans">4</p>
+        <p class="why">⟨12, 8⟩ = 4 × ⟨3, 2⟩.</p></div>
+    </div>
+  </section>
+
+  <section class="stop" id="code1">
+    <div class="stop-head"><h2>3 · Rover computer</h2><span class="meta">Field 2's north-east corner · 20 points · update and trip in Python</span></div>
+    <div class="stop-body">
+      <div class="q"><h3>How it works</h3>
+        <p class="why">Each question has a code box with Run and Start over. Run runs the code in the browser (a small Python that covers numbers, tuples, lists, loops, functions and <span class="mono">import math</span>), then runs the tests below and lists each as passed or not. Python's errors show with their line number. After a run that works, "Watch it on the field" drives a rover on field 2 with the student's own code.</p></div>
+      <div class="q"><span class="pts">12</span><h3>Fix update. Right now the rover won't move.</h3>
+        <pre>def update(position, velocity):
+    # return where the rover is one tick later
+    return position + velocity</pre>
+        <p class="why">The starter glues the tuples: <span class="mono">(0, 0) + (2, 1)</span> is <span class="mono">(0, 0, 2, 1)</span>, and the test says "With tuples, + glues them end to end. Add x to x and y to y instead."</p>
+        <p class="ans">A working answer</p>
+        <pre>def update(position, velocity):
+    return (position[0] + velocity[0], position[1] + velocity[1])</pre>
+        <table><tr><th>Test</th><th>Expected</th></tr>
+          <tr><td class="mono">update((0, 0), (2, 1))</td><td class="mono">(2, 1)</td></tr>
+          <tr><td class="mono">update((6, 3), (2, 1))</td><td class="mono">(8, 4)</td></tr>
+          <tr><td class="mono">update((5, -2), (-1, 3))</td><td class="mono">(4, 1)</td></tr></table>
+        <p class="miss"><b>Watch for:</b> mixed-up indexes such as <span class="mono">position[1] + velocity[0]</span> (each test line shows the position that came out), and <span class="mono">print</span> instead of <span class="mono">return</span> (the test says it gave back None).</p></div>
+      <div class="q"><span class="pts">8</span><h3>Write trip: start somewhere, apply the velocity for a number of ticks with a loop, and return where the rover ends up.</h3>
+        <p class="ans">A working answer</p>
+        <pre>def update(position, velocity):
+    return (position[0] + velocity[0], position[1] + velocity[1])
+
+def trip(start, velocity, ticks):
+    position = start
+    for tick in range(ticks):
+        position = update(position, velocity)
+    return position</pre>
+        <table><tr><th>Test</th><th>Expected</th></tr>
+          <tr><td class="mono">trip((0, 0), (2, 1), 3)</td><td class="mono">(6, 3)</td></tr>
+          <tr><td class="mono">trip((1, 5), (-1, -2), 2)</td><td class="mono">(-1, 1)</td></tr>
+          <tr><td class="mono">trip((4, 4), (3, 3), 0)</td><td class="mono">(4, 4)</td></tr></table>
+        <p class="why">The starter has update already fixed and an empty loop to fill. <span class="mono">return (start[0] + velocity[0] * ticks, start[1] + velocity[1] * ticks)</span> also passes; that's fine, and worth comparing with the loop in class.</p>
+        <p class="miss"><b>Watch for:</b> <span class="mono">update(position, velocity)</span> without <span class="mono">position =</span> (the rover never moves), a <span class="mono">return</span> indented inside the loop (it stops after one tick: (2, 1) on the first test), and <span class="mono">range(ticks + 1)</span> (one tick too many).</p></div>
+    </div>
+  </section>
+
+  <section class="stop" id="field3">
+    <div class="stop-head"><h2>4 · Test field 3</h2><span class="meta">The east field · 20 points · the diagonal bug</span></div>
+    <div class="stop-body">
+      <div class="q"><h3>The race</h3>
+        <p class="why">Walking onto the field starts a race. Red starts at (−4, −3) moving ⟨1, 0⟩; blue starts at (−4, −2) moving ⟨1, 1⟩. After 4 ticks red has gone 4.00 units and blue 5.66, and the world says so.</p></div>
+      <div class="q"><span class="pts">5</span><h3>Task: pull m to a move of length exactly 5 that is not straight along a grid line.</h3>
+        <p class="ans">⟨3, 4⟩, ⟨4, 3⟩, ⟨−3, 4⟩, ⟨−4, 3⟩, ⟨4, −3⟩ or ⟨−4, −3⟩</p>
+        <p class="why">m starts at the origin with its tip at (1, 0). The field runs from −5 to 5 across and −3 to 4 up, so these six are the ones a student can reach. ⟨5, 0⟩ and ⟨−5, 0⟩ have length 5 but lie on a grid line, and the world asks for one that goes across and up. Any other drop shows m's length.</p></div>
+      <div class="q"><span class="pts">5</span><h3>How far does ⟨1, 1⟩ move in one tick? Give 2 decimal places.</h3>
+        <p class="ans">1.41</p>
+        <p class="why">√(1² + 1²) = √2 ≈ 1.414. Anything from 1.405 to 1.415 counts, so 1.414 is fine too.</p>
+        <p class="miss"><b>Watch for:</b> 2 (adding the parts) and 1.</p></div>
+      <div class="q"><span class="pts">5</span><h3>Normalize ⟨3, 4⟩: divide each part by its length. Type the unit vector.</h3>
+        <p class="ans">⟨0.6, 0.8⟩</p>
+        <p class="why">The length is 5, so ⟨3 ÷ 5, 4 ÷ 5⟩. Decimals only.</p>
+        <p class="miss"><b>Watch for:</b> ⟨3, 4⟩ unchanged (the world says its length is 5), and ⟨0.75, 1⟩ (dividing by 4).</p></div>
+      <div class="q"><span class="pts">5</span><h3>A rover should move at speed 2 in whatever direction it faces. Its velocity is…</h3>
+        <p class="ans">the direction, normalized, × 2</p>
+        <p class="why">The other choices were "the direction × 2" (diagonals still too fast) and "the direction ÷ 2".</p></div>
+    </div>
+  </section>
+
+  <section class="stop" id="code2">
+    <div class="stop-head"><h2>5 · Race computer</h2><span class="meta">Field 3's north-east corner · 20 points · normalize and step in Python</span></div>
+    <div class="stop-body">
+      <div class="q"><span class="pts">10</span><h3>Finish normalize(v): return v divided by its length, so the result has length 1.</h3>
+        <pre>import math
+
+def normalize(v):
+    length = math.sqrt(v[0] ** 2 + v[1] ** 2)
+    return v   # divide each part by length</pre>
+        <p class="ans">A working answer</p>
+        <pre>import math
+
+def normalize(v):
+    length = math.sqrt(v[0] ** 2 + v[1] ** 2)
+    return (v[0] / length, v[1] / length)</pre>
+        <table><tr><th>Test</th><th>Expected (about)</th></tr>
+          <tr><td class="mono">normalize((3, 4))</td><td class="mono">(0.6, 0.8)</td></tr>
+          <tr><td class="mono">normalize((0, -2))</td><td class="mono">(0.0, -1.0)</td></tr>
+          <tr><td class="mono">normalize((1, 1))</td><td class="mono">(0.7071, 0.7071)</td></tr>
+          <tr><td class="mono">normalize((5, 12))</td><td class="mono">(0.3846, 0.9231)</td></tr></table>
+        <p class="miss"><b>Watch for:</b> dividing by <span class="mono">length ** 2</span>, or by <span class="mono">v[0] + v[1]</span>.</p></div>
+      <div class="q"><span class="pts">10</span><h3>Write step(position, direction, speed): move along the normalized direction at the given speed.</h3>
+        <p class="why">The starter steps by the raw direction, so its first run (free) shows blue covering 5.66 in the race test.</p>
+        <p class="ans">A working answer</p>
+        <pre>import math
+
+def normalize(v):
+    length = math.sqrt(v[0] ** 2 + v[1] ** 2)
+    return (v[0] / length, v[1] / length)
+
+def step(position, direction, speed):
+    d = normalize(direction)
+    return (position[0] + d[0] * speed, position[1] + d[1] * speed)</pre>
+        <table><tr><th>Test</th><th>Expected</th></tr>
+          <tr><td>Red: 4 steps from (0, 0), direction (1, 0), speed 1</td><td class="mono">4.00 units covered</td></tr>
+          <tr><td>Blue: 4 steps from (0, 0), direction (1, 1), speed 1</td><td class="mono">4.00 units covered</td></tr>
+          <tr><td class="mono">step((0, 0), (0, 5), 2)</td><td class="mono">(0.0, 2.0)</td></tr></table>
+        <p class="why">"Watch it on the field" runs the race on field 3 with the student's step, and with this answer it's a tie.</p>
+        <p class="miss"><b>Watch for:</b> normalizing but forgetting the speed (both races pass, the third test gives (0.0, 1.0)), and multiplying by the speed without normalizing (blue covers 5.66 and the third test gives (0, 10)).</p></div>
+    </div>
+  </section>
+
+  <div class="panel" id="watch">
+    <h2>Mistakes to watch for</h2>
+    <table>
+      <tr><th>Mistake</th><th>What it looks like</th><th>What to say</th></tr>
+      <tr><td>A − B instead of B − A</td><td>Every sign flipped: ⟨5, 3⟩ for ⟨−5, −3⟩</td><td>"From the rover to the depot: where you're going, minus where you are."</td></tr>
+      <tr><td>One tick, not t ticks</td><td>(5, 1) for 5 ticks of ⟨3, −1⟩ from (2, 2)</td><td>"Every tick adds v again. After 5 ticks it moved 5 × v."</td></tr>
+      <tr><td>Gluing tuples</td><td class="mono">(0, 0, 2, 1)</td><td>"+ on tuples puts them end to end. Add x to x and y to y."</td></tr>
+      <tr><td>Mixed-up indexes</td><td class="mono">position[0] + velocity[1]</td><td>"[0] is x and [1] is y, on both sides."</td></tr>
+      <tr><td>Losing the new position</td><td>The rover never moves in trip</td><td>"update hands back a new position. Who keeps it?"</td></tr>
+      <tr><td>Speed without normalizing</td><td>Blue still wins the race</td><td>"Shrink the direction to length 1 first, then scale it."</td></tr>
+    </table>
+  </div>
+
+  <div class="panel" id="slides">
+    <h2>Lecture slides: check-in and exit ticket answers</h2>
+    <table>
+      <tr><th>Slide</th><th>Question</th><th>Answer</th></tr>
+      <tr><td>2 · Warm-up</td><td class="mono">⟨2, −1⟩ + ⟨3, 4⟩ · 4 × ⟨1, −2⟩ · |⟨6, 8⟩|</td><td class="mono">⟨5, 3⟩ · ⟨4, −8⟩ · 10</td></tr>
+      <tr><td>4 · Check-in 1</td><td>A = (2, −1), B = (5, 3)</td><td class="mono">⟨3, 4⟩</td></tr>
+      <tr><td>4 · Check-in 2</td><td>A = (4, 4), B = (−1, 6)</td><td class="mono">⟨−5, 2⟩</td></tr>
+      <tr><td>4 · Check-in 3</td><td>A = (−3, 2), B = (−3, −5)</td><td class="mono">⟨0, −7⟩</td></tr>
+      <tr><td>4 · Check-in 4</td><td>The longest of the three</td><td>Number 3, length 7 (the others: 5 and √29 ≈ 5.39)</td></tr>
+      <tr><td>6 · After t ticks</td><td>(1, 2) with ⟨2, −1⟩ for 4 ticks</td><td class="mono">(9, −2)</td></tr>
+      <tr><td>6 · Pick v</td><td>(1, 1) to (9, 5) in 4 ticks</td><td class="mono">⟨2, 1⟩</td></tr>
+      <tr><td>6 · How many ticks</td><td>(0, 0) to (10, 15) at ⟨2, 3⟩</td><td class="mono">5</td></tr>
+      <tr><td>7 · Python</td><td class="mono">print(position + velocity)</td><td class="mono">(0, 0, 2, 1)</td></tr>
+      <tr><td>9 · Trip loop</td><td>From (1, 0) with (2, 1), 3 ticks</td><td class="mono">1 (3, 1) · 2 (5, 2) · 3 (7, 3)</td></tr>
+      <tr><td>10 · Race</td><td>⟨1, 0⟩ against ⟨1, 1⟩, 4 ticks</td><td>Blue: 5.66 against 4.00</td></tr>
+      <tr><td>14 · Exit 1</td><td>(−2, 3) to (4, 1)</td><td class="mono">⟨6, −2⟩</td></tr>
+      <tr><td>14 · Exit 2</td><td>(1, 1) with ⟨−2, 3⟩ for 3 ticks</td><td class="mono">(−5, 10)</td></tr>
+      <tr><td>14 · Exit 3</td><td class="mono">print((1, 2) + (3, 4))</td><td class="mono">(1, 2, 3, 4)</td></tr>
+      <tr><td>14 · Exit 4</td><td>Normalize ⟨8, −6⟩</td><td class="mono">⟨0.8, −0.6⟩</td></tr>
+      <tr><td>14 · Exit 5</td><td>Facing ⟨0, 4⟩ at speed 3</td><td class="mono">⟨0, 3⟩</td></tr>
+    </table>
+  </div>
+</main>
+<script>WYZFacets(document.getElementById('head'), { seed: 83, cols: 14, rows: 4 });</script>
+</body>
+</html>

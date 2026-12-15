@@ -9,80 +9,11 @@
   served only to signed-in teachers (R2 teachers/first-landing-vectors/lecture.html).
   Build: npm run materials -- build first-landing-vectors. The build embeds the fonts, the
   low-poly theme and the vector board, so this one file works anywhere, even offline.
-  Keys: → / Space next · ← back · N speaker notes · F fullscreen · Home / End.
-  A slide's .step items appear one Next at a time before the slide moves on.
+  The deck itself (keys, notes, steps, the plane helper) is the shared piece in
+  materials/_shared/deck.js and deck.css; this file holds the slides and their widgets.
 -->
 <!-- WYZ THEME -->
-<style>
-html, body { height: 100%; overflow: hidden; }
-body { font-size: clamp(17px, 1.45vw, 27px); background: var(--midnight); }
-.deck { position: fixed; inset: 0; }
-.slide { position: absolute; inset: 0 0 64px; display: none; overflow: auto; padding: clamp(18px, 3.2vw, 56px) clamp(18px, 4.5vw, 84px); background: var(--paper); }
-.slide.on { display: block; }
-.slide.dark { color: #fff; }
-.frame { max-width: 1320px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; gap: clamp(12px, 1.6vw, 26px); }
-.kicker { font-family: var(--display); font-weight: 700; font-size: 0.8em; color: var(--violet-deep); }
-.dark .kicker { color: var(--cyan); }
-h2 { font-size: clamp(30px, 3.5vw, 64px); color: var(--midnight); }
-.dark h2 { color: #fff; }
-h3 { font-size: 1.15em; color: var(--midnight); }
-p { margin: 0 0 0.55em; max-width: 62ch; }
-.lead { font-size: 1.18em; max-width: 46ch; }
-.cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(16px, 2.6vw, 48px); align-items: start; flex: 1; }
-.cols.even { grid-template-columns: 1fr 1fr; }
-.card { background: var(--white); border: 2px solid var(--midnight); box-shadow: var(--step) var(--step) 0 var(--midnight); padding: 0.8em 1em; }
-.rule { display: grid; grid-template-columns: auto 1fr; gap: 0.25em 0.8em; align-items: baseline; }
-.rule > b { font-family: var(--mono); }
-.big { font-family: var(--mono); font-size: 1.5em; font-weight: 700; color: var(--midnight); }
-ul.points { margin: 0; padding-left: 1.1em; } ul.points li { margin: 0.25em 0; }
-.step { visibility: hidden; opacity: 0; transition: opacity 0.25s; }
-.step.shown { visibility: visible; opacity: 1; }
-.hint { font-size: 0.8em; color: var(--soft); }
-.dark .hint { color: #c7c2f3; }
-.callout { border-left: var(--step) solid var(--cyan); padding: 0.3em 0 0.3em 0.8em; font-size: 1.05em; }
-.deck .wv { font-size: clamp(15px, 1.15vw, 21px); }
-.deck .wv-side { max-width: 380px; }
-svg.plane { width: 100%; height: auto; max-height: min(calc(100vh - 314px - 5.9vw), 45vh); min-height: 220px; display: block; touch-action: none; user-select: none; overflow: visible; }
-svg.plane text { font-family: var(--mono); }
-.handle { cursor: grab; }
-.handle:active { cursor: grabbing; }
-.readout { font-family: var(--mono); font-size: 1.05em; margin-top: 0.4em; }
-.toolrow { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 0.6em; }
-.code { background: #14123a; color: #e7e3ff; font-family: var(--mono); font-size: 0.95em; padding: 0.6em 0; border: 2px solid var(--midnight); box-shadow: var(--step) var(--step) 0 var(--midnight); }
-.code .ln { display: block; padding: 0.08em 0.8em; white-space: pre; }
-.code .ln .n { color: #8f88c9; display: inline-block; width: 1.8em; }
-.code .ln.at { background: #3b2a7a; box-shadow: inset 4px 0 0 var(--cyan); }
-.code.pick .ln { cursor: pointer; }
-.code.pick .ln:hover { background: #2a2366; }
-.code .ln.right { background: #14532d; } .code .ln.wrong { background: #7f1d1d; }
-table.vars { border-collapse: collapse; font-family: var(--mono); margin-top: 0.6em; }
-table.vars td, table.vars th { border: 2px solid var(--line); padding: 0.2em 0.7em; text-align: left; }
-table.vars th { background: var(--tint); font-family: var(--body); }
-.fb { margin-top: 0.5em; padding: 0.5em 0.8em; border-left: var(--step) solid var(--violet); background: var(--tint); }
-.fb.good { border-color: var(--good); background: var(--good-soft); } .fb.bad { border-color: var(--bad); background: var(--bad-soft); }
-.stops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.stop { background: var(--white); color: var(--ink); border: 2px solid var(--midnight); box-shadow: 4px 4px 0 var(--midnight); padding: 0.6em 0.8em; display: grid; gap: 0.2em; }
-.stop > span { display: block; }
-.stop b { display: block; font-family: var(--display); color: var(--violet-deep); }
-.stop .pts { font-family: var(--mono); font-size: 0.8em; color: var(--soft); }
-.qa { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.3em 1.2em; align-items: baseline; }
-.qa .step { font-family: var(--mono); font-weight: 700; color: var(--good); }
-.title-wrap { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 3vw; align-items: center; flex: 1; }
-.title-wrap h1 { font-size: clamp(46px, 7vw, 120px); color: #fff; }
-.title-wrap .sub { font-size: 1.3em; color: #dcd9ff; max-width: 30ch; }
-/* the bar */
-.bar { position: fixed; left: 0; right: 0; bottom: 0; height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--midnight); color: #fff; font-size: 16px; }
-.bar .btn { padding: 6px 12px; font-size: 15px; box-shadow: 2px 2px 0 #000; }
-.bar .count { font-family: var(--mono); min-width: 5.5em; text-align: center; }
-.bar .ttl { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #c7c2f3; }
-.progress { position: fixed; left: 0; bottom: 64px; height: 5px; background: var(--cyan); transition: width 0.2s; }
-.notes-box { position: fixed; left: 0; right: 0; bottom: 69px; max-height: 38vh; overflow: auto; background: #fffbeb; color: var(--ink); border-top: 3px solid var(--warn); padding: 12px 20px; font-size: 17px; display: none; box-shadow: 0 -6px 0 rgba(30, 27, 75, 0.25); }
-.notes-box.on { display: block; }
-.notes-box h4 { font-family: var(--display); color: var(--warn); margin-bottom: 4px; }
-aside.notes { display: none; }
-@media (max-width: 820px) { .cols, .cols.even, .title-wrap { grid-template-columns: 1fr; } .stops { grid-template-columns: 1fr 1fr; } .bar .ttl { display: none; } }
-@media print { .bar, .progress, .notes-box { display: none; } }
-</style>
+<!-- WYZ DECK -->
 </head>
 <body>
 <div class="deck" id="deck">
@@ -364,81 +295,12 @@ aside.notes { display: none; }
 
 </div>
 
-<div class="progress" id="progress"></div>
-<div class="notes-box" id="notes-box" aria-live="polite"><h4>Speaker notes</h4><div id="notes-text"></div></div>
-<nav class="bar" aria-label="Slides">
-  <button class="btn" id="prev" type="button" aria-label="Previous">←</button>
-  <span class="count" id="count">1 / 16</span>
-  <button class="btn" id="next" type="button" aria-label="Next">→</button>
-  <span class="ttl" id="ttl"></span>
-  <button class="btn" id="notes-btn" type="button" aria-pressed="false">Notes (N)</button>
-  <button class="btn" id="fs-btn" type="button">Fullscreen (F)</button>
-</nav>
 
 <!-- WYZ VECTORS -->
 <script>
 (function () {
   'use strict';
-  var $ = function (s, r) { return (r || document).querySelector(s); };
-  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var NS = 'http://www.w3.org/2000/svg';
-  var num = function (n) { var r = Math.round(n * 100) / 100; return (r < 0 ? '−' : '') + Math.abs(r); };
-  var vec = function (v) { return '⟨' + num(v[0]) + ', ' + num(v[1]) + '⟩'; };
-  function lenText(v) { var m2 = v[0] * v[0] + v[1] * v[1], m = Math.sqrt(m2); return Math.abs(m - Math.round(m)) < 1e-9 ? String(Math.round(m)) : '√' + m2 + ' ≈ ' + (Math.round(m * 100) / 100); }
-
-  /* ---------- a small coordinate plane in SVG ---------- */
-  function Plane(host, xr, yr) {
-    var U = 40, pad = 0.7, W = (xr[1] - xr[0] + 2 * pad) * U, H = (yr[1] - yr[0] + 2 * pad) * U;
-    var svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'plane');
-    svg.setAttribute('preserveAspectRatio', 'xMinYMin meet');   // a short screen shrinks the grid from the right, in line with the text below it
-    host.appendChild(svg);
-    var X = function (x) { return (x - xr[0] + pad) * U; }, Y = function (y) { return (yr[1] - y + pad) * U; };
-    function mk(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; }
-    mk('rect', { x: 0, y: 0, width: W, height: H, fill: '#fff', stroke: '#d8d5f5', 'stroke-width': 3 });
-    for (var x = xr[0]; x <= xr[1]; x++) mk('line', { x1: X(x), y1: Y(yr[1]), x2: X(x), y2: Y(yr[0]), stroke: '#e6e4f7', 'stroke-width': 1 });
-    for (var y = yr[0]; y <= yr[1]; y++) mk('line', { x1: X(xr[0]), y1: Y(y), x2: X(xr[1]), y2: Y(y), stroke: '#e6e4f7', 'stroke-width': 1 });
-    if (yr[0] <= 0 && yr[1] >= 0) mk('line', { x1: X(xr[0]), y1: Y(0), x2: X(xr[1]), y2: Y(0), stroke: '#1e1b4b', 'stroke-width': 2.5 });
-    if (xr[0] <= 0 && xr[1] >= 0) mk('line', { x1: X(0), y1: Y(yr[0]), x2: X(0), y2: Y(yr[1]), stroke: '#1e1b4b', 'stroke-width': 2.5 });
-    var step = (xr[1] - xr[0] > 14 || yr[1] - yr[0] > 14) ? 2 : 1;           // axis numbers
-    if (yr[0] <= 0 && yr[1] >= 0) for (x = xr[0]; x <= xr[1]; x++) if (x && x % step === 0) { var tx = mk('text', { x: X(x), y: Y(0) + 17, 'text-anchor': 'middle', 'font-size': 13, fill: '#64748b' }); tx.textContent = (x < 0 ? '\u2212' : '') + Math.abs(x); }
-    if (xr[0] <= 0 && xr[1] >= 0) for (y = yr[0]; y <= yr[1]; y++) if (y && y % step === 0) { var ty = mk('text', { x: X(0) - 6, y: Y(y) + 4, 'text-anchor': 'end', 'font-size': 13, fill: '#64748b' }); ty.textContent = (y < 0 ? '\u2212' : '') + Math.abs(y); }
-    var layer = mk('g', {});
-    function toGrid(e) {
-      var pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
-      var p = pt.matrixTransform(svg.getScreenCTM().inverse());
-      var gx = Math.round(p.x / U - pad + xr[0]), gy = Math.round(yr[1] + pad - p.y / U);
-      return [Math.max(xr[0], Math.min(xr[1], gx)), Math.max(yr[0], Math.min(yr[1], gy))];
-    }
-    function arrow(a, b, color, width, dash, parent) {
-      var g = mk('g', {}, parent || layer), ax = X(a[0]), ay = Y(a[1]), bx = X(b[0]), by = Y(b[1]), dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy);
-      if (l < 1) { mk('circle', { cx: ax, cy: ay, r: width + 2, fill: color }, g); return g; }
-      var ux = dx / l, uy = dy / l, h = Math.min(18, l * 0.45);
-      var line = mk('line', { x1: ax, y1: ay, x2: bx - ux * h * 0.8, y2: by - uy * h * 0.8, stroke: color, 'stroke-width': width }, g);
-      if (dash) line.setAttribute('stroke-dasharray', dash);
-      mk('polygon', { points: [bx, by, bx - ux * h - uy * h * 0.55, by - uy * h + ux * h * 0.55, bx - ux * h + uy * h * 0.55, by - uy * h - ux * h * 0.55].join(','), fill: color }, g);
-      return g;
-    }
-    function label(text, p, color, dx, dy, parent) { var t = mk('text', { x: X(p[0]) + (dx || 8), y: Y(p[1]) + (dy || -8), fill: color, 'font-size': 18, 'font-weight': 700 }, parent || layer); t.textContent = text; return t; }
-    function dot(p, color, r, parent) { return mk('circle', { cx: X(p[0]), cy: Y(p[1]), r: r || 7, fill: color }, parent || layer); }
-    function handle(p, color) { var h = mk('rect', { x: X(p[0]) - 11, y: Y(p[1]) - 11, width: 22, height: 22, fill: '#fff', stroke: color, 'stroke-width': 4, class: 'handle', tabindex: 0 }, layer); return h; }
-    function clear() { while (layer.firstChild) layer.removeChild(layer.firstChild); }
-    return { svg: svg, X: X, Y: Y, toGrid: toGrid, arrow: arrow, label: label, dot: dot, handle: handle, clear: clear, mk: mk, layer: layer };
-  }
-  /** Drag something on a plane. get() returns the point being dragged; set(p) moves it and redraws. */
-  function draggable(plane, el, set, onStart) {
-    // The svg holds the drag, not the shape: shapes are redrawn while they move.
-    el.addEventListener('pointerdown', function (e) {
-      e.preventDefault(); e.stopPropagation();
-      if (onStart) onStart(plane.toGrid(e));
-      var svg = plane.svg; svg.setPointerCapture(e.pointerId);
-      var move = function (ev) { set(plane.toGrid(ev)); };
-      var up = function () { svg.removeEventListener('pointermove', move); svg.removeEventListener('pointerup', up); svg.removeEventListener('pointercancel', up); };
-      svg.addEventListener('pointermove', move); svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
-    });
-  }
-  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
-  function button(row, text, fn) { var b = el('button', 'btn', text); b.type = 'button'; b.onclick = fn; row.appendChild(b); return b; }
+  var D = WYZDeck, $$ = D.$$, num = D.num, vec = D.vec, lenText = D.lenText, Plane = D.Plane, draggable = D.draggable, el = D.el, button = D.button;
 
   /* ---------- the widgets ---------- */
   var WIDGETS = {
@@ -577,54 +439,7 @@ aside.notes { display: none; }
     },
   };
 
-  /* ---------- the deck ---------- */
-  var slides = $$('.slide'), at = 0, notesOn = false, mounted = {};
-  slides.forEach(function (s) {
-    if (s.dataset.facets === 'dark') WYZFacets(s, { seed: 41 + slides.indexOf(s) });
-    if (s.dataset.facets === 'light') WYZFacets(s, { seed: 7 + slides.indexOf(s), bump: 30, cols: 10, rows: 6, stops: [[0, '#f8fafc'], [0.6, '#f1eefc'], [1, '#e4ddfb']] });
-  });
-  function mount(s) {
-    var i = slides.indexOf(s); if (mounted[i]) return; mounted[i] = true;
-    $$('[data-widget]', s).forEach(function (w) {
-      var f = WIDGETS[w.dataset.widget];
-      if (!f) return;
-      if (/^board/.test(w.dataset.widget) && !window.WYZVectors) { w.textContent = 'The vector board did not load.'; return; }
-      f(w);
-    });
-  }
-  function show(i, fromEnd) {
-    at = Math.max(0, Math.min(slides.length - 1, i));
-    slides.forEach(function (s, k) { s.classList.toggle('on', k === at); });
-    var s = slides[at];
-    $$('.step', s).forEach(function (st) { st.classList.toggle('shown', !!fromEnd); });
-    mount(s);
-    $('#count').textContent = (at + 1) + ' / ' + slides.length;
-    $('#ttl').textContent = s.dataset.title || '';
-    $('#progress').style.width = ((at + 1) / slides.length * 100) + '%';
-    var n = $('aside.notes', s); $('#notes-text').textContent = n ? n.textContent : '';
-    $('#prev').disabled = at === 0; $('#next').disabled = at === slides.length - 1 && !$('.step:not(.shown)', s);
-    try { history.replaceState(null, '', '#' + (at + 1)); } catch (e) { /* a sandboxed frame may refuse */ }
-    s.scrollTop = 0;
-  }
-  function next() { var st = $('.step:not(.shown)', slides[at]); if (st) { st.classList.add('shown'); show.refresh(); return; } if (at < slides.length - 1) show(at + 1); }
-  function prev() { var shown = $$('.step.shown', slides[at]); if (shown.length) { shown[shown.length - 1].classList.remove('shown'); show.refresh(); return; } if (at > 0) show(at - 1, true); }
-  show.refresh = function () { $('#next').disabled = at === slides.length - 1 && !$('.step:not(.shown)', slides[at]); };
-  function notes(on) { notesOn = on == null ? !notesOn : on; $('#notes-box').classList.toggle('on', notesOn); $('#notes-btn').setAttribute('aria-pressed', String(notesOn)); }
-  function fullscreen() { var d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(function () {}); }
-  $('#next').onclick = next; $('#prev').onclick = prev; $('#notes-btn').onclick = function () { notes(); }; $('#fs-btn').onclick = fullscreen;
-  document.addEventListener('keydown', function (e) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    var t = e.target;
-    if (t && t.closest && (t.closest('.wv') || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;   // the boards use the arrow keys
-    if (t && t.closest && t.closest('.code.pick') && (e.key === ' ' || e.key === 'Enter')) return;
-    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); next(); }
-    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
-    else if (e.key === 'Home') show(0); else if (e.key === 'End') show(slides.length - 1, true);
-    else if (e.key === 'n' || e.key === 'N') notes(); else if (e.key === 'f' || e.key === 'F') fullscreen();
-  });
-  var fromHash = function () { var n = parseInt((location.hash || '').slice(1), 10); return n > 0 ? n - 1 : 0; };
-  window.addEventListener('hashchange', function () { if (fromHash() !== at) show(fromHash()); });
-  show(fromHash());
+  D.start({ widgets: WIDGETS });
 })();
 </script>
 </body>
