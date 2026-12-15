@@ -11,6 +11,10 @@ export default [
     subject: 'mathematics',
     status: 'live',
     file: 'mathematics/reading-an-equation',
+    resources: [
+      { file: 'lecture.html', title: 'Lecture slides: terms and coefficients, and a balance scale the class solves together', kind: 'lecture' },
+      { file: 'answer-key.html', title: 'Answer key, by stop, with the fair moves for each order', kind: 'key' },
+    ],
     title: 'Terms that move: reading an equation',
     kind: 'walk',
     minutes: 50,

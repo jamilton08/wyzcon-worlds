@@ -15,6 +15,7 @@
  *   <!-- WYZ DECK -->      the slide deck: materials/_shared/deck.css and deck.js (WYZDeck.start)
  *   <!-- WYZ VECTORS -->   the vector board (public/toolbox/wyz-vectors.js), so the file works anywhere
  *   <!-- WYZ PY -->        the small Python (public/toolbox/wyz-py.js), for live code boxes
+ *   <!-- WYZ TOOL name --> any toolbox piece, public/toolbox/<name>.js: <!-- WYZ TOOL wyz-balance -->
  * List each file on its chapter as resources: [{ file: '<name>.html', title, kind }].
  */
 import { execFileSync } from 'node:child_process';
@@ -50,7 +51,8 @@ function build(chapter) {
     html = html.replace('<!-- WYZ DECK -->', () => `<style>\n${read('materials', '_shared', 'deck.css')}</style>\n<script>\n${inline(read('materials', '_shared', 'deck.js'))}</script>`);
     html = html.replace('<!-- WYZ VECTORS -->', () => `<script>\n${inline(read('public', 'toolbox', 'wyz-vectors.js'))}</script>`);
     html = html.replace('<!-- WYZ PY -->', () => `<script>\n${inline(read('public', 'toolbox', 'wyz-py.js'))}</script>`);
-    if (/<!-- WYZ [A-Z]+ -->/.test(html)) throw new Error(`${chapter}/${f}: an unknown <!-- WYZ ... --> marker is left.`);
+    html = html.replace(/<!-- WYZ TOOL ([a-z0-9-]+) -->/g, (m, name) => `<script>\n${inline(read('public', 'toolbox', name + '.js'))}</script>`);
+    if (/<!-- WYZ [A-Z]+[^>]*-->/.test(html)) throw new Error(`${chapter}/${f}: an unknown <!-- WYZ ... --> marker is left.`);
     if (/<(script|link|img)[^>]+(src|href)=["']https?:/i.test(html)) throw new Error(`${chapter}/${f}: loads something from the web. Materials must be self-contained.`);
     const name = f.replace(/\.src\.html$/, '.html');
     writeFileSync(join(out, name), html);

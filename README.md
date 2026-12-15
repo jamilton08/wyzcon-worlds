@@ -166,8 +166,8 @@ signed-in teacher. Never put them in `public/` or under `worlds/`: both are open
    embeds the fonts, the low-poly theme (`materials/_shared/`) and, where a file asks for it, the
    vector board, into one self-contained file per source in `materials/out/` (not committed).
    `npm run materials -- upload <chapter>` builds and uploads them to `teachers/<chapter>/` in one
-   step (run `npx wrangler login` once first). First Landing's and Rover Trials' slides and answer keys
-   are the examples; every lecture runs on the shared deck in `materials/_shared/deck.js`.
+   step (run `npx wrangler login` once first). First Landing's, Rover Trials' and Terms that move's slides
+   and answer keys are the examples; every lecture runs on the shared deck in `materials/_shared/deck.js`.
    Or upload by hand: `teachers/reading-an-equation/lecture.html`, `teachers/reading-an-equation/answer-key.html`.
    From your computer: `npx wrangler r2 object put wyzbucket-works/teachers/reading-an-equation/answer-key.html --file answer-key.html --remote`,
    or make the folders in the bucket on the dashboard and drag the files in.
