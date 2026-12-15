@@ -9,11 +9,15 @@ export default [
   {
     slug: 'reading-an-equation',
     subject: 'mathematics',
-    status: 'planned',
+    status: 'live',
+    file: 'mathematics/reading-an-equation',
     title: 'Terms that move: reading an equation',
     kind: 'walk',
-    summary: 'Name the constants, the x-terms and the coefficients, then move terms by doing the opposite to both sides.',
-    standards: ['AI-A.SSE.1a', 'AI-A.REI.1a'],
+    minutes: 50,
+    summary: 'Read a supplier\'s note as an equation, then solve it on a balance scale: whatever you take off one pan, you take off the other.',
+    about: 'Opening day at a dry goods shop, and the supplier\'s sacks of beans have no weight on them. Students read the delivery note as an equation, 3x + 5 = 20, and name its terms, coefficient and constant. Then three orders go on the shop\'s balance scale, where a sack is x and a block is 1 lb. Students walk to each pan and take blocks or sacks off; the beam tips until they do the same to the other side. At the post they split both pans into equal groups. Every move that levels the scale again is written to a step log the teacher sees, and a lucky guess is logged as one. The last shipment is too big for the scale, so they write each step as an equation and price the sack.',
+    skills: ['Terms, coefficients and constants', 'Writing an equation from words', 'Doing the same to both sides', 'Subtracting from both sides', 'Dividing both sides', 'Explaining each step', 'Two-step equations'],
+    standards: ['AI-A.SSE.1a', 'AI-A.REI.1a', 'AI-A.REI.3'],
   },
   {
     slug: 'the-distributive-property',

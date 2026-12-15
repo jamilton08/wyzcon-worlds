@@ -1,4 +1,4 @@
-# Wyzcon world kit v0.13
+# Wyzcon world kit v0.14
 
 Turns a world's work screen into a walkable top-down map. It goes with the Wyzcon lesson kit v2.0
 (`kit/README.md`): the lesson kit does the clock, the log, saves and the result; this kit replaces
@@ -6,6 +6,21 @@ Turns a world's work screen into a walkable top-down map. It goes with the Wyzco
 
 It began as the HSCT world kit v0.6. The version notes below (v0.2 to v0.6) are kept because they
 are still the best description of each feature. v0.7 changed names only: `WYZWorld`, `WYZ`, `wyz-`.
+
+New in v0.14 — balance scales and action cards (`{ type: 'balance' }`, `world.balance`, `world.card`)
+- A scale is one line on a map: `{ type: 'balance', id: 'scale', x, y }`. The post stands at x and
+  the pans at x − 2 and x + 2, on row y; the five tiles become solid. E at a pan or the post calls
+  `cfg.onBalance(id, 'left' | 'right' | 'post')`.
+- `world.balance(id, { left: { sacks, blocks }, right: { sacks, blocks }, tilt, text, prompts })`
+  says what is on it. tilt is 1 when the left pan is heavier, −1 when the right is, 0 when level;
+  the beam swings to it. text floats over the scale, amber while it's tipped.
+- `world.card({ title, html, buttons: [{ key, label, onClick, disabled }], onClose })` opens a small
+  card over the bottom of the map, so a student can choose what to do at a thing without leaving
+  the map. Number keys press its buttons; E, Esc or walking away closes it. `world.card(null)`
+  closes it and `world.cardOpen` says whether one is open.
+- The rules of a scale live in a toolbox piece, `/toolbox/wyz-balance.js` (see its header): moves,
+  fair steps, splitting both pans, and the step log.
+- The 2D view and the HD view (1.3-hd) draw scales. Terms that move uses one.
 
 New in v0.13 — planes on the floor (`{ type: 'plane' }` and `world.floor`)
 - A plane is a rectangle of the map with a coordinate grid painted on the grass:

@@ -36,7 +36,7 @@ export default {
       goal: 'Solve any linear equation or inequality, and explain every step.',
       story: 'Opening the shop: setting prices, ordering supplies, and choosing between two vendors.',
       chapters: [
-        { chapter: 'reading-an-equation', beat: 'The first price tag.' },
+        { chapter: 'reading-an-equation', beat: 'The first price tag: the supplier\'s sacks have no weight on them, so you weigh them on the shop\'s balance scale.' },
         'the-distributive-property',
         'solving-linear-equations',
         'linear-inequalities',
