@@ -29,7 +29,7 @@
  */
 import * as THREE from './vendor/three.module.min.js';
 
-export const version = '1.2-hd';
+export const version = '1.3-hd';
 /* Walking freely (world kit 0.11, cfg.roam): the kit hands each frame a `roam` camera, and this
    view puts the camera behind the player. `view.roam = true` tells the kit it can. */
 const ROAM_FOV = 55;
@@ -440,6 +440,62 @@ export function create(host) {
     } else if (icon === 'gate') { p.box(cx - 0.32, 0.5, cz, 0.14, 1, 0.14, '#5b6485'); p.box(cx + 0.32, 0.5, cz, 0.14, 1, 0.14, '#5b6485'); for (const y of [0.25, 0.52, 0.8]) p.box(cx, y, cz, 0.5, 0.08, 0.06, '#9aa3c4'); }
     else return false;
     return true;
+  }
+  /* v1.3: a balance scale. The post and base never move; the beam turns to the world's tilt,
+     the pans hang level from its ends, and what is on them is rebuilt when it changes. */
+  const SACK = '#b07a43', SACK_DARK = '#7a5230', BLOCK = '#aab3d4';
+  function panContents(side) {
+    const p = new Parts(), sacks = Math.max(0, side.sacks | 0), blocks = Math.max(0, side.blocks | 0);
+    const perRow = 3, sackRows = Math.ceil(Math.min(sacks, 6) / perRow);
+    for (let i = 0; i < Math.min(sacks, 6); i++) {
+      const row = Math.floor(i / perRow), inRow = Math.min(perRow, sacks - row * perRow), x = (i % perRow - (inRow - 1) / 2) * 0.27, z = -0.13 + row * 0.24;
+      p.ball(x, 0.15, z, 0.13, 0.16, 0.12, SACK, 'std', GEO.lump);
+      p.cone(x, 0.27, z, 0.06, 0.09, SACK_DARK, 8); p.ball(x, 0.37, z, 0.035, 0.03, 0.035, '#e8cf9a');
+    }
+    const full = !sacks, cols = 4, rows = full ? 4 : 2, z0 = full ? -0.2 : 0.1 + (sackRows - 1) * 0.12, per = cols * rows;
+    for (let k = 0; k < Math.min(blocks, 48); k++) {
+      const layer = Math.floor(k / per), i = k % per, c = i % cols, r = Math.floor(i / cols);
+      p.box((c - 1.5) * 0.13, 0.065 + layer * 0.125, z0 + r * 0.13, 0.115, 0.115, 0.115, BLOCK, 'shiny');
+    }
+    return p.empty ? new THREE.Group() : p.group(mats);
+  }
+  function balanceNode(o) {
+    const cx = o.x + 0.5, cz = o.y + 0.5, H = 1.5, HANG = 0.85;
+    const node = new THREE.Group();
+    const st = new Parts();
+    st.box(cx, 0.05, cz, 0.9, 0.1, 0.6, '#5c3b1e'); st.cyl(cx, 0.1, cz, 0.07, 0.09, H - 0.1, '#8a5a30', 12);
+    st.ball(cx, H, cz, 0.08, 0.08, 0.08, '#ffd84d', 'shiny');
+    st.meshes(mats).forEach((m) => node.add(m));
+    const beam = new Parts();
+    beam.box(0, 0, 0, 4.1, 0.09, 0.1, '#6b4423'); beam.box(0, 0.06, 0, 0.5, 0.05, 0.12, '#8a5a30');
+    for (const x of [-2, 2]) beam.ball(x, 0, 0, 0.06, 0.06, 0.06, '#ffd84d', 'shiny');
+    const beamG = beam.group(mats); beamG.position.set(cx, H, cz); node.add(beamG);
+    const lineMat = new THREE.LineBasicMaterial({ color: 0xe6dcbe });
+    node.userData.free = [lineMat];
+    const pans = [-1, 1].map(() => {
+      const g = new THREE.Group(), dish = new Parts();
+      dish.cyl(0, 0, 0, 0.46, 0.4, 0.05, '#c0c6d8', 24, 'shiny'); dish.cyl(0, 0.05, 0, 0.47, 0.47, 0.02, '#5b6485', 24);
+      dish.meshes(mats).forEach((m) => g.add(m));
+      const pts = [];
+      for (const a of [Math.PI / 2, Math.PI * 7 / 6, Math.PI * 11 / 6]) pts.push(new THREE.Vector3(Math.cos(a) * 0.42, 0.06, Math.sin(a) * 0.42), new THREE.Vector3(0, HANG, 0));
+      const lg = new THREE.BufferGeometry().setFromPoints(pts); g.add(new THREE.LineSegments(lg, lineMat));
+      const holder = new THREE.Group(); holder.position.y = 0.06; g.add(holder); g.userData.holder = holder;
+      node.add(g); return g;
+    });
+    let sig = '';
+    const tick = () => {
+      const B = host.balance ? host.balance() : null, d = (B && B.by[o.id]) || {};
+      const th = (o._tilt || 0) * 0.16;
+      beamG.rotation.z = th;
+      pans.forEach((g, i) => { const sgn = i ? 1 : -1; g.position.set(cx + sgn * 2 * Math.cos(th), H + sgn * 2 * Math.sin(th) - HANG, cz); });
+      const now = JSON.stringify([d.left || {}, d.right || {}]);
+      if (now !== sig) {
+        sig = now;
+        pans.forEach((g, i) => { const h = g.userData.holder; while (h.children.length) { const c = h.children[0]; h.remove(c); free(c); } h.add(panContents((i ? d.right : d.left) || {})); });
+      }
+    };
+    tick();
+    return { node, tick };
   }
   function iconStandee(icon) { return standee(pixelCanvas(T, T, (c) => host.paintIcon(c, icon)), 0.9); }
 
@@ -948,6 +1004,8 @@ export function create(host) {
           tick = (time) => { c.rotation.y = time / 300; c.position.y = 0.5 + Math.sin(time / 250 + o.x) * 0.06; };
         } else { const st = iconStandee(icon); st.scale.multiplyScalar(0.8); node.add(st); tick = (time) => { st.position.y = 0.12 + Math.sin(time / 250 + o.x) * 0.06; }; }
         node.add(blob(0.8)); node.position.set(cx, 0, cz);
+      } else if (o.type === 'balance') {
+        const b = balanceNode(o); node = b.node; tick = b.tick;
       } else if (o.type === 'portal' && o.to && o.to.panel) {
         node = new THREE.Group();
         const b = houses.find((h) => h.o.door && h.o.door.x === o.x && h.o.door.y === o.y);

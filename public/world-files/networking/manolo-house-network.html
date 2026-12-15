@@ -1462,7 +1462,7 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
 <!-- WYZ WORLD START — do not edit; copy the whole block from kit/wyz-world.js (node scripts/update-kit.mjs) -->
 <script>
 /* ============================================================================
-   WYZCON WORLD KIT  v0.13  (goes with WYZCON LESSON KIT v2.0)
+   WYZCON WORLD KIT  v0.14  (goes with WYZCON LESSON KIT v2.0)
    A lesson's work screen as a small top-down world: the student makes a
    character, walks a tile map Pokémon-style, talks to NPCs, reads signs,
    enters buildings, and sits down at a desk, whiteboard or computer to do a
@@ -1600,6 +1600,27 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
          with a cockpit and engine glow instead of wheels. Everything else in
          the drive module is unchanged: a ship flies on drive tiles, parks on a
          lot, and can't enter a building.
+
+   NEW IN v0.14 — balance scales and action cards: mini games where equations live
+     { type: 'balance', id: 'scale', x, y, label }   on a map's objects
+     A scale five tiles wide on row y: the post at x, the left pan at x - 2, the right pan at
+     x + 2 (leave the five tiles floor or grass; the scale makes them solid). Press E at a
+     pan or at the post and cfg.onBalance(id, 'left' | 'right' | 'post', ctx) hears it.
+     What is on it is the world's to say:
+       world.balance('scale', {
+         left:  { sacks: 2, blocks: 3 },     // sacks are x, blocks are 1
+         right: { sacks: 0, blocks: 11 },
+         tilt: 0,                            // 1: the left pan is heavier (down), -1: the right is, 0: level
+         text: '2x + 3 = 11',                // shown over the scale; tipped scales show it in amber
+         prompts: { left: 'Use the left pan', right: 'Use the right pan', post: 'Split both pans' },
+       });
+     The beam swings to the new tilt. The 2D map and the HD view draw the scale; the
+     low-poly view draws the plain map. The rules (what a move is, the step log) are the
+     world's or a toolbox piece's: /toolbox/wyz-balance.js runs a whole equation on a scale.
+     world.card({ title, html, buttons: [{ key: '1', label, onClick, disabled }], onClose })
+     opens a small card over the bottom of the map, for choosing what to do at a thing
+     without leaving the map. Number keys press its buttons; E, Esc or walking away closes
+     it. world.card(null) closes it, world.cardOpen says whether one is open.
 
    NEW IN v0.13 — planes on the floor: mini games where vectors live
      { type: 'plane', id: 'field1', x, y, w, h, origin: { x, y }, label }   on a map's objects
@@ -1888,6 +1909,7 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
     mount.innerHTML = '<div class="hw-stage" tabindex="0" aria-label="The map. Arrow keys or WASD walk, Space or Enter talks and uses things.">'
       + '<div class="hw-hud"><span class="hw-map"></span><span class="hw-obj"></span><span class="hw-extra"></span><span class="hw-peers"></span><button type="button" class="hw-3d-btn" hidden>3D</button><button type="button" class="hw-fs-btn" title="Full screen (F)" aria-label="Full screen">⛶</button><button type="button" class="hw-tasks-btn">Tasks</button></div>'
       + '<div class="hw-view"><canvas class="hw-cv" width="' + (VW * T) + '" height="' + (VH * T) + '"></canvas><div class="hw-labels"></div><div class="hw-fade"></div><div class="hw-toast" hidden></div><div class="hw-compass" hidden aria-hidden="true"><b>N</b></div><div class="hw-coords" hidden></div>'
+      + '<div class="hw-card" hidden role="group" aria-live="polite"><div class="hw-card-head"><b class="hw-card-title"></b><button type="button" class="hw-card-x" aria-label="Close">✕</button></div><div class="hw-card-body"></div><div class="hw-card-btns"></div><div class="hw-card-hint"></div></div>'
       + '<div class="hw-dialog" hidden><div class="hw-dname"></div><div class="hw-dtext"></div><div class="hw-dmore">▼</div></div>'
       + '<div class="hw-prompt" hidden></div>'
       + '<div class="hw-pad"><button type="button" data-d="up" aria-label="Walk up">▲</button><button type="button" data-d="left" aria-label="Walk left">◀</button><button type="button" data-d="right" aria-label="Walk right">▶</button><button type="button" data-d="down" aria-label="Walk down">▼</button></div>'
@@ -1903,6 +1925,7 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
     var hudMap = mount.querySelector('.hw-map'), hudObj = mount.querySelector('.hw-obj'), hudExtra = mount.querySelector('.hw-extra'), hudPeers = mount.querySelector('.hw-peers'), toastEl = mount.querySelector('.hw-toast');
     var tasksEl = mount.querySelector('.hw-tasks'), fsBtn = mount.querySelector('.hw-fs-btn');
     var coordsEl = mount.querySelector('.hw-coords');
+    var cardEl = mount.querySelector('.hw-card'), cardTitle = mount.querySelector('.hw-card-title'), cardBody = mount.querySelector('.hw-card-body'), cardBtns = mount.querySelector('.hw-card-btns'), cardHint = mount.querySelector('.hw-card-hint');
     var compassEl = mount.querySelector('.hw-compass'), helpEl = mount.querySelector('.hw-help'), helpTile = helpEl ? helpEl.innerHTML : '';
     ctx.imageSmoothingEnabled = false;
     var panelNodes = {};
@@ -1964,13 +1987,39 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
       coordsEl.hidden = false;
     }
     var evalProp = function (v) { return typeof v === 'function' ? v(ctxOf()) : v; };
+    /* v0.14: balance scales, and the action card */
+    var bal = { v: 0, by: {} }, card = null;
+    var onBalanceRow = function (o, x, y) { return y === o.y && x >= o.x - 2 && x <= o.x + 2; };
+    function balancePart(o, x) {
+      if (!o._parts) o._parts = ['left', 'post', 'right'].reduce(function (m, k) { m[k] = { type: 'balance-part', balance: o, part: k, x: o.x + (k === 'left' ? -2 : k === 'right' ? 2 : 0), y: o.y }; return m; }, {});
+      return x < o.x ? o._parts.left : x > o.x ? o._parts.right : o._parts.post;
+    }
+    function openCard(spec) {
+      if (dialog) closeDialog();
+      card = spec;
+      cardTitle.textContent = spec.title || '';
+      cardBody.innerHTML = spec.html || '';
+      cardBtns.innerHTML = '';
+      (spec.buttons || []).forEach(function (b, i) {
+        var el = document.createElement('button'); el.type = 'button'; el.className = 'hw-card-btn' + (b.primary ? ' primary' : '');
+        el.innerHTML = (b.key ? '<kbd>' + esc(b.key) + '</kbd> ' : '') + esc(b.label); el.disabled = !!b.disabled; if (b.title) el.title = b.title;
+        el.addEventListener('click', function () { pressCard(i); });
+        cardBtns.appendChild(el);
+      });
+      cardHint.textContent = spec.hint != null ? spec.hint : ((spec.buttons || []).some(function (b) { return b.key; }) ? 'Number keys pick. ' : '') + KEY_LABEL + ' or Esc closes, or just walk away.';
+      cardEl.hidden = false;
+      updatePrompt();
+    }
+    function pressCard(i) { var b = card && card.buttons && card.buttons[i]; if (!b || b.disabled) return; if (b.onClick) b.onClick(ctxOf()); focus(); }
+    function closeCard() { var c = card; card = null; cardEl.hidden = true; if (c && c.onClose) c.onClose(ctxOf()); updatePrompt(); }
+    function balanceVerb(pt) { var d = bal.by[pt.balance.id] || {}, pr = d.prompts || {}; return pr[pt.part] || (pt.part === 'post' ? 'Use the scale' : 'Use the ' + pt.part + ' pan'); }
 
     /* ---- map helpers ---- */
     function tileAt(x, y) { if (!map || y < 0 || y >= map.h || x < 0 || x >= map.w) return LEGEND['x']; return LEGEND[map.rows[y][x]] || LEGEND['x']; }
     function itemId(o) { return o.id || (mapId + ':' + o.x + ',' + o.y); }
     function isPicked(o) { return o.type === 'item' && S.picked && S.picked[itemId(o)]; }
     function objectsAt(x, y) {
-      var out = map.objs.filter(function (o) { return o.type !== 'car' && !evalProp(o.hidden) && !isPicked(o) && (o.type === 'building' ? (x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h) : (o.x === x && o.y === y)); });
+      var out = map.objs.filter(function (o) { return o.type !== 'car' && !evalProp(o.hidden) && !isPicked(o) && (o.type === 'building' ? (x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h) : o.type === 'balance' ? onBalanceRow(o, x, y) : (o.x === x && o.y === y)); });
       cars.forEach(function (o) { if (evalProp(o.hidden) || S.driving === o.id) return; var p = carPos(o); if (p.map === mapId && p.x === x && p.y === y) out.push(o); });
       return out;
     }
@@ -1984,14 +2033,14 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
       for (var i = 0; i < os.length; i++) {
         var o = os[i];
         if (o.type === 'building') { if (!(o.door && o.door.x === x && o.door.y === y)) return true; }
-        else if (o.type === 'npc' || o.type === 'sign' || o.type === 'hotspot' || o.type === 'car') return true;
+        else if (o.type === 'npc' || o.type === 'sign' || o.type === 'hotspot' || o.type === 'car' || o.type === 'balance') return true;
       }
       return false;
     }
     /* walkable on foot, regardless of the car */
-    function footFree(x, y) { var t = tileAt(x, y); if (t.solid || t.vehicleOnly) return false; var os = objectsAt(x, y); for (var i = 0; i < os.length; i++) { var o = os[i]; if (o.type === 'building' ? !(o.door && o.door.x === x && o.door.y === y) : (o.type === 'npc' || o.type === 'sign' || o.type === 'hotspot' || o.type === 'car')) return false; } return !portalAt(x, y); }
+    function footFree(x, y) { var t = tileAt(x, y); if (t.solid || t.vehicleOnly) return false; var os = objectsAt(x, y); for (var i = 0; i < os.length; i++) { var o = os[i]; if (o.type === 'building' ? !(o.door && o.door.x === x && o.door.y === y) : (o.type === 'npc' || o.type === 'sign' || o.type === 'hotspot' || o.type === 'car' || o.type === 'balance')) return false; } return !portalAt(x, y); }
     function portalAt(x, y) { return objectsAt(x, y).filter(function (o) { return o.type === 'portal'; })[0] || null; }
-    function interactableAt(x, y) { return objectsAt(x, y).filter(function (o) { return o.type === 'npc' || o.type === 'sign' || o.type === 'hotspot' || o.type === 'car'; })[0] || null; }
+    function interactableAt(x, y) { var o = objectsAt(x, y).filter(function (o) { return o.type === 'npc' || o.type === 'sign' || o.type === 'hotspot' || o.type === 'car' || o.type === 'balance'; })[0] || null; return o && o.type === 'balance' ? balancePart(o, x) : o; }
     /* v0.3: get in / get out */
     function getIn(car) {
       var why = evalProp(car.locked);
@@ -2042,6 +2091,7 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
       hudMap.textContent = map.title;
       labels.innerHTML = '';
       map.objs.forEach(function (o) { if (o.type === 'building' && o.label) { var d = document.createElement('div'); d.className = 'hw-label'; d.textContent = o.label; d._o = o; labels.appendChild(d); } });
+      map.objs.forEach(function (o) { if (o.type === 'balance') { var d = document.createElement('div'); d.className = 'hw-label hw-eq'; d._bal = o; d.hidden = true; labels.appendChild(d); } });   /* v0.14 */
       if (cfg.onEnterMap) cfg.onEnterMap(id);
       renderTasks();
       renderPeersHud();
@@ -2092,6 +2142,43 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
         });
         ctx.restore();
       });
+    }
+
+    /* v0.14: a balance scale in 2D: the post, the beam at its tilt, two pans and what is on them */
+    function drawBalance2D(o, ox, oy) {
+      var d = bal.by[o.id] || {}, th = (o._tilt || 0) * 0.16, cx = (o.x + 0.5) * T - ox, top = o.y * T - oy - 5, L = 2 * T;
+      var c = ctx;
+      c.save();
+      c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(Math.round(cx - L - 7), Math.round((o.y + 1) * T - oy - 3), 2 * L + 14, 2);
+      c.fillStyle = '#5c3b1e'; c.fillRect(Math.round(cx - 4), Math.round((o.y + 1) * T - oy - 4), 8, 3);
+      c.fillStyle = '#8a5a30'; c.fillRect(Math.round(cx - 1), Math.round(top), 3, Math.round((o.y + 1) * T - oy - 4 - top));
+      var ends = [[cx - L * Math.cos(th), top + L * Math.sin(th)], [cx + L * Math.cos(th), top - L * Math.sin(th)]];
+      c.strokeStyle = '#3b2412'; c.lineWidth = 3; c.beginPath(); c.moveTo(ends[0][0], ends[0][1]); c.lineTo(ends[1][0], ends[1][1]); c.stroke();
+      c.strokeStyle = '#c08a4a'; c.lineWidth = 1; c.beginPath(); c.moveTo(ends[0][0], ends[0][1] - 1); c.lineTo(ends[1][0], ends[1][1] - 1); c.stroke();
+      c.fillStyle = '#ffd84d'; c.fillRect(Math.round(cx - 1), Math.round(top - 2), 3, 3);
+      [['left', ends[0]], ['right', ends[1]]].forEach(function (pe) {
+        var side = d[pe[0]] || {}, px = Math.round(pe[1][0]), py = Math.round(pe[1][1] + 11);
+        c.strokeStyle = 'rgba(230,220,190,.85)'; c.lineWidth = 1; c.beginPath(); c.moveTo(pe[1][0], pe[1][1]); c.lineTo(px - 6, py); c.moveTo(pe[1][0], pe[1][1]); c.lineTo(px + 6, py); c.stroke();
+        c.fillStyle = '#5b6485'; c.fillRect(px - 8, py, 16, 3); c.fillStyle = '#c0c6d8'; c.fillRect(px - 7, py, 14, 1);
+        var sacks = Math.max(0, side.sacks | 0), blocks = Math.max(0, side.blocks | 0), x0 = px - 7, yb = py;
+        for (var i = 0; i < Math.min(sacks, 3); i++) { var sx = x0 + i * 5; c.fillStyle = '#7a5230'; c.fillRect(sx, yb - 7, 5, 7); c.fillStyle = '#b07a43'; c.fillRect(sx + 1, yb - 6, 3, 5); c.fillStyle = '#e8cf9a'; c.fillRect(sx + 2, yb - 8, 1, 2); }
+        if (sacks > 3) { c.fillStyle = '#fff'; c.fillRect(x0 + 15, yb - 6, 1, 1); }
+        var bx0 = sacks ? x0 + Math.min(sacks, 3) * 5 + 1 : x0, cols = Math.max(1, Math.floor((x0 + 15 - bx0) / 3));
+        for (var k = 0; k < Math.min(blocks, 36); k++) { var col = k % cols, row = Math.floor(k / cols); c.fillStyle = '#5b6485'; c.fillRect(bx0 + col * 3, yb - 3 - row * 3, 3, 3); c.fillStyle = '#c9cfe3'; c.fillRect(bx0 + col * 3, yb - 3 - row * 3, 2, 2); }
+      });
+      c.restore();
+    }
+    function placeBalanceLabels() {
+      var scale = view.clientWidth / cv.width;
+      for (var i = 0; i < labels.children.length; i++) {
+        var L = labels.children[i], o = L._bal; if (!o) continue;
+        var d = bal.by[o.id];
+        if (!d || !d.text) { L.hidden = true; continue; }
+        if (L.textContent !== d.text) L.textContent = d.text;
+        L.classList.toggle('tipped', !!d.tilt); L.classList.toggle('done', !!d.done);
+        var q = is3d() ? view3d.project(o.x + 0.5, o.y + 0.5, 2.05) : { x: ((o.x + 0.5) * T - cam.x) * scale, y: (o.y * T - cam.y - 10) * scale };
+        L.style.left = q.x + 'px'; L.style.top = Math.max(24, q.y) + 'px'; L.hidden = false;
+      }
     }
 
     /* ---- player placement ---- */
@@ -2218,6 +2305,7 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
     }
     /* What stepping onto a tile does, however the player got there. */
     function landed() {
+      if (card) closeCard();   /* v0.14: walking away closes the card */
       if (grab) {   /* v0.13: a tip you hold follows you across its plane */
         if (planeAt(player.x, player.y) === grab.plane) { grab.arrow.to = toPlane(grab.plane, player.x, player.y); floor.v++; if (cfg.onFloor) cfg.onFloor(grab.plane.id, grab.arrow, 'move', ctxOf()); }
         else dropGrab();
@@ -2320,6 +2408,7 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
     function interact() {
       if (paused || panelOpen || transition) return;
       if (dialog) { advanceDialog(); return; }
+      if (card) { closeCard(); return; }   /* v0.14 */
       if (player.moving) return;
       if (S.driving) { getOut(); return; }
       if (grab) { dropGrab(); return; }   /* v0.13 */
@@ -2328,11 +2417,13 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
       var o = target();
       if (!o) return;
       if (o.type === 'car') { getIn(o); return; }
+      if (o.type === 'balance-part') { if (cfg.onBalance) cfg.onBalance(o.balance.id, o.part, ctxOf()); return; }   /* v0.14 */
       if (o.type === 'sign') { say(null, evalProp(o.text)); return; }
       if (o.type === 'npc') { if (!o.fixed) o._face = roamOn() ? snapFacing(Math.atan2(roam.fx - (o.x + 0.5), roam.fy - (o.y + 0.5))) : { up: 'down', down: 'up', left: 'right', right: 'left' }[player.facing]; say(o.name, evalProp(o.say)); return; }
       if (o.type === 'hotspot') { var why = evalProp(o.locked); if (why) { say(null, typeof why === 'string' ? why : 'Locked for now.'); return; } openPanel(o.panel); }
     }
     function updatePrompt() {
+      if (card) { promptEl.hidden = true; prompt = null; return; }   /* v0.14: the card says what to do */
       if (S.driving && !dialog && !panelOpen) { promptEl.innerHTML = '<kbd>' + KEY_LABEL + '</kbd> Get out'; promptEl.hidden = false; prompt = null; return; }
       if (!dialog && !panelOpen && (grab || tipHere())) {   /* v0.13 */
         var ta = grab ? grab.arrow : tipHere().arrow;
@@ -2342,7 +2433,7 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
       var o = target();
       if (!o || dialog || panelOpen) { promptEl.hidden = true; prompt = null; return; }
       prompt = o;
-      var verb = o.type === 'npc' ? 'Talk to ' + (o.name || 'them') : o.type === 'sign' ? 'Read the sign' : o.type === 'car' ? (o.parked ? 'Look at ' + (o.label || 'the car') : 'Get in ' + (o.label || 'the car')) : (evalProp(o.locked) ? '🔒 ' : '') + (o.label || 'Use');
+      var verb = o.type === 'balance-part' ? balanceVerb(o) : o.type === 'npc' ? 'Talk to ' + (o.name || 'them') : o.type === 'sign' ? 'Read the sign' : o.type === 'car' ? (o.parked ? 'Look at ' + (o.label || 'the car') : 'Get in ' + (o.label || 'the car')) : (evalProp(o.locked) ? '🔒 ' : '') + (o.label || 'Use');
       promptEl.innerHTML = '<kbd>' + KEY_LABEL + '</kbd> ' + esc(verb);
       promptEl.hidden = false;
     }
@@ -2350,6 +2441,7 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
     /* ---- dialogue ---- */
     function say(name, lines) {
       if (lines == null) return;
+      if (card) closeCard();
       var arr = Array.isArray(lines) ? lines.slice() : [String(lines)];
       arr = arr.filter(function (l) { return l != null && String(l).length; });
       if (!arr.length) return;
@@ -2377,6 +2469,7 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
     function openPanel(id, onClose) {
       var p = panels[id];
       if (!p) { say(null, 'Nothing here yet (panel "' + id + '" is not defined).'); return; }
+      if (card) closeCard();
       panelOpen = { id: id, onClose: onClose };
       S.opened = S.opened || {}; S.opened[id] = (S.opened[id] || 0) + 1;
       held = {};
@@ -2482,6 +2575,7 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
     function draw(dt) {
       frameClock += dt;
       announce();
+      if (map) map.objs.forEach(function (o) { if (o.type !== 'balance') return; var d = bal.by[o.id], want = d ? Math.max(-1, Math.min(1, +d.tilt || 0)) : 0; o._tilt = (o._tilt || 0) + (want - (o._tilt || 0)) * Math.min(1, dt / 260); });   /* v0.14: the beam swings */
       var plNow = planeNow();
       if (plNow !== planeWas) { planeWas = plNow; if (grab && grab.plane !== plNow) dropGrab(); renderCoords(); updatePrompt(); if (cfg.onPlane) cfg.onPlane(plNow ? plNow.id : null, ctxOf()); }
       var rOn = roamOn();
@@ -2515,6 +2609,7 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
           focus: plNow ? { x: plNow.x, y: plNow.y, w: plNow.w, h: plNow.h } : null });
         if (!is3d()) return;   /* it gave up during this frame */
         for (var li = 0; li < labels.children.length; li++) { var L3 = labels.children[li], o3 = L3._o; if (!o3) continue; var q3 = view3d.anchor(o3); L3.style.left = q3.x + 'px'; L3.style.top = Math.max(24, q3.y) + 'px'; }   /* a name stays in view when its roof is cut off */
+        placeBalanceLabels();   /* v0.14 */
         ps.forEach(function (it) {
           var p = it.p; if (!p.tag) { p.tag = document.createElement('div'); p.tag.className = 'hw-peer-tag'; labels.appendChild(p.tag); }
           p.tag.hidden = false;
@@ -2534,6 +2629,7 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
         if (o.type === 'hotspot') drawables.push({ y: o.y * T - 1, f: function () { ctx.save(); ctx.translate(o.x * T - ox, o.y * T - oy); (ICON_PAINT[o.icon] || ICON_PAINT.desk)(ctx); ctx.restore(); drawMarker(o, o.x * T - ox, o.y * T - oy); } });
         if (o.type === 'item' && !isPicked(o)) drawables.push({ y: o.y * T - 2, f: function () { var bob = Math.round(Math.sin(frameClock / 250 + o.x) * 1.5); ctx.save(); ctx.translate(o.x * T - ox, o.y * T - oy + bob); (ICON_PAINT[o.icon] || ICON_PAINT.coin)(ctx); ctx.restore(); } });
         if (o.type === 'portal' && o.to && o.to.panel) drawables.push({ y: o.y * T - 1, f: function () { drawMarker(o, o.x * T - ox, o.y * T - oy - 10); } });
+        if (o.type === 'balance') drawables.push({ y: o.y * T + 1, f: function () { drawBalance2D(o, ox, oy); } });   /* v0.14 */
         if (o.type === 'building' && o.door) { var pid = portalPanelOf(o); if (pid) drawables.push({ y: 0, f: function () { drawMarkerFor(pid, o, (o.x + o.w / 2) * T - T / 2 - ox, o.y * T - oy - 2); } }); }
       });
       /* v0.3: parked cars on this map */
@@ -2560,6 +2656,7 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
       }
       /* labels follow the camera */
       var scale = view.clientWidth / cv.width;
+      placeBalanceLabels();   /* v0.14 */
       for (var i = 0; i < labels.children.length; i++) { var L = labels.children[i], o = L._o; if (!o) continue; /* v0.4: teammate tags position themselves */ L.style.left = ((o.x + o.w / 2) * T - ox) * scale + 'px'; L.style.top = (o.y * T - oy - 4) * scale + 'px'; }
     }
     function portalPanelOf(b) { var p = map.objs.filter(function (o) { return o.type === 'portal' && o.x === b.door.x && o.y === b.door.y; })[0]; return p && p.to && p.to.panel ? p.to.panel : null; }
@@ -2581,7 +2678,8 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
       if (panelOpen || paused) return;
       var tag = (e.target.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-      if (e.key === 'Escape') { if (dialog) { closeDialog(); updatePrompt(); } if (!tasksEl.hidden) tasksEl.hidden = true; return; }
+      if (e.key === 'Escape') { if (card) closeCard(); if (dialog) { closeDialog(); updatePrompt(); } if (!tasksEl.hidden) tasksEl.hidden = true; return; }
+      if (card && e.type === 'keydown' && /^[0-9]$/.test(e.key)) { var ki = (card.buttons || []).map(function (b) { return b.key; }).indexOf(e.key); if (ki >= 0) { e.preventDefault(); pressCard(ki); } return; }   /* v0.14 */
       if (e.type === 'keydown' && (e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); fullscreen(); return; }   // v0.5
       if (!tasksEl.hidden) return;
       var d = KEYS[e.key];
@@ -2606,6 +2704,7 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
       walkTo(tx, ty); focus();
     });
     dlg.addEventListener('click', advanceDialog);
+    mount.querySelector('.hw-card-x').addEventListener('click', function () { closeCard(); focus(); });
     function focus() { try { stage.focus({ preventScroll: true }); } catch (e) {} }
 
 
@@ -2655,6 +2754,7 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
         evalProp: evalProp, isPicked: isPicked, markerOf: markerOf,
         cars: function () { return cars; }, carPos: carPos, driving: driving, peerDriving: peerDriving,
         floor: function () { return floor; }, fromPlane: fromPlane, planeOrigin: planeOrigin,
+        balance: function () { return bal; },   /* v0.14 */
         player: player, state: function () { return S; }, cam: cam, size: function () { return { w: VW, h: VH }; }, clock: function () { return frameClock; },
         tap: function (tx, ty) { if (dialog) { advanceDialog(); return; } walkTo(tx, ty); focus(); },
         fail: function (why) { set3d(false, true); remember3d('2d'); if (btn3d) btn3d.hidden = true; toast(why === 'slow' ? '3D runs slowly on this computer, so the map is back in 2D.' : 'The 3D view stopped, so the map is back in 2D.', 4200); }
@@ -2729,6 +2829,11 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
       fromPlane: function (id, px, py) { var p = planeById(id); return p ? fromPlane(p, px, py) : null; },
       fullscreen: fullscreen,
       get isFullscreen() { return isFull(); },
+      /* v0.14: balance scales and the action card */
+      balance: function (id, drawing) { bal.by[id] = drawing || {}; bal.v++; updatePrompt(); },
+      balanceOf: function (id) { return bal.by[id] || null; },
+      card: function (spec) { if (spec) openCard(spec); else if (card) closeCard(); },
+      get cardOpen() { return !!card; },
     };
     fitView();
     sync();
@@ -2824,6 +2929,8 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
     + '.hw-a{position:absolute;right:12px;bottom:14px;width:52px;height:52px;border-radius:50%;border:0;background:#ffd84d;color:#101a3f;font:800 18px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 0 #b8964a}.hw-a:active{transform:translateY(3px);box-shadow:0 1px 0 #b8964a}'
     + '@media (hover:hover) and (pointer:fine){.hw-pad{display:none}.hw-a{display:none}}'
     + '.hw-help{font-size:13px;color:var(--muted,#5b6485);margin:8px 0 0}'
+    + '.hw-label.hw-eq{font:800 15px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:0;padding:4px 10px;border:2px solid #34d399;background:rgba(5,30,20,.82)}.hw-label.hw-eq.tipped{border-color:#fbbf24;background:rgba(40,25,0,.85);color:#fde68a}.hw-label.hw-eq.done{border-color:#34d399;background:#065f46}'
+    + '.hw-card{position:absolute;left:3%;right:3%;bottom:4%;z-index:4;background:rgba(255,255,255,.97);color:#101a3f;border:3px solid #101a3f;border-radius:10px;padding:9px 12px 8px;font:15px "IBM Plex Sans",system-ui,sans-serif;line-height:1.4;box-shadow:0 6px 18px -8px rgba(0,0,0,.6)}.hw-card-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.hw-card-title{font-size:15.5px}.hw-card-x{border:0;background:none;font-size:16px;cursor:pointer;color:#101a3f;padding:0 4px}.hw-card-body{margin:3px 0 6px;font-size:14.5px}.hw-card-body:empty{display:none}.hw-card-btns{display:flex;flex-wrap:wrap;gap:7px}.hw-card-btn{font:600 14px "IBM Plex Sans",system-ui,sans-serif;border:2px solid #101a3f;background:#fff;color:#101a3f;border-radius:7px;padding:5px 10px;cursor:pointer}.hw-card-btn.primary{background:#101a3f;color:#fff}.hw-card-btn:disabled{opacity:.4;cursor:default}.hw-card-btn kbd{font:700 11px ui-monospace,monospace;background:#e8ebf7;color:#101a3f;border-radius:4px;padding:1px 5px}.hw-card-btn.primary kbd{background:#fff}.hw-card-hint{margin-top:5px;font-size:12px;color:#5a6488}'
     + '.hw-coords{position:absolute;left:12px;top:12px;z-index:3;padding:6px 11px;border-radius:999px;background:rgba(5,4,15,.68);color:#fff;font:600 13.5px/1.2 "IBM Plex Sans","Segoe UI",system-ui,sans-serif;pointer-events:none;box-shadow:0 6px 14px -6px rgba(0,0,0,.6)}.hw-coords b{color:#7fe7ff;font-variant-numeric:tabular-nums}'
     + '.hw-compass{position:absolute;right:12px;top:12px;width:42px;height:42px;border-radius:50%;background:rgba(5,4,15,.55);border:2px solid rgba(255,255,255,.75);pointer-events:none;z-index:3}.hw-compass[hidden]{display:none}.hw-compass b{position:absolute;left:50%;top:1px;transform:translateX(-50%);font:700 12px \"IBM Plex Mono\",ui-monospace,monospace;color:#ff7a7a}.hw-compass::after{content:\"\";position:absolute;left:50%;top:15px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:13px solid #ff7a7a;transform:translateX(-50%)}'
     + '.hw-tasks{position:absolute;inset:0;background:rgba(5,4,15,.6);display:grid;place-items:center;z-index:5}.hw-tasks-in{background:#fff;color:#101a3f;border-radius:12px;padding:16px 18px;min-width:min(90%,420px);max-height:90%;overflow:auto;font:15px "IBM Plex Sans",system-ui,sans-serif}.hw-tasks-in h4{margin:0 0 8px;font-size:16px}.hw-tasks-in ul{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}.hw-tasks-in li{display:grid;grid-template-columns:22px 1fr;gap:6px;align-items:start}.hw-tasks-in li.ok .ic{color:#1f7a3d;font-weight:700}.hw-tasks-in li small{display:block;color:#5b6485;font-size:13px}.hw-tasks-in li small.why{color:#8a5a00}'
@@ -2832,7 +2939,7 @@ table.devs th{color:var(--muted);font-weight:600;border-top:0}
     + '.hw-swatches{display:grid;gap:8px;flex:1;min-width:220px}.hw-row{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;font-size:14px}.hw-row>div{display:flex;flex-wrap:wrap;gap:5px}.hw-sw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(0,0,0,.15);cursor:pointer;padding:0}.hw-sw.none{background:repeating-linear-gradient(45deg,#ddd 0 3px,#fff 3px 6px) !important}.hw-sw.on{border-color:#101a3f;box-shadow:0 0 0 2px #fff,0 0 0 4px #1f3fae}.hw-rand{justify-self:start;font:600 13px inherit;padding:6px 11px;border-radius:999px;border:1.5px solid var(--line,#d3d9ee);background:#fff;cursor:pointer}';
   function injectCss() { if (document.getElementById('wyz-world-css')) return; var s = document.createElement('style'); s.id = 'wyz-world-css'; s.textContent = CSS; document.head.appendChild(s); }
 
-  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, WIZZY: WIZZY, version: '0.13' };
+  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, WIZZY: WIZZY, version: '0.14' };
 })();
 </script>
 <!-- WYZ WORLD END -->

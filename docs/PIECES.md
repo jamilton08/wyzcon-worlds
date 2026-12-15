@@ -26,7 +26,7 @@ then use it in the world. Nothing new lives only inside one world.
    the one that needed it first.
 5. **It checks itself.** A piece says plainly when it is used wrong. The template's mistakes box,
    `npm run check` and the kit self-test do this today.
-6. **It keeps working.** Pieces carry versions (world kit 0.13, lesson kit 2.1, look 1.0, Python 1.0). A new version
+6. **It keeps working.** Pieces carry versions (world kit 0.14, lesson kit 2.1, look 1.0, Python 1.0, balance 1.0). A new version
    never breaks a world built on an older one: worlds opt in to new behavior, the way
    `roam` and `WYZ_3D_URL` work.
 
@@ -36,12 +36,13 @@ then use it in the world. Nothing new lives only inside one world.
 | --- | --- | --- |
 | World | Maps as rows of letters; buildings, doors, people, desks, signs, cars and items; panels; doors between maps | The header of `kit/wyz-world.js`, and `kit/README-world.md` |
 | Floor planes | A coordinate grid painted on the grass, with arrows whose tips the player grabs and walks, rings, trails and rovers; the camera rises above it | `{ type: 'plane' }` and `world.floor(id, drawing)` in the world kit (v0.13) |
+| Balance scales and cards | A scale with two pans whose beam tips; a small card of choices over the map | `{ type: 'balance' }`, `world.balance(id, drawing)` and `world.card(spec)` in the world kit (v0.14) |
 | Lesson | The session, saves, teams and the sealed result | The header of `kit/wyz-lesson.js` |
 | Page look | The 3D style for a world's own pages: lifted cards, key-like buttons, sunken fields | The header of `kit/wyz-look.js` |
 | Look | 2D, low-poly 3D and HD 3D, swapped with one line | `public/kit3d/`: `create(host)` returns a view |
 | Movement | Tile walking, free walking, and driving on the map | `cfg.roam` in the world kit |
-| Learning | Stops with tasks and questions; the choice, typed, number, vector, write and code question kinds; ranks; your own panels; hooks for what happens on the floor | Steps 1 to 7 of the template, `kit/starters/walkable-world-starter.html` |
-| Tools | The vector board; a small Python that runs in the page | `kit/README-vectors.md`; the header of `public/toolbox/wyz-py.js` |
+| Learning | Stops with tasks and questions; the choice, typed, number, vector, equation, write and code question kinds; ranks; your own panels; hooks for the floor, the scales and the score | Steps 1 to 7 of the template, `kit/starters/walkable-world-starter.html` |
+| Tools | The vector board; a small Python that runs in the page; an equation on a balance scale | `kit/README-vectors.md`; the headers of `public/toolbox/wyz-py.js` and `wyz-balance.js` |
 | Teacher materials | The slide deck with its plane helper and live Python boxes; the theme; the build that makes one self-contained file | `materials/_shared/deck.js`, `materials/README.md` |
 | Catalog | Subjects, courses, journeys and chapters | `src/data/` |
 | Site | Chapter cards, course posters, rows and floating screens | `src/site/Cards.jsx` |

@@ -66,7 +66,7 @@ public/
   shots/                 one card picture per chapter (960 x 600 JPG)
   wizzy.png, wizzy-96.png, favicon.png, apple-touch-icon.png    Wizzy, the mascot
   town.html              the walkable town on the home page
-  toolbox/               pieces a chapter can load: the vector board, the small Python
+  toolbox/               pieces a chapter can load: the vector board, the small Python, the balance scale's rules
   kit3d/                 the 3D view: the renderer, and three.js copied in by npm install
 src/
   data/catalog.js        THE CATALOG: reads the three below, and the helpers every page uses
@@ -213,6 +213,10 @@ Pieces a chapter can use, served by the site from `public/toolbox/`:
   it. Errors are Python's, with the line. Used in Rover Trials.
 - **Floor planes** (world kit v0.13, `kit/README-world.md`): a grid painted on the grass, with
   arrows the player grabs by the tip and walks, and rovers that drive. Used in Rover Trials.
+- **Balance scale** (world kit v0.14 draws it; `wyz-balance.js`, guide in its header, runs it): an
+  equation on a scale. A sack is x and a block is 1; students take things off a pan, the beam tips,
+  and a step is logged once both sides got the same change. Splitting both pans divides both sides.
+  Used in Terms that move.
 
 ## Add a chapter
 

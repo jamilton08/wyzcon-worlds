@@ -7,6 +7,8 @@
  *    public/world-files/<folder>/<slug>.html, with Step 1's id, course and title filled in.
  * 2. Lists it in src/data/chapters/<subject>.js as a draft chapter. Drafts are hidden from
  *    students: you see them in `npm run dev`, or on the site after visiting ?drafts=1.
+ *    A chapter already on the map as 'planned' (no file yet) keeps its entry: it becomes a
+ *    draft with the new file, and its summary and standards stay.
  *
  * Then open the new file and fill in Steps 1 to 7. The guide is "How to build a Wyzcon world".
  */
@@ -27,7 +29,9 @@ if (!subject || !slug || !title) stop(`Usage: npm run new-world -- <subject> <sl
 const subj = SUBJECTS.find((s) => s.slug === subject);
 if (!subj) stop(`"${subject}" is not a subject. Use one of: ${subjectList}`);
 if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) stop('The slug must be lowercase words joined by dashes, like wifi-detective.');
-if (CHAPTERS.some((c) => c.slug === slug)) stop(`There is already a chapter called "${slug}" in src/data/chapters/.`);
+const planned = CHAPTERS.find((c) => c.slug === slug && c.status === 'planned' && !c.file);
+if (!planned && CHAPTERS.some((c) => c.slug === slug)) stop(`There is already a chapter called "${slug}" in src/data/chapters/.`);
+if (planned && planned.subject !== subject) stop(`"${slug}" is planned under ${planned.subject}, not ${subject}.`);
 
 const folder = FOLDER[subject] || subject;
 const dir = join(ROOT, 'public', 'world-files', folder);
@@ -67,8 +71,15 @@ const entry = `  {
 ];
 `;
 const list = readFileSync(chapters, 'utf8');
-if (!/\n\];\s*$/.test(list)) stop(`src/data/chapters/${subject}.js does not end with "];". Add the chapter by hand.`);
-writeFileSync(chapters, list.replace(/\n\];\s*$/, '\n' + entry));
+if (planned) {
+  /* a planned chapter: make it a draft that points at the new file, and keep the rest of its entry */
+  const at = list.indexOf(`slug: '${slug}',`), st = list.indexOf("status: 'planned',", at);
+  if (at < 0 || st < 0 || list.lastIndexOf('slug:', st) !== at) stop(`Could not find the planned entry for "${slug}" in src/data/chapters/${subject}.js. Set status: 'draft' and file: '${folder}/${slug}' by hand.`);
+  writeFileSync(chapters, list.slice(0, st) + `status: 'draft',   // only you see it (npm run dev, or ?drafts=1 on the site). See the guide before setting 'live'.\n    file: '${folder}/${slug}',` + list.slice(st + "status: 'planned',".length));
+} else {
+  if (!/\n\];\s*$/.test(list)) stop(`src/data/chapters/${subject}.js does not end with "];". Add the chapter by hand.`);
+  writeFileSync(chapters, list.replace(/\n\];\s*$/, '\n' + entry));
+}
 
 console.log(`Made public/world-files/${folder}/${slug}.html and listed it as a draft in src/data/chapters/${subject}.js.
 
