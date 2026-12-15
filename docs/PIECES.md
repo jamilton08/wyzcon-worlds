@@ -42,6 +42,7 @@ then use it in the world. Nothing new lives only inside one world.
 | Movement | Tile walking, free walking, and driving on the map | `cfg.roam` in the world kit |
 | Learning | Stops with tasks and questions; the choice, typed, number, vector, write and code question kinds; ranks; your own panels; hooks for what happens on the floor | Steps 1 to 7 of the template, `kit/starters/walkable-world-starter.html` |
 | Tools | The vector board; a small Python that runs in the page | `kit/README-vectors.md`; the header of `public/toolbox/wyz-py.js` |
+| Teacher materials | The slide deck with its plane helper and live Python boxes; the theme; the build that makes one self-contained file | `materials/_shared/deck.js`, `materials/README.md` |
 | Catalog | Subjects, courses, journeys and chapters | `src/data/` |
 | Site | Chapter cards, course posters, rows and floating screens | `src/site/Cards.jsx` |
 

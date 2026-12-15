@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rover Trials · Lecture slides · Wyzcon Worlds</title>
+<!--
+  Lecture slides for Rover Trials (Game math · Vectors · chapter 2). Teacher material: it is
+  served only to signed-in teachers (R2 teachers/rover-trials/lecture.html).
+  Build: npm run materials -- build rover-trials. The build embeds the fonts, the low-poly theme,
+  the shared deck (materials/_shared/deck.js) and the small Python, so this one file works
+  anywhere, even offline, and its code boxes really run.
+  The numbers on these slides are different from the world's on purpose, so the slides teach
+  the idea without handing out the world's answers.
+-->
+<!-- WYZ THEME -->
+<!-- WYZ DECK -->
+<style>
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.85em; margin-top: 0.4em; }
+.legend span::before { content: ''; display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.35em; vertical-align: -0.05em; background: var(--c); }
+.drive-msg { min-height: 1.6em; }
+.cols.code-left { grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- 1 ─────────────────────────────────────────────── -->
+<section class="slide dark" data-title="Rover Trials" data-facets="dark">
+  <div class="frame"><div class="title-wrap">
+    <div>
+      <p class="kicker">Game math · Vectors · Chapter 2</p>
+      <h1>Rover Trials</h1>
+      <p class="sub">The colony's first rovers. None of them leaves the yard until it drives straight, on time and at the right speed.</p>
+    </div>
+    <svg viewBox="0 0 400 300" role="img" aria-label="A low-poly rover on a grid of grass, with a dashed cyan arrow pointing ahead of it to a yellow ring">
+      <polygon points="0,200 400,170 400,300 0,300" fill="#2f8f4e"/><polygon points="0,200 160,186 120,300 0,300" fill="#3aa35d"/><polygon points="260,177 400,170 400,240" fill="#3aa35d"/><polygon points="160,186 260,177 220,300 120,300" fill="#348f52"/>
+      <g stroke="#e6f6ea" stroke-opacity="0.55" stroke-width="2"><line x1="40" y1="197" x2="10" y2="300"/><line x1="120" y1="190" x2="100" y2="300"/><line x1="200" y1="183" x2="190" y2="300"/><line x1="280" y1="176" x2="280" y2="300"/><line x1="360" y1="172" x2="370" y2="300"/><line x1="0" y1="236" x2="400" y2="216"/><line x1="0" y1="274" x2="400" y2="262"/></g>
+      <ellipse cx="318" cy="222" rx="34" ry="11" fill="none" stroke="#ffd84d" stroke-width="5"/>
+      <line x1="196" y1="226" x2="286" y2="222" stroke="#21d4fd" stroke-width="6" stroke-dasharray="12 9"/><polygon points="302,221 280,231 281,212" fill="#21d4fd"/>
+      <polygon points="40,232 74,196 160,196 186,226 186,244 40,244" fill="#ef4444"/><polygon points="74,196 160,196 150,184 92,184" fill="#f87171"/><polygon points="40,232 186,226 186,244 40,244" fill="#b91c1c"/>
+      <polygon points="104,186 140,186 140,170 110,170" fill="#21d4fd"/><line x1="160" y1="184" x2="168" y2="150" stroke="#e7e3ff" stroke-width="3"/><circle cx="168" cy="148" r="5" fill="#ffd84d"/>
+      <g fill="#1e1b4b"><polygon points="52,240 68,234 82,240 82,256 68,262 52,256"/><polygon points="104,240 120,234 134,240 134,256 120,262 104,256"/><polygon points="152,240 168,234 182,240 182,256 168,262 152,256"/></g>
+      <g fill="#8e86d9"><circle cx="67" cy="248" r="5"/><circle cx="119" cy="248" r="5"/><circle cx="167" cy="248" r="5"/></g>
+    </svg>
+  </div></div>
+  <aside class="notes">Open with the story. Last chapter the colony landed and logged every move as a vector. Now it has rovers, and rovers are code: something has to tell each one where to go and how far to move every tick of the clock. Today students build those moves on the ground and then write the code that drives them. Keys: → or Space for next, N for these notes, F for fullscreen.</aside>
+</section>
+
+<!-- 2 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Where we left off" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Warm-up</p>
+    <h2>A vector is a move. Three quick ones.</h2>
+    <div class="cols even">
+      <div class="card">
+        <div class="rule"><b>⟨x, y⟩</b><span>x right (left is negative), y up (down is negative).</span><b>u + v</b><span>Add the x's, add the y's.</span><b>k × v</b><span>Both parts times k.</span><b>length</b><span>√(x² + y²)</span></div>
+      </div>
+      <div class="card"><div class="qa" style="row-gap:0.6em">
+        <span>1. ⟨2, −1⟩ + ⟨3, 4⟩ =</span><span class="step">⟨5, 3⟩</span>
+        <span>2. 4 × ⟨1, −2⟩ =</span><span class="step">⟨4, −8⟩</span>
+        <span>3. How long is ⟨6, 8⟩?</span><span class="step">10</span>
+      </div></div>
+    </div>
+  </div>
+  <aside class="notes">Two minutes on whiteboards, then reveal each with →. All three come back today: adding is how a rover moves, scaling is how it moves for several ticks, and length is how we catch the diagonal bug at the end.</aside>
+</section>
+
+<!-- 3 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="From here to there" data-facets="light">
+  <div class="frame">
+    <p class="kicker">The first trial</p>
+    <h2>The move from A to B is B − A.</h2>
+    <div class="cols">
+      <div>
+        <p class="lead">A rover at A has to reach the depot at B. Subtract part by part: where you're going, minus where you are.</p>
+        <div class="card step"><div class="rule"><b>B − A</b><span>from A to B: the move the rover makes.</span><b>A − B</b><span>from B back to A: the opposite move, every sign flipped.</span></div></div>
+        <p class="hint" style="margin-top:0.8em">Drag A and B. Then show A − B.</p>
+      </div>
+      <div><div data-widget="diff"></div></div>
+    </div>
+  </div>
+  <aside class="notes">Drag B around first and have the class call out d before you read it. Then drag A: d changes too, because the move depends on where you start. Show A − B to make the point that order matters. On test field 1 they do this with their character: grab the tip of d and walk it onto the depot.</aside>
+</section>
+
+<!-- 4 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Check: B − A" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Check-in</p>
+    <h2>Write the move from A to B.</h2>
+    <div class="card"><div class="qa" style="row-gap:0.7em">
+      <span>1. A = (2, −1), B = (5, 3)</span><span class="step">⟨3, 4⟩</span>
+      <span>2. A = (4, 4), B = (−1, 6)</span><span class="step">⟨−5, 2⟩</span>
+      <span>3. A = (−3, 2), B = (−3, −5)</span><span class="step">⟨0, −7⟩</span>
+      <span>4. Which of these three moves is longest?</span><span class="step">3, length 7 (1 is 5, 2 is √29 ≈ 5.39)</span>
+    </div></div>
+    <p class="hint">Watch for ⟨−3, −4⟩ on the first one: that's A − B, the way back.</p>
+  </div>
+  <aside class="notes">Give 90 seconds, then reveal one at a time. Number 3 is a straight move down (x doesn't change), a good check that students subtract x from x. Number 4 brings length back for later.</aside>
+</section>
+
+<!-- 5 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Velocity" data-facets="light">
+  <div class="frame">
+    <p class="kicker">The second trial</p>
+    <h2>Velocity: the move a rover makes every tick.</h2>
+    <div class="cols">
+      <div>
+        <p class="lead">A game runs on a clock. Every tick, each rover moves by its velocity:</p>
+        <div class="card"><p class="big">position = position + velocity</p></div>
+        <p class="hint" style="margin-top:0.8em">Drag the tip of v, then press Next tick.</p>
+      </div>
+      <div><div data-widget="ticks"></div></div>
+    </div>
+  </div>
+  <aside class="notes">Tick once or twice with v = ⟨2, 1⟩ and ask where the rover will be after the next tick before you press it. Then change v to ⟨3, −1⟩ and start over. The ghost arrows are the same vector repeated, tip to tail: that's addition from last chapter, done again and again.</aside>
+</section>
+
+<!-- 6 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="After t ticks" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Skipping ahead</p>
+    <h2>After t ticks the rover has moved t × v.</h2>
+    <div class="cols even">
+      <div class="card">
+        <h3>Where will it be?</h3>
+        <p>Start (1, 2), v = ⟨2, −1⟩. After 4 ticks?</p>
+        <p class="big step">(1, 2) + 4 × ⟨2, −1⟩</p>
+        <p class="big step">= (1 + 8, 2 − 4) = (9, −2)</p>
+      </div>
+      <div class="card">
+        <h3>Pick the velocity</h3>
+        <p>Get from (1, 1) to the depot at (9, 5) in exactly 4 ticks.</p>
+        <p class="big step">B − A = ⟨8, 4⟩</p>
+        <p class="big step">v = ⟨8, 4⟩ ÷ 4 = ⟨2, 1⟩</p>
+        <p class="step">How many ticks from (0, 0) to (10, 15) at ⟨2, 3⟩? <b>5</b>, because ⟨10, 15⟩ = 5 × ⟨2, 3⟩.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">The left card is the typed question on field 2 with different numbers; the right card is the field 2 task, where students set v so the rover reaches the depot in 3 ticks. A common slip is answering with one tick of movement: point at the t.</aside>
+</section>
+
+<!-- 7 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Positions in Python" data-facets="light">
+  <div class="frame">
+    <p class="kicker">The rover computer</p>
+    <h2>In Python a position is a tuple. Careful with +.</h2>
+    <div class="cols code-left">
+      <div><div data-widget="py"><textarea>
+position = (0, 0)
+velocity = (2, 1)
+print(position[0], position[1])
+print(position + velocity)
+</textarea></div></div>
+      <div>
+        <p class="lead"><code>position[0]</code> is x and <code>position[1]</code> is y.</p>
+        <div class="card step"><h3>What did + do?</h3><p>On tuples, Python's <b>+</b> glues them end to end: <code>(0, 0) + (2, 1)</code> is <code>(0, 0, 2, 1)</code>. Four numbers. That isn't a position any more.</p></div>
+        <div class="card step" style="margin-top:14px"><h3>Vectors add part by part</h3><p><code>(position[0] + velocity[0], position[1] + velocity[1])</code></p></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Ask the class to predict both lines before you press Run. Most will say (2, 1) for the second. Then edit the last line live to add part by part and run it again. This is exactly the bug in the world's rover computer.</aside>
+</section>
+
+<!-- 8 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="The update function" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Every game has one</p>
+    <h2>Fix update, and the rover drives.</h2>
+    <div class="cols code-left">
+      <div>
+        <p class="lead" style="margin-bottom:0.6em">An <b>update</b> function takes where something is and its velocity, and returns where it is one tick later. The game calls it every tick, for everything that moves.</p>
+        <div data-widget="drive"></div>
+      </div>
+      <div><div data-plane-for="drive"></div><p class="hint">Run it as it is first. Then fix the return line and run it again: the rover drives 3 ticks with v = ⟨2, 1⟩ toward the depot at (6, 3).</p></div>
+    </div>
+  </div>
+  <aside class="notes">Run the starter first and read Python's answer together: the rover can't drive on four numbers. Let a student dictate the fix. In the world, running the code they were given is free, so encourage them to run it before they change anything. If someone writes position[0] + velocity[1], run it: the rover drives the wrong way, and that's a good conversation.</aside>
+</section>
+
+<!-- 9 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="A trip is a loop" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Many ticks</p>
+    <h2>A trip is update, again and again.</h2>
+    <div class="cols code-left">
+      <div><div data-widget="py"><textarea>
+def update(position, velocity):
+    return (position[0] + velocity[0], position[1] + velocity[1])
+
+position = (1, 0)
+velocity = (2, 1)
+for tick in range(3):
+    position = update(position, velocity)
+    print(tick + 1, position)
+</textarea></div></div>
+      <div>
+        <p class="lead">Each pass of the loop is one tick. The new position replaces the old one, so the next tick starts from it.</p>
+        <div class="card step"><p>Predict, then run: <b>1 (3, 1)</b>, <b>2 (5, 2)</b>, <b>3 (7, 3)</b>.</p><p>Same as (1, 0) + 3 × ⟨2, 1⟩.</p></div>
+        <p class="hint step">Try it without <code>position =</code> on the loop's first line. What changes?</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Have them predict all three lines first. Then try the hint: without the assignment the rover never moves, because update returns a new tuple and nothing keeps it. In the world they write trip(start, velocity, ticks), which is this loop inside a function.</aside>
+</section>
+
+<!-- 10 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="The race" data-facets="light">
+  <div class="frame">
+    <p class="kicker">The third trial</p>
+    <h2>Same "one step a tick". Who wins?</h2>
+    <div class="cols">
+      <div>
+        <p class="lead">Red moves ⟨1, 0⟩ a tick. Blue moves ⟨1, 1⟩ a tick: one step right and one step up. Four ticks.</p>
+        <p class="hint">Predict first, then race them. The dashed ring is 4 units from the start.</p>
+      </div>
+      <div><div data-widget="race"></div></div>
+    </div>
+  </div>
+  <aside class="notes">Take a quick vote before racing. Blue ends outside the ring: it covered more ground in the same time. In a game, that means a player holding up and right moves faster than one holding just right. That bug shipped in real games for years. Students see this race when they walk onto field 3.</aside>
+</section>
+
+<!-- 11 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="How long is a diagonal?" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Pythagoras again</p>
+    <h2>⟨1, 1⟩ is longer than 1.</h2>
+    <div class="cols even">
+      <div class="card">
+        <p class="big">|⟨1, 1⟩| = √(1² + 1²)</p>
+        <p class="big step">= √2 ≈ 1.41</p>
+        <p class="step">Each tick, blue covers about 1.41 units and red covers 1. After 4 ticks: <b>5.66</b> against <b>4</b>.</p>
+      </div>
+      <div class="card step">
+        <h3>The fix, in words</h3>
+        <p>Keep the direction, but shrink it to length 1. Then multiply by the speed you want. Every direction then moves at the same speed.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">4 × 1.41 = 5.66. Ask how much faster that is as a percent (about 41%). The world asks for √2 to 2 decimal places.</aside>
+</section>
+
+<!-- 12 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Normalizing" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Length 1</p>
+    <h2>Normalize: divide by the length.</h2>
+    <div class="cols">
+      <div>
+        <div class="card"><p class="big">v ÷ |v|</p><p>Same direction, length 1. Called a <b>unit vector</b>.</p></div>
+        <div class="card step" style="margin-top:14px"><div class="rule"><b>⟨8, −6⟩</b><span>length 10</span><b>÷ 10</b><span>⟨0.8, −0.6⟩, length 1</span><b>× 3</b><span>⟨2.4, −1.8⟩: speed 3 that way</span></div></div>
+        <p class="hint" style="margin-top:0.8em">Drag the tip of v. The green arrow is v normalized; the pink one is times the speed.</p>
+      </div>
+      <div><div data-widget="unit"></div></div>
+    </div>
+  </div>
+  <aside class="notes">Drag v around the full circle: the green arrow always ends on the ring of radius 1. Change the speed and the pink arrow ends on the bigger ring. Ask what happens if v is ⟨0, 0⟩ (you'd divide by zero: a rover standing still has no direction).</aside>
+</section>
+
+<!-- 13 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Fix the race" data-facets="light">
+  <div class="frame">
+    <p class="kicker">The race computer</p>
+    <h2>step: normalize first, then times the speed.</h2>
+    <div class="cols code-left">
+      <div>
+        <div data-widget="race-code"></div>
+        <div class="card step" style="margin-top:14px"><p><code>d = normalize(direction)</code><br><code>return (position[0] + d[0] * speed, position[1] + d[1] * speed)</code></p><p>Now both rovers end on the ring: a tie.</p></div>
+      </div>
+      <div>
+        <div data-plane-for="race-code"></div>
+        <p class="hint">Run it as it is first: the race uses your <code>step</code> at speed 1 for 4 ticks.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Run the starter: blue still wins, because step ignores normalize and speed. Ask for the fix before revealing it. The world's race computer checks the same two things: a tie at speed 1, and the right distance at another speed.</aside>
+</section>
+
+<!-- 14 ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Exit ticket" data-facets="light">
+  <div class="frame">
+    <p class="kicker">Exit ticket</p>
+    <h2>Five quick ones</h2>
+    <div class="card"><div class="qa" style="row-gap:0.6em">
+      <span>1. A rover is at (−2, 3) and the depot is at (4, 1). What move takes it there?</span><span class="step">⟨6, −2⟩</span>
+      <span>2. It starts at (1, 1) with velocity ⟨−2, 3⟩. Where is it after 3 ticks?</span><span class="step">(−5, 10)</span>
+      <span>3. What does Python print for <code>print((1, 2) + (3, 4))</code>?</span><span class="step">(1, 2, 3, 4)</span>
+      <span>4. Normalize ⟨8, −6⟩.</span><span class="step">⟨0.8, −0.6⟩</span>
+      <span>5. A rover faces ⟨0, 4⟩ and moves at speed 3. What is its velocity?</span><span class="step">⟨0, 3⟩</span>
+    </div></div>
+  </div>
+  <aside class="notes">Use as an exit ticket or a warm-up before the world. Q5: ⟨0, 4⟩ normalized is ⟨0, 1⟩, times 3 is ⟨0, 3⟩. The common wrong answer is ⟨0, 12⟩ (scaling without normalizing).</aside>
+</section>
+
+<!-- 15 ─────────────────────────────────────────────── -->
+<section class="slide dark" data-title="Into the world" data-facets="dark">
+  <div class="frame">
+    <p class="kicker">Now play it</p>
+    <h2>Rover Trials: five stops, 100 points</h2>
+    <div class="stops">
+      <div class="stop"><b>Test field 1</b><span>Grab d's tip and walk it onto the depot: B − A</span><span class="pts">West field · 20</span></div>
+      <div class="stop"><b>Test field 2</b><span>Set v so the rover gets there in 3 ticks</span><span class="pts">Middle field · 20</span></div>
+      <div class="stop"><b>Rover computer</b><span>Fix update, write trip with a loop</span><span class="pts">Field 2's corner · 20</span></div>
+      <div class="stop"><b>Test field 3</b><span>The race, the length of ⟨1, 1⟩, normalizing</span><span class="pts">East field · 20</span></div>
+      <div class="stop"><b>Race computer</b><span>normalize and step, until the race is a tie</span><span class="pts">Field 3's corner · 20</span></div>
+    </div>
+    <p class="hint">Stand on an arrow's tip and press E to grab it; E again puts it down. Each field opens after the one before. Running the code you're given is free. About 55 minutes.</p>
+  </div>
+  <aside class="notes">Share the assignment link from your teacher page. The fields unlock in order, so everyone moves through the same arc. Answers, the tests the computers run, and working code are in the answer key.</aside>
+</section>
+
+</div>
+
+<!-- WYZ PY -->
+<script>
+(function () {
+  'use strict';
+  var D = WYZDeck, num = D.num, vec = D.vec, lenText = D.lenText, Plane = D.Plane, draggable = D.draggable, el = D.el, button = D.button;
+  var pt = function (p) { return '(' + num(p[0]) + ', ' + num(p[1]) + ')'; };
+  var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /** A small low-poly rover on a plane, centered on p, nose toward heading h (radians, 0 = +x). */
+  function rover(pl, p, h, color) {
+    var c = Math.cos(h), s = Math.sin(h), at = function (x, y) { return pl.X(p[0] + x * c - y * s) + ',' + pl.Y(p[1] + x * s + y * c); };
+    var g = pl.mk('g', {}, pl.layer);
+    pl.mk('polygon', { points: [at(0.42, 0), at(0.22, 0.26), at(-0.36, 0.26), at(-0.36, -0.26), at(0.22, -0.26)].join(' '), fill: color, stroke: '#1e1b4b', 'stroke-width': 2 }, g);
+    pl.mk('polygon', { points: [at(0.16, 0.14), at(-0.1, 0.14), at(-0.1, -0.14), at(0.16, -0.14)].join(' '), fill: '#21d4fd' }, g);
+    return g;
+  }
+  /** The ring r units from the origin, drawn only where the plane shows it (x and y from 0 up). */
+  function ring(pl, r) {
+    pl.mk('path', { d: 'M' + pl.X(r) + ',' + pl.Y(0) + ' A' + r * pl.U + ',' + r * pl.U + ' 0 0 0 ' + pl.X(0) + ',' + pl.Y(r), fill: 'none', stroke: '#eab308', 'stroke-width': 3, 'stroke-dasharray': '10 8' }, pl.layer);
+    pl.label(r + ' units', [0, r], '#a16207', 10, -10);
+  }
+  /** Play rovers along paths (one point per tick), calling draw(positions, headings, tick) each frame. */
+  function play(paths, ticks, draw, done) {
+    var heads = paths.map(function (p) { return Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]); });
+    if (REDUCED) { draw(paths.map(function (p) { return p[ticks]; }), heads, ticks); if (done) done(); return; }
+    var T0 = null, STEP = 600;
+    function f(now) {
+      if (T0 === null) T0 = now;
+      var k = Math.max(0, Math.min(ticks, (now - T0) / STEP)), t = Math.floor(k), fr = k - t;
+      var at = paths.map(function (p, i) {
+        var a = p[Math.min(t, ticks)], b = p[Math.min(t + 1, ticks)];
+        if (b[0] !== a[0] || b[1] !== a[1]) heads[i] = Math.atan2(b[1] - a[1], b[0] - a[0]);
+        return [a[0] + (b[0] - a[0]) * fr, a[1] + (b[1] - a[1]) * fr];
+      });
+      draw(at, heads, t);
+      if (k < ticks) requestAnimationFrame(f); else if (done) done();
+    }
+    requestAnimationFrame(f);
+  }
+  /** Run a Python function tick by tick. Returns { paths } or { error }. */
+  function pyPaths(run, fn, starts, args, ticks) {
+    var paths = [];
+    for (var i = 0; i < starts.length; i++) {
+      var path = [starts[i]];
+      for (var t = 0; t < ticks; t++) {
+        var r = run.call(fn, [path[t]].concat(args[i]));
+        if (!r.ok) return { error: fn + ' stopped: ' + WYZPy.describe(r.error) };
+        var v = WYZPy.toJS(r.value);
+        if (!Array.isArray(v) || v.length !== 2 || !v.every(function (n) { return typeof n === 'number' && isFinite(n); }))
+          return { error: fn + '(' + WYZPy.repr(WYZPy.fromJS(path[t])) + ', …) gave back ' + WYZPy.repr(r.value) + '. A rover needs two numbers, (x, y), so it can’t drive.' };
+        path.push(v);
+      }
+      paths.push(path);
+    }
+    return { paths: paths };
+  }
+
+  var WIDGETS = {
+    diff: function (host) {
+      var A = [-3, -2], B = [4, 2], back = false;
+      var pl = Plane(host, [-6, 6], [-4, 5]), out = host.appendChild(el('p', 'readout')), row = host.appendChild(el('div', 'toolrow'));
+      var bb = button(row, 'Show A − B', function () { back = !back; bb.textContent = (back ? 'Hide' : 'Show') + ' A − B'; draw(); });
+      function draw() {
+        pl.clear();
+        if (back && (A[0] !== B[0] || A[1] !== B[1])) { pl.arrow(B, A, '#be185d', 4, '9 7'); }
+        pl.arrow(A, B, '#7c3aed', 6);
+        pl.mk('ellipse', { cx: pl.X(B[0]), cy: pl.Y(B[1]), rx: 18, ry: 18, fill: 'none', stroke: '#eab308', 'stroke-width': 4 }, pl.layer);
+        rover(pl, A, Math.atan2(B[1] - A[1], B[0] - A[0]), '#ef4444');
+        [[A, 'A'], [B, 'B']].forEach(function (pp) {
+          var h = pl.handle(pp[0], pp[1] === 'A' ? '#ef4444' : '#eab308'); h.setAttribute('opacity', '0.55');
+          pl.label(pp[1] + ' ' + pt(pp[0]), pp[0], '#1e1b4b', 14, pp[1] === 'A' ? 26 : -14);
+          draggable(pl, h, function (p) { if (p[0] === pp[0][0] && p[1] === pp[0][1]) return; pp[0][0] = p[0]; pp[0][1] = p[1]; draw(); });
+        });
+        var d = [B[0] - A[0], B[1] - A[1]];
+        out.innerHTML = 'd = B − A = (' + num(B[0]) + ' − ' + (A[0] < 0 ? '(' + num(A[0]) + ')' : num(A[0])) + ', ' + num(B[1]) + ' − ' + (A[1] < 0 ? '(' + num(A[1]) + ')' : num(A[1])) + ') = <b>' + vec(d) + '</b>'
+          + (back ? '<br>A − B = <b style="color:#be185d">' + vec([-d[0], -d[1]]) + '</b>' : '');
+      }
+      draw();
+    },
+    ticks: function (host) {
+      var v = [2, 1], t = 0, MAX = 6, xr = [-1, 12], yr = [-3, 7];
+      var pl = Plane(host, xr, yr), out = host.appendChild(el('p', 'readout')), row = host.appendChild(el('div', 'toolrow'));
+      var nb = button(row, 'Next tick', function () {
+        var n = [v[0] * (t + 1), v[1] * (t + 1)];
+        if (n[0] < xr[0] || n[0] > xr[1] || n[1] < yr[0] || n[1] > yr[1]) { msg = 'The next tick would leave the grid. Start over, or pick a smaller v.'; draw(); return; }
+        t++; msg = ''; draw();
+      });
+      nb.classList.add('solid');
+      button(row, 'Start over', function () { t = 0; msg = ''; draw(); });
+      var msg = '';
+      function draw() {
+        pl.clear();
+        for (var k = 0; k < t; k++) pl.arrow([v[0] * k, v[1] * k], [v[0] * (k + 1), v[1] * (k + 1)], '#c4b5fd', 4);
+        for (k = 1; k <= t; k++) pl.dot([v[0] * k, v[1] * k], '#7c3aed', 4);
+        pl.arrow([0, 0], v, '#7c3aed', 6); pl.label('v', [v[0] / 2, v[1] / 2], '#7c3aed', -18, -6);
+        rover(pl, [v[0] * t, v[1] * t], Math.atan2(v[1], v[0]), '#ef4444');
+        if (t === 0) {
+          var h = pl.handle(v, '#7c3aed');
+          draggable(pl, h, function (p) { if ((p[0] === v[0] && p[1] === v[1]) || (!p[0] && !p[1])) return; v = p; draw(); });
+        }
+        var pos = [v[0] * t, v[1] * t];
+        out.innerHTML = 'v = ' + vec(v) + ' · tick ' + t + ': position = <b>' + pt(pos) + '</b>' + (t ? ' = (0, 0) + ' + t + ' × ' + vec(v) : '') + (msg ? '<br><span class="hint">' + msg + '</span>' : (t ? '' : '<br><span class="hint">Drag v before the first tick.</span>'));
+      }
+      draw();
+    },
+    drive: function (host) {
+      var V = [2, 1], TICKS = 3;
+      var ed = D.pyEditor(host, 'def update(position, velocity):\n    # return where the rover is one tick later\n    return position + velocity\n', { rows: 4, runLabel: 'Run and drive', quiet: true, onRun: go, onReset: function () { msg.textContent = ''; draw([[0, 0]], [0], 0); } });
+      var box = host.closest('.slide').querySelector('[data-plane-for="drive"]') || host;
+      var pl = Plane(box, [-1, 8], [-1, 4]), msg = box.appendChild(el('p', 'readout drive-msg'));
+      function draw(at, heads, t, trail) {
+        pl.clear();
+        pl.mk('ellipse', { cx: pl.X(6), cy: pl.Y(3), rx: 18, ry: 18, fill: 'none', stroke: '#eab308', 'stroke-width': 4 }, pl.layer);
+        (trail || []).forEach(function (p) { pl.dot(p, '#7c3aed', 4); });
+        rover(pl, at[0], heads[0], '#ef4444');
+      }
+      function go(r) {
+        if (!r.ok) { msg.textContent = 'Python stopped, so the rover stays put.'; return; }
+        if (!r.has('update')) { msg.textContent = 'There is no function called update.'; return; }
+        var res = pyPaths(r, 'update', [[0, 0]], [[V]], TICKS);
+        if (res.error) { msg.textContent = res.error; return; }
+        var path = res.paths[0];
+        msg.textContent = 'Driving ' + TICKS + ' ticks with velocity (2, 1)…';
+        play(res.paths, TICKS, function (at, heads, t) { draw(at, heads, t, path.slice(0, t + 1)); }, function () {
+          var end = path[TICKS], hit = Math.abs(end[0] - 6) < 1e-9 && Math.abs(end[1] - 3) < 1e-9;
+          msg.textContent = 'After ' + TICKS + ' ticks the rover is at ' + pt(end) + '.' + (hit ? ' Right on the depot.' : ' The depot is at (6, 3).');
+        });
+      }
+      if (ed) draw([[0, 0]], [0], 0);
+    },
+    race: function (host) {
+      var STARTS = [[0, 0], [0, 0]], DIRS = [[1, 0], [1, 1]], COLORS = ['#ef4444', '#2152ff'], TICKS = 4;
+      var pl = Plane(host, [-1, 6], [-1, 5]), out = host.appendChild(el('p', 'readout')), row = host.appendChild(el('div', 'toolrow'));
+      host.appendChild(el('div', 'legend', '<span style="--c:#ef4444">Red ⟨1, 0⟩</span><span style="--c:#2152ff">Blue ⟨1, 1⟩</span>'));
+      button(row, 'Race: velocity = direction', function () { race(false); }).classList.add('solid');
+      button(row, 'Race: direction normalized', function () { race(true); });
+      function draw(at, heads) { pl.clear(); ring(pl, 4); at.forEach(function (p, i) { rover(pl, p, heads[i], COLORS[i]); }); }
+      function race(norm) {
+        var paths = DIRS.map(function (d, i) { var l = norm ? Math.hypot(d[0], d[1]) : 1, p = [STARTS[i]]; for (var t = 0; t < TICKS; t++) p.push([p[t][0] + d[0] / l, p[t][1] + d[1] / l]); return p; });
+        out.textContent = 'Racing…';
+        play(paths, TICKS, function (at, heads) { draw(at, heads); }, function () {
+          var dist = paths.map(function (p) { return Math.hypot(p[TICKS][0] - p[0][0], p[TICKS][1] - p[0][1]); });
+          out.innerHTML = 'Red covered <b>' + dist[0].toFixed(2) + '</b>, blue covered <b>' + dist[1].toFixed(2) + '</b>. ' + (Math.abs(dist[0] - dist[1]) < 1e-9 ? 'A tie.' : 'Blue cheats: its diagonal is longer.');
+        });
+      }
+      draw(STARTS, [0, Math.PI / 4]);
+      out.textContent = 'Both start at (0, 0). The ring is 4 units away.';
+    },
+    unit: function (host) {
+      var v = [4, 3], speed = 2;
+      var pl = Plane(host, [-5, 5], [-4, 4]), out = host.appendChild(el('p', 'readout')), row = host.appendChild(el('div', 'toolrow'));
+      button(row, 'Speed −', function () { if (speed > 1) { speed--; draw(); } });
+      button(row, 'Speed +', function () { if (speed < 4) { speed++; draw(); } });
+      host.appendChild(el('div', 'legend', '<span style="--c:#7c3aed">v</span><span style="--c:#15803d">v ÷ |v|, length 1</span><span style="--c:#be185d">times the speed</span>'));
+      function draw() {
+        pl.clear();
+        pl.mk('circle', { cx: pl.X(0), cy: pl.Y(0), r: pl.U, fill: 'none', stroke: '#15803d', 'stroke-width': 2, 'stroke-dasharray': '6 6' }, pl.layer);
+        pl.mk('circle', { cx: pl.X(0), cy: pl.Y(0), r: speed * pl.U, fill: 'none', stroke: '#be185d', 'stroke-width': 2, 'stroke-dasharray': '6 6' }, pl.layer);
+        var L = Math.hypot(v[0], v[1]), u = [v[0] / L, v[1] / L], s = [u[0] * speed, u[1] * speed];
+        pl.arrow([0, 0], v, '#7c3aed', 5);
+        pl.arrow([0, 0], s, '#be185d', 5);
+        pl.arrow([0, 0], u, '#15803d', 5);
+        var h = pl.handle(v, '#7c3aed');
+        draggable(pl, h, function (p) { if ((p[0] === v[0] && p[1] === v[1]) || (!p[0] && !p[1])) return; v = p; draw(); });
+        var r2 = function (n) { return num(Math.round(n * 100) / 100); };
+        out.innerHTML = 'v = ' + vec(v) + ', length ' + lenText(v) + '<br>v ÷ |v| = <b style="color:#15803d">⟨' + r2(u[0]) + ', ' + r2(u[1]) + '⟩</b> · × ' + speed + ' = <b style="color:#be185d">⟨' + r2(s[0]) + ', ' + r2(s[1]) + '⟩</b>';
+      }
+      draw();
+    },
+    'race-code': function (host) {
+      var STARTS = [[0, 0], [0, 0]], DIRS = [[1, 0], [1, 1]], COLORS = ['#ef4444', '#2152ff'], TICKS = 4;
+      var code = 'import math\n\ndef normalize(v):\n    length = math.sqrt(v[0] ** 2 + v[1] ** 2)\n    return (v[0] / length, v[1] / length)\n\ndef step(position, direction, speed):\n    return (position[0] + direction[0], position[1] + direction[1])\n';
+      var ed = D.pyEditor(host, code, { rows: 9, runLabel: 'Run and race', quiet: true, onRun: go, onReset: function () { msg.textContent = ''; draw(STARTS, [0, Math.PI / 4]); } });
+      var box = host.closest('.slide').querySelector('[data-plane-for="race-code"]') || host;
+      var pl = Plane(box, [-1, 6], [-1, 5]), msg = box.appendChild(el('p', 'readout drive-msg'));
+      function draw(at, heads) {
+        pl.clear();
+        ring(pl, 4);
+        at.forEach(function (p, i) { rover(pl, p, heads[i], COLORS[i]); });
+      }
+      function go(r) {
+        if (!r.ok) { msg.textContent = 'Python stopped, so nobody races.'; return; }
+        if (!r.has('step')) { msg.textContent = 'There is no function called step.'; return; }
+        var res = pyPaths(r, 'step', STARTS, DIRS.map(function (d) { return [d, 1]; }), TICKS);
+        if (res.error) { msg.textContent = res.error; return; }
+        msg.textContent = 'Racing at speed 1…';
+        play(res.paths, TICKS, draw, function () {
+          var dist = res.paths.map(function (p) { return Math.hypot(p[TICKS][0] - p[0][0], p[TICKS][1] - p[0][1]); });
+          msg.innerHTML = 'Red covered <b>' + dist[0].toFixed(2) + '</b>, blue covered <b>' + dist[1].toFixed(2) + '</b>. ' + (Math.abs(dist[0] - dist[1]) < 1e-6 ? 'A tie: fixed.' : 'Not a tie yet.');
+        });
+      }
+      if (ed) draw(STARTS, [0, Math.PI / 4]);
+    },
+  };
+
+  D.start({ widgets: WIDGETS });
+})();
+</script>
+</body>
+</html>

@@ -58,6 +58,10 @@ export default [
     subject: 'computer-science',
     status: 'live',
     file: 'computer-science/rover-trials',
+    resources: [
+      { file: 'lecture.html', title: 'Lecture slides: B − A, velocity and normalizing, with live Python', kind: 'lecture' },
+      { file: 'answer-key.html', title: 'Answer key, by stop, with the tests and working code', kind: 'key' },
+    ],
     title: 'Rover Trials: vectors that move',
     kind: 'walk',
     minutes: 55,

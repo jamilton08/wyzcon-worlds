@@ -2810,7 +2810,8 @@ const INFO = {
               check(run, py), which says whether it works: run is the finished run
               (run.get('name'), run.call('fn', [args]), run.output) and py is WYZPy (the
               runner in /toolbox/wyz-py.js). Return a list of { ok, text } lines, one per
-              test. Each Run that fails a test costs a point, never more than half.
+              test. Each Run that fails a test costs a point, never more than half;
+              running the starter unchanged is free, so students can see what it does.
               Optional: watch(run, py), which plays the code out in the world once it runs.
    Any question can also have:
      explain  shown once it is answered: why the answer is right
@@ -3170,7 +3171,7 @@ function askCode(box, q) {
     a.draft = code;
     if (!a.done) {
       if (pass) { a.done = true; a.code = code; a.earned = typedPts(q.id, a.wrong); }
-      else a.wrong += 1;
+      else if (code.trim() !== String(q.starter || '').trim()) a.wrong += 1;   // running the starter to see what it does is free
     } else if (pass) a.code = code;
     L.ans[q.id] = a;
     WYZ.log('code', { item: q.id, pass, error: r.ok ? null : WYZPy.describe(r.error) });
