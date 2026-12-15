@@ -66,7 +66,7 @@ public/
   shots/                 one card picture per chapter (960 x 600 JPG)
   wizzy.png, wizzy-96.png, favicon.png, apple-touch-icon.png    Wizzy, the mascot
   town.html              the walkable town on the home page
-  toolbox/               pieces a chapter can load: the vector board
+  toolbox/               pieces a chapter can load: the vector board, the small Python
   kit3d/                 the 3D view: the renderer, and three.js copied in by npm install
 src/
   data/catalog.js        THE CATALOG: reads the three below, and the helpers every page uses
@@ -206,6 +206,12 @@ Pieces a chapter can use, served by the site from `public/toolbox/`:
   dragged like a drawing tool or pushed and pulled by a character. Demo at `/toolbox/vector-board.html`.
   Used in First Landing (`public/world-files/computer-science/first-landing-vectors.html`), the
   first chapter of Game math, which also shows how a world loads it in a panel.
+- **Small Python** (`wyz-py.js`, guide in its header): the part of Python a first course needs,
+  run in the page with no server: numbers, strings, tuples, lists, loops, functions, `import math`.
+  The template loads it for `code` questions, so a world's computer runs students' code and checks
+  it. Errors are Python's, with the line. Used in Rover Trials.
+- **Floor planes** (world kit v0.13, `kit/README-world.md`): a grid painted on the grass, with
+  arrows the player grabs by the tip and walks, and rovers that drive. Used in Rover Trials.
 
 ## Add a chapter
 

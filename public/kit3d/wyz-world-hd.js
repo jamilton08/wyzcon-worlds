@@ -18,13 +18,18 @@
  *     portrait(canvas, opts)   one person, for the character picker
  *
  * `host` is the read-only window into the world (host3d() in kit/wyz-world.js).
+ * 1.2: planes on the floor (world kit 0.13). A plane's grid is painted over the grass like a
+ * sports field, the world's arrows lie on it as raised 3D arrows with their names, targets are
+ * rings, and rovers drive across it at any position. On a plane the camera rises above the
+ * whole grid, north up, so a move of ⟨3, 2⟩ reads like it does on paper.
+ *
  * Coordinates: tile (x, y) covers x..x+1 across and y..y+1 away from the camera's side.
  * In 3D that is X = x, Z = y, and Y is up. One tile is one unit. The camera never turns,
  * so north on the map is always away from you, as in 2D.
  */
 import * as THREE from './vendor/three.module.min.js';
 
-export const version = '1.1-hd';
+export const version = '1.2-hd';
 /* Walking freely (world kit 0.11, cfg.roam): the kit hands each frame a `roam` camera, and this
    view puts the camera behind the player. `view.roam = true` tells the kit it can. */
 const ROAM_FOV = 55;
@@ -476,6 +481,116 @@ export function create(host) {
     return 'block';
   }
 
+  /* ---------------------------------------------------------------- planes on the floor (world kit 0.13) */
+  const PX = 64;   // texture pixels per tile on a plane's painted grid
+  /** A plane's grid as a decal lying on the grass: mowed stripes, lines through the tile centers,
+      the axes in bold with arrowheads, and numbers along them. */
+  function planeDecal(p) {
+    const o = host.planeOrigin(p), W = p.w, H = p.h;
+    const cv = document.createElement('canvas'); cv.width = W * PX; cv.height = H * PX;
+    const g = cv.getContext('2d');
+    for (let r = 0; r < H; r++) { g.fillStyle = r % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,40,0,.06)'; g.fillRect(0, r * PX, W * PX, PX); }
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2;
+    for (let x = 0; x < W; x++) { g.beginPath(); g.moveTo(x * PX + PX / 2, 0); g.lineTo(x * PX + PX / 2, H * PX); g.stroke(); }
+    for (let y = 0; y < H; y++) { g.beginPath(); g.moveTo(0, y * PX + PX / 2); g.lineTo(W * PX, y * PX + PX / 2); g.stroke(); }
+    const ax = (o.x - p.x) * PX + PX / 2, ay = (o.y - p.y) * PX + PX / 2;
+    g.strokeStyle = '#ffffff'; g.fillStyle = '#ffffff'; g.lineWidth = 6;
+    const head = (x, y, dx, dy) => { g.beginPath(); g.moveTo(x + dx * 16, y + dy * 16); g.lineTo(x - dy * 11, y + dx * 11); g.lineTo(x + dy * 11, y - dx * 11); g.closePath(); g.fill(); };
+    if (ay >= 0 && ay <= H * PX) { g.beginPath(); g.moveTo(0, ay); g.lineTo(W * PX - 14, ay); g.stroke(); head(W * PX - 18, ay, 1, 0); }
+    if (ax >= 0 && ax <= W * PX) { g.beginPath(); g.moveTo(ax, H * PX); g.lineTo(ax, 14); g.stroke(); head(ax, 18, 0, -1); }
+    g.font = '700 22px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const label = (t, x, y) => { g.lineWidth = 5; g.strokeStyle = 'rgba(20,40,20,.75)'; g.strokeText(t, x, y); g.fillStyle = '#ffffff'; g.fillText(t, x, y); };
+    for (let x = 0; x < W; x++) { const n = p.x + x - o.x; if (n !== 0 && n % 1 === 0) label(String(n), x * PX + PX / 2, Math.min(H * PX - 14, Math.max(14, ay + 22))); }
+    for (let y = 0; y < H; y++) { const n = o.y - (p.y + y); if (n !== 0) label(String(n), Math.min(W * PX - 16, Math.max(16, ax - 22)), y * PX + PX / 2); }
+    g.font = '800 26px system-ui, sans-serif';
+    if (ay >= 0 && ay <= H * PX) label('x', W * PX - 18, ay - 26);
+    if (ax >= 0 && ax <= W * PX) label('y', ax + 26, 20);
+    label('0', ax - 16, ay + 18);
+    const tex = canvasTex(cv);
+    const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H).rotateX(-Math.PI / 2), mat);
+    m.position.set(p.x + W / 2, 0.006, p.y + H / 2); m.receiveShadow = true; m.renderOrder = 1;
+    m.userData.free = [tex, mat];
+    return m;
+  }
+  /** World position of a plane point: the center of its tile. */
+  const onPlane = (p, q) => { const w = host.fromPlane(p, q[0], q[1]); return [w[0] + 0.5, w[1] + 0.5]; };
+  /** A word that floats over the floor, facing the camera. */
+  function tag(text, color) {
+    const cv = document.createElement('canvas'), g = cv.getContext('2d');
+    g.font = '800 44px system-ui, sans-serif';
+    const w = Math.ceil(g.measureText(text).width) + 28; cv.width = w; cv.height = 64;
+    g.font = '800 44px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 9; g.strokeStyle = 'rgba(8,10,30,.85)'; g.strokeText(text, w / 2, 34);
+    g.fillStyle = color || '#ffffff'; g.fillText(text, w / 2, 34);
+    const tex = canvasTex(cv), mat = new THREE.SpriteMaterial({ map: tex, depthWrite: false });
+    const sp = new THREE.Sprite(mat); sp.scale.set((0.42 * w) / 64, 0.42, 1); sp.renderOrder = 6;
+    sp.userData.free = [tex, mat];
+    return sp;
+  }
+  /** An arrow lying on the floor: a raised flat shaft and head, with a dot at its tail. */
+  function floorArrow(a, b, color) {
+    const g = new THREE.Group(), dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+    const mat = new THREE.MeshStandardMaterial({ color: col(color), roughness: 0.45, metalness: 0.05, emissive: col(color), emissiveIntensity: 0.18 });
+    const parts = [mat];
+    const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.07, 18), mat); dot.position.set(a[0], 0.035, a[1]); dot.castShadow = true; g.add(dot); parts.push(dot.geometry);
+    if (len > 0.05) {
+      const headL = Math.min(0.42, len * 0.45), shaftL = len - headL;
+      const sh = new THREE.Shape();
+      sh.moveTo(0, -0.07); sh.lineTo(shaftL, -0.07); sh.lineTo(shaftL, -0.2); sh.lineTo(len, 0); sh.lineTo(shaftL, 0.2); sh.lineTo(shaftL, 0.07); sh.lineTo(0, 0.07); sh.closePath();
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 1 });
+      geo.rotateX(Math.PI / 2);   // the shape's y becomes the floor's z; extruded upward... then lifted
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(a[0], 0.085, a[1]); m.rotation.y = -Math.atan2(dz, dx); m.castShadow = true;
+      g.add(m); parts.push(geo);
+    }
+    g.userData.free = parts;
+    return g;
+  }
+  function floorRing(at, r, color) {
+    const mat = new THREE.MeshStandardMaterial({ color: col(color), roughness: 0.5, emissive: col(color), emissiveIntensity: 0.25 });
+    const geo = new THREE.TorusGeometry(r, 0.05, 8, 40).rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(geo, mat); m.position.set(at[0], 0.05, at[1]); m.castShadow = true;
+    m.userData.free = [geo, mat];
+    return m;
+  }
+  let floorV = -1, floorRoot = null;
+  /** Rebuild what lies on the floor when the world changes it; rovers move every frame. */
+  function drawFloor(map, dt, time) {
+    const F = host.floor ? host.floor() : null;
+    const planes = map.objs.filter((o) => o.type === 'plane');
+    if (!F || !planes.length) return;
+    if (F.v !== floorV || !floorRoot || floorRoot.parent !== built.root) {
+      floorV = F.v;
+      if (floorRoot) { if (floorRoot.parent) floorRoot.parent.remove(floorRoot); free(floorRoot); }
+      floorRoot = new THREE.Group(); built.root.add(floorRoot);
+      for (const p of planes) {
+        const d = F.by[p.id]; if (!d) continue;
+        for (const q of d.trail || []) { const w = onPlane(p, q); const m = blob(0.32); m.position.set(w[0], 0.02, w[1]); floorRoot.add(m); }
+        for (const r of d.rings || []) {
+          const w = onPlane(p, r.at); floorRoot.add(floorRing(w, r.r || 0.45, r.color || '#ffd84d'));
+          if (r.label) { const t = tag(r.label, r.color || '#ffd84d'); t.position.set(w[0], 0.75, w[1]); floorRoot.add(t); }
+        }
+        for (const v of d.arrows || []) {
+          const a = onPlane(p, v.from), b = onPlane(p, v.to);
+          floorRoot.add(floorArrow(a, b, v.color || '#21d4fd'));
+          if (v.label) { const t = tag(v.label, v.color || '#21d4fd'); t.position.set((a[0] + b[0]) / 2, 0.55, (a[1] + b[1]) / 2 - 0.18); floorRoot.add(t); }
+        }
+      }
+    }
+    for (const p of planes) {
+      const d = F.by[p.id]; if (!d) continue;
+      for (const r of d.rovers || []) {
+        const color = r.color || '#ef4444';
+        const a = actor('rover:' + p.id + ':' + r.id, 'rover|' + color, () => { const n = vehicle(color, false); n.scale.setScalar(0.62); return n; });
+        const w = onPlane(p, r.at), h = r.heading || 0;
+        a.node.position.set(w[0], 0, w[1]); a.node.rotation.y = Math.atan2(Math.cos(h), -Math.sin(h));
+        if (r.moving) a.node.userData.wheels.forEach((wh) => { wh.rotation.x += dt / 60; });
+        a.seen = frameNo;
+      }
+    }
+  }
+
   function setMap() {
     const map = host.map();
     if (built) { free(built.root); actors.forEach((a) => free(a.node)); actors.clear(); }
@@ -589,6 +704,7 @@ export function create(host) {
     groundMesh.position.set(W / 2, 0, H / 2); groundMesh.receiveShadow = true;
     groundMesh.userData.free = [groundTex, groundMat];
     root.add(groundMesh);
+    for (const o of map.objs) if (o.type === 'plane') root.add(planeDecal(o));
     if (outdoors) {
       const lawnTex = canvasTex(swatch('grass'));
       lawnTex.wrapS = lawnTex.wrapT = THREE.RepeatWrapping; lawnTex.repeat.set((W + 160) / (SW / P), (H + 160) / (SW / P));
@@ -626,7 +742,7 @@ export function create(host) {
     let grassMat = null;
     {
       const spots = [];
-      const houseAt = (x, y) => map.objs.some((o) => o.type === 'building' && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h);
+      const houseAt = (x, y) => map.objs.some((o) => (o.type === 'building' || o.type === 'plane') && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h);   // planes are mowed
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         const k = kind(x, y);
         if (!(k === 'grass' || k === 'flowers' || k === 'tallgrass') || houseAt(x, y)) continue;
@@ -843,6 +959,7 @@ export function create(host) {
     });
 
     built = { root, W, H, height, houses, things, outdoors, ripples };
+    floorV = -1; floorRoot = null;
   }
 
   /* ---------------------------------------------------------------- per frame */
@@ -940,8 +1057,34 @@ export function create(host) {
     const sc = sun.shadow.camera; if (sc.right !== 18) { sc.left = -18; sc.right = 18; sc.top = 18; sc.bottom = -18; sc.updateProjectionMatrix(); }
   }
 
+  /* On a plane (a mini game), the camera rises above the whole grid, north up, and eases there. */
+  const FOCUS_PITCH = (60 * Math.PI) / 180;
+  const fLook = new THREE.Vector3(), fPos = new THREE.Vector3(), fWantPos = new THREE.Vector3(), fWantLook = new THREE.Vector3();
+  let focusing = false;
+  function aimFocus(f, dt) {
+    if (camera.fov !== FOV) { camera.fov = FOV; }
+    const halfV = (FOV * Math.PI) / 360;
+    const d = Math.max((f.w / 2 + 1.2) / (Math.tan(halfV) * camera.aspect), ((f.h / 2 + 1.4) * Math.sin(FOCUS_PITCH)) / Math.tan(halfV));
+    fWantLook.set(f.x + f.w / 2, 0, f.y + f.h / 2 + 0.3);
+    fWantPos.set(fWantLook.x, Math.sin(FOCUS_PITCH) * d, fWantLook.z + Math.cos(FOCUS_PITCH) * d);
+    if (!focusing) { fPos.copy(camera.position); const dir = new THREE.Vector3(); camera.getWorldDirection(dir); fLook.copy(camera.position).addScaledVector(dir, 6); focusing = true; }
+    const k = Math.min(1, (dt || 16) / 240);
+    fPos.lerp(fWantPos, k); fLook.lerp(fWantLook, k);
+    camera.position.copy(fPos);
+    camera.near = 0.3; camera.far = d + 80;
+    camera.lookAt(fLook);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    roamWas = false; aimed = null;
+    target.copy(fLook);
+    sun.position.copy(fLook).add(SUN); sun.target.position.copy(fLook); sun.target.updateMatrixWorld();
+    const span = Math.max(12, f.w * 0.8, f.h * 0.8);
+    const sc = sun.shadow.camera; if (sc.right !== span) { sc.left = -span; sc.right = span; sc.top = span; sc.bottom = -span; sc.updateProjectionMatrix(); }
+  }
+
   function frame(info) {
     if (!view.on) return;
+    if (!info.focus) focusing = false;
     const now = performance.now();
     fit();
     const map = host.map();
@@ -1001,9 +1144,10 @@ export function create(host) {
       face(a, p.facing, dt); a.seen = frameNo;
       if (!p.driving) stride(a, p.walking, time, dt);
     }
+    drawFloor(map, dt, time);
     actors.forEach((a, key) => { if (a.seen !== frameNo) { free(a.node); actors.delete(key); } });
 
-    if (R) aimBehind(info.x + 0.5, info.y + 0.5, R, dt); else aim(info.x + 0.5, info.y + 0.5, dt);
+    if (info.focus) aimFocus(info.focus, dt); else if (R) aimBehind(info.x + 0.5, info.y + 0.5, R, dt); else aim(info.x + 0.5, info.y + 0.5, dt);
     if (!onScreen) return;
     renderer.render(scene, camera);
 

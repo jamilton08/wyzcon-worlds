@@ -1380,7 +1380,7 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
 <!-- WYZ WORLD START — do not edit; copy the whole block from kit/wyz-world.js (node scripts/update-kit.mjs) -->
 <script>
 /* ============================================================================
-   WYZCON WORLD KIT  v0.12  (goes with WYZCON LESSON KIT v2.0)
+   WYZCON WORLD KIT  v0.13  (goes with WYZCON LESSON KIT v2.0)
    A lesson's work screen as a small top-down world: the student makes a
    character, walks a tile map Pokémon-style, talks to NPCs, reads signs,
    enters buildings, and sits down at a desk, whiteboard or computer to do a
@@ -1518,6 +1518,28 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
          with a cockpit and engine glow instead of wheels. Everything else in
          the drive module is unchanged: a ship flies on drive tiles, parks on a
          lot, and can't enter a building.
+
+   NEW IN v0.13 — planes on the floor: mini games where vectors live
+     { type: 'plane', id: 'field1', x, y, w, h, origin: { x, y }, label }   on a map's objects
+     A coordinate grid painted on the ground over the tiles x..x+w-1, y..y+h-1 (leave them
+     grass). origin is the tile that is (0, 0); it defaults to the bottom-left tile. Plane
+     coordinates count right for +x and up (north) for +y, like a math class.
+     Stepping onto a plane starts its mini game: the camera rises above the whole grid, the
+     arrows walk one unit north, south, east or west, and a badge shows where you stand, (3, 2).
+     Stepping off goes back to free walking. game: false makes a plane a plain painted grid.
+     What lies on the floor is the world's to say, in plane coordinates (decimals are fine):
+       world.floor('field1', {
+         arrows: [{ id: 'v', from: [0, 0], to: [4, 2], color: '#21d4fd', label: 'v', grab: true }],
+         rings:  [{ at: [6, 3], r: 0.45, color: '#ffd84d', label: 'Depot' }],
+         trail:  [[0, 0], [2, 1], [4, 2]],
+         rovers: [{ id: 'r1', at: [2.5, 1.25], heading: 0.46, color: '#ef4444' }],   // heading in radians, 0 = +x
+       });
+     An arrow with grab: true can be picked up by its tip: stand on the tip and press E, walk,
+     and E again puts it down. cfg.onFloor(planeId, arrow, 'grab' | 'move' | 'drop', ctx) hears
+     each change; cfg.onPlane(planeId | null, ctx) hears the player step on or off a plane.
+     world.plane (the plane you stand on), world.planeCoords() and world.toPlane(id, x, y) /
+     world.fromPlane(id, px, py) convert between tiles and plane coordinates.
+     The 2D map and the HD 3D view draw all of it; the low-poly view draws the plain map.
 
    NEW IN v0.12 — fly or drive on the map (cfg.roam: { drive: 'map' }):
      A world that walks freely can still steer its car or ship on the map: while the
@@ -1783,7 +1805,7 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
 
     mount.innerHTML = '<div class="hw-stage" tabindex="0" aria-label="The map. Arrow keys or WASD walk, Space or Enter talks and uses things.">'
       + '<div class="hw-hud"><span class="hw-map"></span><span class="hw-obj"></span><span class="hw-extra"></span><span class="hw-peers"></span><button type="button" class="hw-3d-btn" hidden>3D</button><button type="button" class="hw-fs-btn" title="Full screen (F)" aria-label="Full screen">⛶</button><button type="button" class="hw-tasks-btn">Tasks</button></div>'
-      + '<div class="hw-view"><canvas class="hw-cv" width="' + (VW * T) + '" height="' + (VH * T) + '"></canvas><div class="hw-labels"></div><div class="hw-fade"></div><div class="hw-toast" hidden></div><div class="hw-compass" hidden aria-hidden="true"><b>N</b></div>'
+      + '<div class="hw-view"><canvas class="hw-cv" width="' + (VW * T) + '" height="' + (VH * T) + '"></canvas><div class="hw-labels"></div><div class="hw-fade"></div><div class="hw-toast" hidden></div><div class="hw-compass" hidden aria-hidden="true"><b>N</b></div><div class="hw-coords" hidden></div>'
       + '<div class="hw-dialog" hidden><div class="hw-dname"></div><div class="hw-dtext"></div><div class="hw-dmore">▼</div></div>'
       + '<div class="hw-prompt" hidden></div>'
       + '<div class="hw-pad"><button type="button" data-d="up" aria-label="Walk up">▲</button><button type="button" data-d="left" aria-label="Walk left">◀</button><button type="button" data-d="right" aria-label="Walk right">▶</button><button type="button" data-d="down" aria-label="Walk down">▼</button></div>'
@@ -1798,6 +1820,7 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
     var panelEl = mount.querySelector('.hw-panel'), panelBody = mount.querySelector('.hw-panel-body'), panelTitle = mount.querySelector('.hw-panel-title');
     var hudMap = mount.querySelector('.hw-map'), hudObj = mount.querySelector('.hw-obj'), hudExtra = mount.querySelector('.hw-extra'), hudPeers = mount.querySelector('.hw-peers'), toastEl = mount.querySelector('.hw-toast');
     var tasksEl = mount.querySelector('.hw-tasks'), fsBtn = mount.querySelector('.hw-fs-btn');
+    var coordsEl = mount.querySelector('.hw-coords');
     var compassEl = mount.querySelector('.hw-compass'), helpEl = mount.querySelector('.hw-help'), helpTile = helpEl ? helpEl.innerHTML : '';
     ctx.imageSmoothingEnabled = false;
     var panelNodes = {};
@@ -1834,6 +1857,30 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
     });
 
     var ctxOf = function () { return { state: S, world: api }; };
+    /* v0.13: planes on the floor */
+    var floor = { v: 0, by: {} }, grab = null, planeWas = null;
+    function planeAt(x, y) { var os = map ? map.objs : []; for (var i = 0; i < os.length; i++) { var o = os[i]; if (o.type === 'plane' && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h) return o; } return null; }
+    function planeNow() { if (!S || S.driving || !map) return null; var p = planeAt(player.x, player.y); return p && p.game !== false ? p : null; }
+    function planeOrigin(p) { return p.origin || { x: p.x, y: p.y + p.h - 1 }; }
+    function toPlane(p, x, y) { var o = planeOrigin(p); return [x - o.x, o.y - y]; }
+    function fromPlane(p, px, py) { var o = planeOrigin(p); return [o.x + px, o.y - py]; }
+    function planeById(id) { var os = map ? map.objs : []; for (var i = 0; i < os.length; i++) if (os[i].type === 'plane' && os[i].id === id) return os[i]; for (var mk in cfg.maps) { var ob = (cfg.maps[mk].objects || []).filter(function (o) { return o.type === 'plane' && o.id === id; })[0]; if (ob) return ob; } return null; }
+    function tipHere() {
+      var p = planeNow(); if (!p) return null;
+      var d = floor.by[p.id]; if (!d || !d.arrows) return null;
+      var at = toPlane(p, player.x, player.y);
+      for (var i = 0; i < d.arrows.length; i++) { var a = d.arrows[i]; if (a.grab && a.to[0] === at[0] && a.to[1] === at[1]) return { plane: p, arrow: a }; }
+      return null;
+    }
+    function dropGrab() { var g = grab; grab = null; if (g && cfg.onFloor) cfg.onFloor(g.plane.id, g.arrow, 'drop', ctxOf()); renderCoords(); updatePrompt(); }
+    function renderCoords() {
+      if (!coordsEl) return;
+      var p = planeNow();
+      if (!p) { coordsEl.hidden = true; return; }
+      var at = toPlane(p, player.x, player.y), held = grab ? grab.arrow : null;
+      coordsEl.innerHTML = 'You are at <b>(' + at[0] + ', ' + at[1] + ')</b>' + (held ? ' · holding <b>' + esc(held.label || 'the tip') + '</b> = ⟨' + (held.to[0] - held.from[0]) + ', ' + (held.to[1] - held.from[1]) + '⟩' : '');
+      coordsEl.hidden = false;
+    }
     var evalProp = function (v) { return typeof v === 'function' ? v(ctxOf()) : v; };
 
     /* ---- map helpers ---- */
@@ -1903,6 +1950,7 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
       staticCv = document.createElement('canvas'); staticCv.width = map.w * T; staticCv.height = map.h * T;
       var c = staticCv.getContext('2d'); c.imageSmoothingEnabled = false;
       for (var y = 0; y < map.h; y++) for (var x = 0; x < map.w; x++) paintTile(c, tileAt(x, y).k, x, y);
+      map.objs.forEach(function (o) { if (o.type === 'plane') paintPlane2D(c, o); });
       map.objs.forEach(function (o) { if (o.type === 'building') paintBuilding(c, o); });
       map.objs.forEach(function (o) {
         if (o.type === 'sign') { c.save(); c.translate(o.x * T, o.y * T); c.fillStyle = '#5c4838'; c.fillRect(7, 8, 2, 8); c.fillStyle = '#b8864e'; c.fillRect(2, 2, 12, 7); c.fillStyle = '#5c4838'; c.fillRect(4, 4, 8, 1); c.fillRect(4, 6, 6, 1); c.restore(); }
@@ -1927,6 +1975,43 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
       if (o.door) { var dx = o.door.x * T, dy = o.door.y * T; c.fillStyle = '#5c3b1e'; c.fillRect(dx + 3, dy + 2, 10, 14); c.fillStyle = '#ffd84d'; c.fillRect(dx + 10, dy + 9, 2, 2); }
     }
 
+    /* v0.13: a plane's grid, painted once with the map: lines through the tile centers, the axes brighter */
+    function paintPlane2D(c, p) {
+      var o = planeOrigin(p), x0 = p.x * T, y0 = p.y * T, w = p.w * T, h = p.h * T;
+      c.save();
+      c.fillStyle = 'rgba(255,255,255,.07)'; for (var r = 0; r < p.h; r += 2) c.fillRect(x0, y0 + r * T, w, T);
+      c.fillStyle = 'rgba(255,255,255,.38)';
+      for (var gx = 0; gx < p.w; gx++) c.fillRect(x0 + gx * T + T / 2, y0, 1, h);
+      for (var gy = 0; gy < p.h; gy++) c.fillRect(x0, y0 + gy * T + T / 2, w, 1);
+      c.fillStyle = 'rgba(255,255,255,.95)';
+      if (o.x >= p.x && o.x < p.x + p.w) c.fillRect(o.x * T + T / 2 - 1, y0, 2, h);
+      if (o.y >= p.y && o.y < p.y + p.h) c.fillRect(x0, o.y * T + T / 2 - 1, w, 2);
+      c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(o.x * T + T / 2 - 2, o.y * T + T / 2 - 2, 4, 4);
+      c.restore();
+    }
+    function drawFloor2D(ox, oy) {
+      map.objs.forEach(function (p) {
+        if (p.type !== 'plane') return;
+        var d = floor.by[p.id]; if (!d) return;
+        var at = function (q) { var w = fromPlane(p, q[0], q[1]); return [w[0] * T + T / 2 - ox, w[1] * T + T / 2 - oy]; };
+        ctx.save();
+        (d.trail || []).forEach(function (q) { var a = at(q); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(Math.round(a[0]) - 1, Math.round(a[1]) - 1, 2, 2); });
+        (d.rings || []).forEach(function (g) { var a = at(g.at); ctx.strokeStyle = g.color || '#ffd84d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a[0], a[1], (g.r || 0.45) * T, 0, 7); ctx.stroke(); });
+        (d.arrows || []).forEach(function (v) {
+          var a = at(v.from), b = at(v.to), dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+          ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(a[0] + 1, a[1] + 1); ctx.lineTo(b[0] + 1, b[1] + 1); ctx.stroke();
+          ctx.strokeStyle = v.color || '#21d4fd'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+          if (len > 0.5) { var ux = dx / len, uy = dy / len, hs = 6; ctx.fillStyle = v.color || '#21d4fd'; ctx.beginPath(); ctx.moveTo(b[0] + ux * 2, b[1] + uy * 2); ctx.lineTo(b[0] - ux * hs - uy * hs * 0.7, b[1] - uy * hs + ux * hs * 0.7); ctx.lineTo(b[0] - ux * hs + uy * hs * 0.7, b[1] - uy * hs - ux * hs * 0.7); ctx.closePath(); ctx.fill(); }
+          ctx.fillStyle = '#fff'; ctx.fillRect(Math.round(a[0]) - 1, Math.round(a[1]) - 1, 3, 3);
+        });
+        (d.rovers || []).forEach(function (r) {
+          var a = at(r.at), h = r.heading || 0, dir = Math.abs(Math.cos(h)) >= Math.abs(Math.sin(h)) ? (Math.cos(h) >= 0 ? 'right' : 'left') : (Math.sin(h) >= 0 ? 'up' : 'down');
+          ctx.drawImage(vehicleSprite({}, r.color || '#ef4444', dir), Math.round(a[0] - T / 2), Math.round(a[1] - T / 2));
+        });
+        ctx.restore();
+      });
+    }
+
     /* ---- player placement ---- */
     function place(x, y, facing) { player.x = x; player.y = y; player.facing = facing || player.facing; player.moving = null; player.path = []; S.map = mapId; S.x = x; S.y = y; S.facing = player.facing; snapCamera(); roamSync(); }
     function snapCamera() { cam.x = clampCam(player.x * T + T / 2 - (VW * T) / 2, map.w * T, VW * T); cam.y = clampCam(player.y * T + T / 2 - (VH * T) / 2, map.h * T, VH * T); }
@@ -1943,7 +2028,7 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
     }
 
     /* ---- v0.11: free walking ---- */
-    function roamOn() { return !!(cfg.roam && view3d && view3d.on && view3d.roam && !(S && S.driving && cfg.roam.drive === 'map')); }   /* v0.12: drive: 'map' steers the car from above */
+    function roamOn() { return !!(cfg.roam && view3d && view3d.on && view3d.roam && !(S && S.driving && cfg.roam.drive === 'map') && !planeNow()); }   /* v0.13: a plane's mini game walks on the grid */   /* v0.12: drive: 'map' steers the car from above */
     function roamSync() { roam.fx = player.x + 0.5; roam.fy = player.y + 0.5; roam.heading = FACE_ANG[player.facing] || 0; roam.yaw = roam.heading; roam.yawOff = 0; roam.speed = 0; roam.wps = []; roam.wpEnd = null; roam.prev = { x: player.x, y: player.y }; roam.moving = false; }
     /* The player is a small circle: blocked when it would overlap a tile you cannot stand on. */
     function roamBlocked(cx, cy) {
@@ -2051,6 +2136,11 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
     }
     /* What stepping onto a tile does, however the player got there. */
     function landed() {
+      if (grab) {   /* v0.13: a tip you hold follows you across its plane */
+        if (planeAt(player.x, player.y) === grab.plane) { grab.arrow.to = toPlane(grab.plane, player.x, player.y); floor.v++; if (cfg.onFloor) cfg.onFloor(grab.plane.id, grab.arrow, 'move', ctxOf()); }
+        else dropGrab();
+      }
+      renderCoords();
       var p = portalAt(player.x, player.y);
       if (p) { player.path = []; usePortal(p); return; }
       /* v0.2: items are picked up by stepping on them, once */
@@ -2150,6 +2240,9 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
       if (dialog) { advanceDialog(); return; }
       if (player.moving) return;
       if (S.driving) { getOut(); return; }
+      if (grab) { dropGrab(); return; }   /* v0.13 */
+      var tip = tipHere();
+      if (tip) { grab = tip; if (cfg.onFloor) cfg.onFloor(tip.plane.id, tip.arrow, 'grab', ctxOf()); renderCoords(); updatePrompt(); return; }
       var o = target();
       if (!o) return;
       if (o.type === 'car') { getIn(o); return; }
@@ -2159,6 +2252,11 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
     }
     function updatePrompt() {
       if (S.driving && !dialog && !panelOpen) { promptEl.innerHTML = '<kbd>' + KEY_LABEL + '</kbd> Get out'; promptEl.hidden = false; prompt = null; return; }
+      if (!dialog && !panelOpen && (grab || tipHere())) {   /* v0.13 */
+        var ta = grab ? grab.arrow : tipHere().arrow;
+        promptEl.innerHTML = '<kbd>' + KEY_LABEL + '</kbd> ' + (grab ? 'Put the tip down' : 'Grab the tip of ' + esc(ta.label || 'the arrow'));
+        promptEl.hidden = false; prompt = null; return;
+      }
       var o = target();
       if (!o || dialog || panelOpen) { promptEl.hidden = true; prompt = null; return; }
       prompt = o;
@@ -2302,6 +2400,8 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
     function draw(dt) {
       frameClock += dt;
       announce();
+      var plNow = planeNow();
+      if (plNow !== planeWas) { planeWas = plNow; if (grab && grab.plane !== plNow) dropGrab(); renderCoords(); updatePrompt(); if (cfg.onPlane) cfg.onPlane(plNow ? plNow.id : null, ctxOf()); }
       var rOn = roamOn();
       if (rOn !== roam.was) { if (rOn) roamSync(); else { roam.moving = false; roam.z = 0; } roam.was = rOn; roamUi(rOn); }
       if (player.moving) {
@@ -2329,7 +2429,8 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
       var ox = Math.round(cam.x), oy = Math.round(cam.y);
       if (is3d()) {   /* v0.9: the renderer draws this frame; labels and name tags follow its camera */
         var ps = peersOn() ? peers3d() : [];
-        view3d.frame({ x: px / T, y: py / T, dt: dt, peers: ps, roam: rOn ? { yaw: roam.yaw, pitch: roam.pitch, dist: roam.dist, heading: roam.heading, z: roam.z, moving: roam.moving, driving: !!S.driving } : null });
+        view3d.frame({ x: px / T, y: py / T, dt: dt, peers: ps, roam: rOn ? { yaw: roam.yaw, pitch: roam.pitch, dist: roam.dist, heading: roam.heading, z: roam.z, moving: roam.moving, driving: !!S.driving } : null,
+          focus: plNow ? { x: plNow.x, y: plNow.y, w: plNow.w, h: plNow.h } : null });
         if (!is3d()) return;   /* it gave up during this frame */
         for (var li = 0; li < labels.children.length; li++) { var L3 = labels.children[li], o3 = L3._o; if (!o3) continue; var q3 = view3d.anchor(o3); L3.style.left = q3.x + 'px'; L3.style.top = Math.max(24, q3.y) + 'px'; }   /* a name stays in view when its roof is cut off */
         ps.forEach(function (it) {
@@ -2342,6 +2443,7 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
       }
       ctx.fillStyle = '#05040f'; ctx.fillRect(0, 0, cv.width, cv.height);
       ctx.drawImage(staticCv, -ox, -oy);
+      drawFloor2D(ox, oy);
       /* dynamic objects, sorted by y so the player walks in front of/behind things */
       var drawables = [];
       map.objs.forEach(function (o) {
@@ -2470,6 +2572,7 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
         paintIcon: function (c, icon) { (ICON_PAINT[icon] || ICON_PAINT.desk)(c); }, artSprite: artSprite,
         evalProp: evalProp, isPicked: isPicked, markerOf: markerOf,
         cars: function () { return cars; }, carPos: carPos, driving: driving, peerDriving: peerDriving,
+        floor: function () { return floor; }, fromPlane: fromPlane, planeOrigin: planeOrigin,
         player: player, state: function () { return S; }, cam: cam, size: function () { return { w: VW, h: VH }; }, clock: function () { return frameClock; },
         tap: function (tx, ty) { if (dialog) { advanceDialog(); return; } walkTo(tx, ty); focus(); },
         fail: function (why) { set3d(false, true); remember3d('2d'); if (btn3d) btn3d.hidden = true; toast(why === 'slow' ? '3D runs slowly on this computer, so the map is back in 2D.' : 'The 3D view stopped, so the map is back in 2D.', 4200); }
@@ -2534,6 +2637,14 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
       get view() { return is3d() ? '3d' : '2d'; },
       setView: function (v) { set3d(v === '3d'); },
       get peers() { return peers; },
+      /* v0.13: planes on the floor */
+      floor: function (id, drawing) { floor.by[id] = drawing || {}; floor.v++; if (grab && grab.plane.id === id) { var keep = (floor.by[id].arrows || []).filter(function (a) { return a.id === grab.arrow.id; })[0]; if (keep) grab.arrow = keep; else grab = null; } renderCoords(); updatePrompt(); },
+      floorOf: function (id) { return floor.by[id] || null; },
+      get plane() { var p = planeNow(); return p ? p.id : null; },
+      get grabbing() { return grab ? { plane: grab.plane.id, arrow: grab.arrow.id } : null; },
+      planeCoords: function () { var p = planeNow(); return p ? toPlane(p, player.x, player.y) : null; },
+      toPlane: function (id, x, y) { var p = planeById(id); return p ? toPlane(p, x, y) : null; },
+      fromPlane: function (id, px, py) { var p = planeById(id); return p ? fromPlane(p, px, py) : null; },
       fullscreen: fullscreen,
       get isFullscreen() { return isFull(); },
     };
@@ -2631,6 +2742,7 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
     + '.hw-a{position:absolute;right:12px;bottom:14px;width:52px;height:52px;border-radius:50%;border:0;background:#ffd84d;color:#101a3f;font:800 18px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 0 #b8964a}.hw-a:active{transform:translateY(3px);box-shadow:0 1px 0 #b8964a}'
     + '@media (hover:hover) and (pointer:fine){.hw-pad{display:none}.hw-a{display:none}}'
     + '.hw-help{font-size:13px;color:var(--muted,#5b6485);margin:8px 0 0}'
+    + '.hw-coords{position:absolute;left:12px;top:12px;z-index:3;padding:6px 11px;border-radius:999px;background:rgba(5,4,15,.68);color:#fff;font:600 13.5px/1.2 "IBM Plex Sans","Segoe UI",system-ui,sans-serif;pointer-events:none;box-shadow:0 6px 14px -6px rgba(0,0,0,.6)}.hw-coords b{color:#7fe7ff;font-variant-numeric:tabular-nums}'
     + '.hw-compass{position:absolute;right:12px;top:12px;width:42px;height:42px;border-radius:50%;background:rgba(5,4,15,.55);border:2px solid rgba(255,255,255,.75);pointer-events:none;z-index:3}.hw-compass[hidden]{display:none}.hw-compass b{position:absolute;left:50%;top:1px;transform:translateX(-50%);font:700 12px \"IBM Plex Mono\",ui-monospace,monospace;color:#ff7a7a}.hw-compass::after{content:\"\";position:absolute;left:50%;top:15px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:13px solid #ff7a7a;transform:translateX(-50%)}'
     + '.hw-tasks{position:absolute;inset:0;background:rgba(5,4,15,.6);display:grid;place-items:center;z-index:5}.hw-tasks-in{background:#fff;color:#101a3f;border-radius:12px;padding:16px 18px;min-width:min(90%,420px);max-height:90%;overflow:auto;font:15px "IBM Plex Sans",system-ui,sans-serif}.hw-tasks-in h4{margin:0 0 8px;font-size:16px}.hw-tasks-in ul{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}.hw-tasks-in li{display:grid;grid-template-columns:22px 1fr;gap:6px;align-items:start}.hw-tasks-in li.ok .ic{color:#1f7a3d;font-weight:700}.hw-tasks-in li small{display:block;color:#5b6485;font-size:13px}.hw-tasks-in li small.why{color:#8a5a00}'
     + '.hw-panel{background:#fff;border:1px solid var(--line,#d3d9ee);border-radius:12px;overflow:hidden}.hw-panel-bar{display:flex;gap:12px;align-items:center;padding:10px 14px;background:var(--blue-soft,#e9edf8);border-bottom:1px solid var(--line,#d3d9ee)}.hw-back{font:600 14px inherit;padding:7px 12px;border-radius:8px;border:1.5px solid var(--blue,#1f3fae);background:#fff;color:var(--blue,#1f3fae);cursor:pointer;white-space:nowrap}.hw-panel-title{display:flex;flex-direction:column;min-width:0}.hw-panel-title b{font-size:16px}.hw-panel-title span{font-size:13px;color:var(--muted,#5b6485)}.hw-panel-body{padding:16px 18px}'
@@ -2638,7 +2750,7 @@ textarea.py{width:100%;min-height:70px;padding:10px 12px;border:1.5px solid var(
     + '.hw-swatches{display:grid;gap:8px;flex:1;min-width:220px}.hw-row{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;font-size:14px}.hw-row>div{display:flex;flex-wrap:wrap;gap:5px}.hw-sw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(0,0,0,.15);cursor:pointer;padding:0}.hw-sw.none{background:repeating-linear-gradient(45deg,#ddd 0 3px,#fff 3px 6px) !important}.hw-sw.on{border-color:#101a3f;box-shadow:0 0 0 2px #fff,0 0 0 4px #1f3fae}.hw-rand{justify-self:start;font:600 13px inherit;padding:6px 11px;border-radius:999px;border:1.5px solid var(--line,#d3d9ee);background:#fff;cursor:pointer}';
   function injectCss() { if (document.getElementById('wyz-world-css')) return; var s = document.createElement('style'); s.id = 'wyz-world-css'; s.textContent = CSS; document.head.appendChild(s); }
 
-  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, WIZZY: WIZZY, version: '0.12' };
+  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, WIZZY: WIZZY, version: '0.13' };
 })();
 </script>
 <!-- WYZ WORLD END -->
