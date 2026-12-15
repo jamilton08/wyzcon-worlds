@@ -7,10 +7,16 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 export const KITS = [
+  // The 3D look for a world's pages. Every world carries it: npm run kits adds it before the
+  // lesson kit in a world that does not have it yet.
+  { name: 'look', file: 'wyz-look.js', tag: 'LOOK', ver: /var LOOK = '([^']+)'/, before: 'KIT' },
   { name: 'kit', file: 'wyz-lesson.js', tag: 'KIT', ver: /var KIT = '([^']+)'/ },
   { name: 'world', file: 'wyz-world.js', tag: 'WORLD', ver: /version: '([^']+)' \};/ },
 ].map((k) => {
   const src = readFileSync(join(ROOT, 'kit', k.file), 'utf8').trim();
+  // A kit is inlined in a script element, so a closing script tag anywhere in it (even in a
+  // comment) would end the script early and break every world.
+  if (/<\/script/i.test(src)) throw new Error(`kit/${k.file} contains a closing script tag. Reword it: it would end the inlined script.`);
   return { ...k, src, version: (src.match(k.ver) || [])[1] };
 });
 

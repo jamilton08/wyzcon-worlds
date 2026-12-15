@@ -10,6 +10,7 @@ The kit began as the HSCT lesson kit 1.3. What changed in 2.0 is under "Whose ke
 
 | File | What it is |
 | --- | --- |
+| `wyz-look.js` | The look: the 3D style for a world's own pages (cards that sit on the page, buttons that press down like keys, sunken fields). It changes only corners, shadows and motion, never sizes or spacing. Every world inlines it before the lesson kit, between `<!-- WYZ LOOK START -->` and `<!-- WYZ LOOK END -->`; `npm run kits` adds it to a world that lacks it. A world can keep its flat look with `window.WYZ_LOOK = 'flat'`. |
 | `wyz-lesson.js` | The kit. Every world inlines the whole file between the `<!-- WYZ KIT START -->` and `<!-- WYZ KIT END -->` markers. Never edit it inside a world: edit it here and run `npm run kits`. |
 | `wyz-world.js` | The world kit (walkable maps). See `README-world.md`. Inlined after the lesson kit, between `<!-- WYZ WORLD START -->` and `<!-- WYZ WORLD END -->`. |
 | `starters/world-starter.html` | A complete, working lab (a three-question quiz). Copy it to start a lab. |

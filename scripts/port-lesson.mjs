@@ -79,8 +79,11 @@ const withCourse = /\bcourse:\s*'[^']*'/.test(lessonCall[0])
   : lessonCall[0].replace(/\}\)$/, `, course: '${course}' })`);
 html = html.replace(lessonCall[0], withCourse);
 
-/* kits back in */
-for (const k of KITS) html = html.replace(HOLE(k.tag), () => blockFor(k));
+/* kits back in, and the pieces every world carries (the look) before the block they name */
+for (const k of KITS) {
+  if (html.includes(HOLE(k.tag))) html = html.replace(HOLE(k.tag), () => blockFor(k));
+  else if (k.before && html.includes(HOLE(k.before))) { html = html.replace(HOLE(k.before), () => `${blockFor(k)}\n\n${HOLE(k.before)}`); found.push(`${k.name} added ${k.version}`); }
+}
 
 /* 5. what a person still has to look at: every line outside the kit blocks */
 const WATCH = /\bHSCT\b|hsct|TechHub|Classroom|\bMr\.? ?Cruz\b|\bMr\.? ?O\b|Ocansey|Cordero|Garces|Room 333|High School of Computers/;

@@ -231,10 +231,10 @@ sure both point at built chapters.
 
 ## Change a kit
 
-Edit `kit/wyz-lesson.js` or `kit/wyz-world.js`, bump its version, then:
+Edit `kit/wyz-look.js`, `kit/wyz-lesson.js` or `kit/wyz-world.js`, bump its version, then:
 
 ```
-npm run kits       # copies the new kit into every world, both starters and the town
+npm run kits       # copies the new kit into every world, both starters and the town (and adds the look where it is missing)
 npm run dev        # open /kit/selftest.html: every line should say "pass"
 ```
 
