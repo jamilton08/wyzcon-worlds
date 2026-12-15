@@ -77,6 +77,18 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
 .choice.wrong{border-color:var(--red);background:var(--red-soft)}
 .choice:disabled{cursor:default}
 .write textarea{width:100%;min-height:110px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;resize:vertical}
+/* code questions: the student's Python, run by /toolbox/wyz-py.js */
+.code textarea{width:100%;min-height:170px;padding:12px 14px;border:1.5px solid #2a2f5a;border-radius:10px;background:#0f1330;color:#e6e9ff;font:14px/1.55 var(--mono);tab-size:4;resize:vertical;white-space:pre}
+.code-out{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:#0f1330;color:#cfd6ff;font:13px/1.5 var(--mono);white-space:pre-wrap;max-height:180px;overflow:auto}
+.code-out .bad{color:#ff9b9b}
+.tests{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;font-size:15px}
+.tests li::before{content:'✗  ';color:var(--red);font-weight:700}
+.tests li.ok::before{content:'✓  ';color:var(--green)}
+/* tasks done out in the world, listed on their stop */
+.tasks{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
+.tasks li{display:flex;gap:10px;align-items:baseline;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.tasks li b{margin-left:auto;font-family:var(--mono);font-size:14px;white-space:nowrap}
+.tasks li.ok{border-color:#9fd3ae;background:var(--green-soft)}
 .write .count{font-size:13px;color:var(--muted);margin:4px 0 8px}
 .write .count.ok{color:var(--green);font-weight:600}
 .write .said{white-space:pre-wrap;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 8px}
@@ -1373,7 +1385,7 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
 <!-- WYZ WORLD START — do not edit; copy the whole block from kit/wyz-world.js (node scripts/update-kit.mjs) -->
 <script>
 /* ============================================================================
-   WYZCON WORLD KIT  v0.12  (goes with WYZCON LESSON KIT v2.0)
+   WYZCON WORLD KIT  v0.13  (goes with WYZCON LESSON KIT v2.0)
    A lesson's work screen as a small top-down world: the student makes a
    character, walks a tile map Pokémon-style, talks to NPCs, reads signs,
    enters buildings, and sits down at a desk, whiteboard or computer to do a
@@ -1511,6 +1523,28 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
          with a cockpit and engine glow instead of wheels. Everything else in
          the drive module is unchanged: a ship flies on drive tiles, parks on a
          lot, and can't enter a building.
+
+   NEW IN v0.13 — planes on the floor: mini games where vectors live
+     { type: 'plane', id: 'field1', x, y, w, h, origin: { x, y }, label }   on a map's objects
+     A coordinate grid painted on the ground over the tiles x..x+w-1, y..y+h-1 (leave them
+     grass). origin is the tile that is (0, 0); it defaults to the bottom-left tile. Plane
+     coordinates count right for +x and up (north) for +y, like a math class.
+     Stepping onto a plane starts its mini game: the camera rises above the whole grid, the
+     arrows walk one unit north, south, east or west, and a badge shows where you stand, (3, 2).
+     Stepping off goes back to free walking. game: false makes a plane a plain painted grid.
+     What lies on the floor is the world's to say, in plane coordinates (decimals are fine):
+       world.floor('field1', {
+         arrows: [{ id: 'v', from: [0, 0], to: [4, 2], color: '#21d4fd', label: 'v', grab: true }],
+         rings:  [{ at: [6, 3], r: 0.45, color: '#ffd84d', label: 'Depot' }],
+         trail:  [[0, 0], [2, 1], [4, 2]],
+         rovers: [{ id: 'r1', at: [2.5, 1.25], heading: 0.46, color: '#ef4444' }],   // heading in radians, 0 = +x
+       });
+     An arrow with grab: true can be picked up by its tip: stand on the tip and press E, walk,
+     and E again puts it down. cfg.onFloor(planeId, arrow, 'grab' | 'move' | 'drop', ctx) hears
+     each change; cfg.onPlane(planeId | null, ctx) hears the player step on or off a plane.
+     world.plane (the plane you stand on), world.planeCoords() and world.toPlane(id, x, y) /
+     world.fromPlane(id, px, py) convert between tiles and plane coordinates.
+     The 2D map and the HD 3D view draw all of it; the low-poly view draws the plain map.
 
    NEW IN v0.12 — fly or drive on the map (cfg.roam: { drive: 'map' }):
      A world that walks freely can still steer its car or ship on the map: while the
@@ -1776,7 +1810,7 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
 
     mount.innerHTML = '<div class="hw-stage" tabindex="0" aria-label="The map. Arrow keys or WASD walk, Space or Enter talks and uses things.">'
       + '<div class="hw-hud"><span class="hw-map"></span><span class="hw-obj"></span><span class="hw-extra"></span><span class="hw-peers"></span><button type="button" class="hw-3d-btn" hidden>3D</button><button type="button" class="hw-fs-btn" title="Full screen (F)" aria-label="Full screen">⛶</button><button type="button" class="hw-tasks-btn">Tasks</button></div>'
-      + '<div class="hw-view"><canvas class="hw-cv" width="' + (VW * T) + '" height="' + (VH * T) + '"></canvas><div class="hw-labels"></div><div class="hw-fade"></div><div class="hw-toast" hidden></div><div class="hw-compass" hidden aria-hidden="true"><b>N</b></div>'
+      + '<div class="hw-view"><canvas class="hw-cv" width="' + (VW * T) + '" height="' + (VH * T) + '"></canvas><div class="hw-labels"></div><div class="hw-fade"></div><div class="hw-toast" hidden></div><div class="hw-compass" hidden aria-hidden="true"><b>N</b></div><div class="hw-coords" hidden></div>'
       + '<div class="hw-dialog" hidden><div class="hw-dname"></div><div class="hw-dtext"></div><div class="hw-dmore">▼</div></div>'
       + '<div class="hw-prompt" hidden></div>'
       + '<div class="hw-pad"><button type="button" data-d="up" aria-label="Walk up">▲</button><button type="button" data-d="left" aria-label="Walk left">◀</button><button type="button" data-d="right" aria-label="Walk right">▶</button><button type="button" data-d="down" aria-label="Walk down">▼</button></div>'
@@ -1791,6 +1825,7 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
     var panelEl = mount.querySelector('.hw-panel'), panelBody = mount.querySelector('.hw-panel-body'), panelTitle = mount.querySelector('.hw-panel-title');
     var hudMap = mount.querySelector('.hw-map'), hudObj = mount.querySelector('.hw-obj'), hudExtra = mount.querySelector('.hw-extra'), hudPeers = mount.querySelector('.hw-peers'), toastEl = mount.querySelector('.hw-toast');
     var tasksEl = mount.querySelector('.hw-tasks'), fsBtn = mount.querySelector('.hw-fs-btn');
+    var coordsEl = mount.querySelector('.hw-coords');
     var compassEl = mount.querySelector('.hw-compass'), helpEl = mount.querySelector('.hw-help'), helpTile = helpEl ? helpEl.innerHTML : '';
     ctx.imageSmoothingEnabled = false;
     var panelNodes = {};
@@ -1827,6 +1862,30 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
     });
 
     var ctxOf = function () { return { state: S, world: api }; };
+    /* v0.13: planes on the floor */
+    var floor = { v: 0, by: {} }, grab = null, planeWas = null;
+    function planeAt(x, y) { var os = map ? map.objs : []; for (var i = 0; i < os.length; i++) { var o = os[i]; if (o.type === 'plane' && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h) return o; } return null; }
+    function planeNow() { if (!S || S.driving || !map) return null; var p = planeAt(player.x, player.y); return p && p.game !== false ? p : null; }
+    function planeOrigin(p) { return p.origin || { x: p.x, y: p.y + p.h - 1 }; }
+    function toPlane(p, x, y) { var o = planeOrigin(p); return [x - o.x, o.y - y]; }
+    function fromPlane(p, px, py) { var o = planeOrigin(p); return [o.x + px, o.y - py]; }
+    function planeById(id) { var os = map ? map.objs : []; for (var i = 0; i < os.length; i++) if (os[i].type === 'plane' && os[i].id === id) return os[i]; for (var mk in cfg.maps) { var ob = (cfg.maps[mk].objects || []).filter(function (o) { return o.type === 'plane' && o.id === id; })[0]; if (ob) return ob; } return null; }
+    function tipHere() {
+      var p = planeNow(); if (!p) return null;
+      var d = floor.by[p.id]; if (!d || !d.arrows) return null;
+      var at = toPlane(p, player.x, player.y);
+      for (var i = 0; i < d.arrows.length; i++) { var a = d.arrows[i]; if (a.grab && a.to[0] === at[0] && a.to[1] === at[1]) return { plane: p, arrow: a }; }
+      return null;
+    }
+    function dropGrab() { var g = grab; grab = null; if (g && cfg.onFloor) cfg.onFloor(g.plane.id, g.arrow, 'drop', ctxOf()); renderCoords(); updatePrompt(); }
+    function renderCoords() {
+      if (!coordsEl) return;
+      var p = planeNow();
+      if (!p) { coordsEl.hidden = true; return; }
+      var at = toPlane(p, player.x, player.y), held = grab ? grab.arrow : null;
+      coordsEl.innerHTML = 'You are at <b>(' + at[0] + ', ' + at[1] + ')</b>' + (held ? ' · holding <b>' + esc(held.label || 'the tip') + '</b> = ⟨' + (held.to[0] - held.from[0]) + ', ' + (held.to[1] - held.from[1]) + '⟩' : '');
+      coordsEl.hidden = false;
+    }
     var evalProp = function (v) { return typeof v === 'function' ? v(ctxOf()) : v; };
 
     /* ---- map helpers ---- */
@@ -1896,6 +1955,7 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
       staticCv = document.createElement('canvas'); staticCv.width = map.w * T; staticCv.height = map.h * T;
       var c = staticCv.getContext('2d'); c.imageSmoothingEnabled = false;
       for (var y = 0; y < map.h; y++) for (var x = 0; x < map.w; x++) paintTile(c, tileAt(x, y).k, x, y);
+      map.objs.forEach(function (o) { if (o.type === 'plane') paintPlane2D(c, o); });
       map.objs.forEach(function (o) { if (o.type === 'building') paintBuilding(c, o); });
       map.objs.forEach(function (o) {
         if (o.type === 'sign') { c.save(); c.translate(o.x * T, o.y * T); c.fillStyle = '#5c4838'; c.fillRect(7, 8, 2, 8); c.fillStyle = '#b8864e'; c.fillRect(2, 2, 12, 7); c.fillStyle = '#5c4838'; c.fillRect(4, 4, 8, 1); c.fillRect(4, 6, 6, 1); c.restore(); }
@@ -1920,6 +1980,43 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
       if (o.door) { var dx = o.door.x * T, dy = o.door.y * T; c.fillStyle = '#5c3b1e'; c.fillRect(dx + 3, dy + 2, 10, 14); c.fillStyle = '#ffd84d'; c.fillRect(dx + 10, dy + 9, 2, 2); }
     }
 
+    /* v0.13: a plane's grid, painted once with the map: lines through the tile centers, the axes brighter */
+    function paintPlane2D(c, p) {
+      var o = planeOrigin(p), x0 = p.x * T, y0 = p.y * T, w = p.w * T, h = p.h * T;
+      c.save();
+      c.fillStyle = 'rgba(255,255,255,.07)'; for (var r = 0; r < p.h; r += 2) c.fillRect(x0, y0 + r * T, w, T);
+      c.fillStyle = 'rgba(255,255,255,.38)';
+      for (var gx = 0; gx < p.w; gx++) c.fillRect(x0 + gx * T + T / 2, y0, 1, h);
+      for (var gy = 0; gy < p.h; gy++) c.fillRect(x0, y0 + gy * T + T / 2, w, 1);
+      c.fillStyle = 'rgba(255,255,255,.95)';
+      if (o.x >= p.x && o.x < p.x + p.w) c.fillRect(o.x * T + T / 2 - 1, y0, 2, h);
+      if (o.y >= p.y && o.y < p.y + p.h) c.fillRect(x0, o.y * T + T / 2 - 1, w, 2);
+      c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(o.x * T + T / 2 - 2, o.y * T + T / 2 - 2, 4, 4);
+      c.restore();
+    }
+    function drawFloor2D(ox, oy) {
+      map.objs.forEach(function (p) {
+        if (p.type !== 'plane') return;
+        var d = floor.by[p.id]; if (!d) return;
+        var at = function (q) { var w = fromPlane(p, q[0], q[1]); return [w[0] * T + T / 2 - ox, w[1] * T + T / 2 - oy]; };
+        ctx.save();
+        (d.trail || []).forEach(function (q) { var a = at(q); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(Math.round(a[0]) - 1, Math.round(a[1]) - 1, 2, 2); });
+        (d.rings || []).forEach(function (g) { var a = at(g.at); ctx.strokeStyle = g.color || '#ffd84d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a[0], a[1], (g.r || 0.45) * T, 0, 7); ctx.stroke(); });
+        (d.arrows || []).forEach(function (v) {
+          var a = at(v.from), b = at(v.to), dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+          ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(a[0] + 1, a[1] + 1); ctx.lineTo(b[0] + 1, b[1] + 1); ctx.stroke();
+          ctx.strokeStyle = v.color || '#21d4fd'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+          if (len > 0.5) { var ux = dx / len, uy = dy / len, hs = 6; ctx.fillStyle = v.color || '#21d4fd'; ctx.beginPath(); ctx.moveTo(b[0] + ux * 2, b[1] + uy * 2); ctx.lineTo(b[0] - ux * hs - uy * hs * 0.7, b[1] - uy * hs + ux * hs * 0.7); ctx.lineTo(b[0] - ux * hs + uy * hs * 0.7, b[1] - uy * hs - ux * hs * 0.7); ctx.closePath(); ctx.fill(); }
+          ctx.fillStyle = '#fff'; ctx.fillRect(Math.round(a[0]) - 1, Math.round(a[1]) - 1, 3, 3);
+        });
+        (d.rovers || []).forEach(function (r) {
+          var a = at(r.at), h = r.heading || 0, dir = Math.abs(Math.cos(h)) >= Math.abs(Math.sin(h)) ? (Math.cos(h) >= 0 ? 'right' : 'left') : (Math.sin(h) >= 0 ? 'up' : 'down');
+          ctx.drawImage(vehicleSprite({}, r.color || '#ef4444', dir), Math.round(a[0] - T / 2), Math.round(a[1] - T / 2));
+        });
+        ctx.restore();
+      });
+    }
+
     /* ---- player placement ---- */
     function place(x, y, facing) { player.x = x; player.y = y; player.facing = facing || player.facing; player.moving = null; player.path = []; S.map = mapId; S.x = x; S.y = y; S.facing = player.facing; snapCamera(); roamSync(); }
     function snapCamera() { cam.x = clampCam(player.x * T + T / 2 - (VW * T) / 2, map.w * T, VW * T); cam.y = clampCam(player.y * T + T / 2 - (VH * T) / 2, map.h * T, VH * T); }
@@ -1936,7 +2033,7 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
     }
 
     /* ---- v0.11: free walking ---- */
-    function roamOn() { return !!(cfg.roam && view3d && view3d.on && view3d.roam && !(S && S.driving && cfg.roam.drive === 'map')); }   /* v0.12: drive: 'map' steers the car from above */
+    function roamOn() { return !!(cfg.roam && view3d && view3d.on && view3d.roam && !(S && S.driving && cfg.roam.drive === 'map') && !planeNow()); }   /* v0.13: a plane's mini game walks on the grid */   /* v0.12: drive: 'map' steers the car from above */
     function roamSync() { roam.fx = player.x + 0.5; roam.fy = player.y + 0.5; roam.heading = FACE_ANG[player.facing] || 0; roam.yaw = roam.heading; roam.yawOff = 0; roam.speed = 0; roam.wps = []; roam.wpEnd = null; roam.prev = { x: player.x, y: player.y }; roam.moving = false; }
     /* The player is a small circle: blocked when it would overlap a tile you cannot stand on. */
     function roamBlocked(cx, cy) {
@@ -2044,6 +2141,11 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
     }
     /* What stepping onto a tile does, however the player got there. */
     function landed() {
+      if (grab) {   /* v0.13: a tip you hold follows you across its plane */
+        if (planeAt(player.x, player.y) === grab.plane) { grab.arrow.to = toPlane(grab.plane, player.x, player.y); floor.v++; if (cfg.onFloor) cfg.onFloor(grab.plane.id, grab.arrow, 'move', ctxOf()); }
+        else dropGrab();
+      }
+      renderCoords();
       var p = portalAt(player.x, player.y);
       if (p) { player.path = []; usePortal(p); return; }
       /* v0.2: items are picked up by stepping on them, once */
@@ -2143,6 +2245,9 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
       if (dialog) { advanceDialog(); return; }
       if (player.moving) return;
       if (S.driving) { getOut(); return; }
+      if (grab) { dropGrab(); return; }   /* v0.13 */
+      var tip = tipHere();
+      if (tip) { grab = tip; if (cfg.onFloor) cfg.onFloor(tip.plane.id, tip.arrow, 'grab', ctxOf()); renderCoords(); updatePrompt(); return; }
       var o = target();
       if (!o) return;
       if (o.type === 'car') { getIn(o); return; }
@@ -2152,6 +2257,11 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
     }
     function updatePrompt() {
       if (S.driving && !dialog && !panelOpen) { promptEl.innerHTML = '<kbd>' + KEY_LABEL + '</kbd> Get out'; promptEl.hidden = false; prompt = null; return; }
+      if (!dialog && !panelOpen && (grab || tipHere())) {   /* v0.13 */
+        var ta = grab ? grab.arrow : tipHere().arrow;
+        promptEl.innerHTML = '<kbd>' + KEY_LABEL + '</kbd> ' + (grab ? 'Put the tip down' : 'Grab the tip of ' + esc(ta.label || 'the arrow'));
+        promptEl.hidden = false; prompt = null; return;
+      }
       var o = target();
       if (!o || dialog || panelOpen) { promptEl.hidden = true; prompt = null; return; }
       prompt = o;
@@ -2295,6 +2405,8 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
     function draw(dt) {
       frameClock += dt;
       announce();
+      var plNow = planeNow();
+      if (plNow !== planeWas) { planeWas = plNow; if (grab && grab.plane !== plNow) dropGrab(); renderCoords(); updatePrompt(); if (cfg.onPlane) cfg.onPlane(plNow ? plNow.id : null, ctxOf()); }
       var rOn = roamOn();
       if (rOn !== roam.was) { if (rOn) roamSync(); else { roam.moving = false; roam.z = 0; } roam.was = rOn; roamUi(rOn); }
       if (player.moving) {
@@ -2322,7 +2434,8 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
       var ox = Math.round(cam.x), oy = Math.round(cam.y);
       if (is3d()) {   /* v0.9: the renderer draws this frame; labels and name tags follow its camera */
         var ps = peersOn() ? peers3d() : [];
-        view3d.frame({ x: px / T, y: py / T, dt: dt, peers: ps, roam: rOn ? { yaw: roam.yaw, pitch: roam.pitch, dist: roam.dist, heading: roam.heading, z: roam.z, moving: roam.moving, driving: !!S.driving } : null });
+        view3d.frame({ x: px / T, y: py / T, dt: dt, peers: ps, roam: rOn ? { yaw: roam.yaw, pitch: roam.pitch, dist: roam.dist, heading: roam.heading, z: roam.z, moving: roam.moving, driving: !!S.driving } : null,
+          focus: plNow ? { x: plNow.x, y: plNow.y, w: plNow.w, h: plNow.h } : null });
         if (!is3d()) return;   /* it gave up during this frame */
         for (var li = 0; li < labels.children.length; li++) { var L3 = labels.children[li], o3 = L3._o; if (!o3) continue; var q3 = view3d.anchor(o3); L3.style.left = q3.x + 'px'; L3.style.top = Math.max(24, q3.y) + 'px'; }   /* a name stays in view when its roof is cut off */
         ps.forEach(function (it) {
@@ -2335,6 +2448,7 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
       }
       ctx.fillStyle = '#05040f'; ctx.fillRect(0, 0, cv.width, cv.height);
       ctx.drawImage(staticCv, -ox, -oy);
+      drawFloor2D(ox, oy);
       /* dynamic objects, sorted by y so the player walks in front of/behind things */
       var drawables = [];
       map.objs.forEach(function (o) {
@@ -2463,6 +2577,7 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
         paintIcon: function (c, icon) { (ICON_PAINT[icon] || ICON_PAINT.desk)(c); }, artSprite: artSprite,
         evalProp: evalProp, isPicked: isPicked, markerOf: markerOf,
         cars: function () { return cars; }, carPos: carPos, driving: driving, peerDriving: peerDriving,
+        floor: function () { return floor; }, fromPlane: fromPlane, planeOrigin: planeOrigin,
         player: player, state: function () { return S; }, cam: cam, size: function () { return { w: VW, h: VH }; }, clock: function () { return frameClock; },
         tap: function (tx, ty) { if (dialog) { advanceDialog(); return; } walkTo(tx, ty); focus(); },
         fail: function (why) { set3d(false, true); remember3d('2d'); if (btn3d) btn3d.hidden = true; toast(why === 'slow' ? '3D runs slowly on this computer, so the map is back in 2D.' : 'The 3D view stopped, so the map is back in 2D.', 4200); }
@@ -2527,6 +2642,14 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
       get view() { return is3d() ? '3d' : '2d'; },
       setView: function (v) { set3d(v === '3d'); },
       get peers() { return peers; },
+      /* v0.13: planes on the floor */
+      floor: function (id, drawing) { floor.by[id] = drawing || {}; floor.v++; if (grab && grab.plane.id === id) { var keep = (floor.by[id].arrows || []).filter(function (a) { return a.id === grab.arrow.id; })[0]; if (keep) grab.arrow = keep; else grab = null; } renderCoords(); updatePrompt(); },
+      floorOf: function (id) { return floor.by[id] || null; },
+      get plane() { var p = planeNow(); return p ? p.id : null; },
+      get grabbing() { return grab ? { plane: grab.plane.id, arrow: grab.arrow.id } : null; },
+      planeCoords: function () { var p = planeNow(); return p ? toPlane(p, player.x, player.y) : null; },
+      toPlane: function (id, x, y) { var p = planeById(id); return p ? toPlane(p, x, y) : null; },
+      fromPlane: function (id, px, py) { var p = planeById(id); return p ? fromPlane(p, px, py) : null; },
       fullscreen: fullscreen,
       get isFullscreen() { return isFull(); },
     };
@@ -2624,6 +2747,7 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
     + '.hw-a{position:absolute;right:12px;bottom:14px;width:52px;height:52px;border-radius:50%;border:0;background:#ffd84d;color:#101a3f;font:800 18px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 0 #b8964a}.hw-a:active{transform:translateY(3px);box-shadow:0 1px 0 #b8964a}'
     + '@media (hover:hover) and (pointer:fine){.hw-pad{display:none}.hw-a{display:none}}'
     + '.hw-help{font-size:13px;color:var(--muted,#5b6485);margin:8px 0 0}'
+    + '.hw-coords{position:absolute;left:12px;top:12px;z-index:3;padding:6px 11px;border-radius:999px;background:rgba(5,4,15,.68);color:#fff;font:600 13.5px/1.2 "IBM Plex Sans","Segoe UI",system-ui,sans-serif;pointer-events:none;box-shadow:0 6px 14px -6px rgba(0,0,0,.6)}.hw-coords b{color:#7fe7ff;font-variant-numeric:tabular-nums}'
     + '.hw-compass{position:absolute;right:12px;top:12px;width:42px;height:42px;border-radius:50%;background:rgba(5,4,15,.55);border:2px solid rgba(255,255,255,.75);pointer-events:none;z-index:3}.hw-compass[hidden]{display:none}.hw-compass b{position:absolute;left:50%;top:1px;transform:translateX(-50%);font:700 12px \"IBM Plex Mono\",ui-monospace,monospace;color:#ff7a7a}.hw-compass::after{content:\"\";position:absolute;left:50%;top:15px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:13px solid #ff7a7a;transform:translateX(-50%)}'
     + '.hw-tasks{position:absolute;inset:0;background:rgba(5,4,15,.6);display:grid;place-items:center;z-index:5}.hw-tasks-in{background:#fff;color:#101a3f;border-radius:12px;padding:16px 18px;min-width:min(90%,420px);max-height:90%;overflow:auto;font:15px "IBM Plex Sans",system-ui,sans-serif}.hw-tasks-in h4{margin:0 0 8px;font-size:16px}.hw-tasks-in ul{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}.hw-tasks-in li{display:grid;grid-template-columns:22px 1fr;gap:6px;align-items:start}.hw-tasks-in li.ok .ic{color:#1f7a3d;font-weight:700}.hw-tasks-in li small{display:block;color:#5b6485;font-size:13px}.hw-tasks-in li small.why{color:#8a5a00}'
     + '.hw-panel{background:#fff;border:1px solid var(--line,#d3d9ee);border-radius:12px;overflow:hidden}.hw-panel-bar{display:flex;gap:12px;align-items:center;padding:10px 14px;background:var(--blue-soft,#e9edf8);border-bottom:1px solid var(--line,#d3d9ee)}.hw-back{font:600 14px inherit;padding:7px 12px;border-radius:8px;border:1.5px solid var(--blue,#1f3fae);background:#fff;color:var(--blue,#1f3fae);cursor:pointer;white-space:nowrap}.hw-panel-title{display:flex;flex-direction:column;min-width:0}.hw-panel-title b{font-size:16px}.hw-panel-title span{font-size:13px;color:var(--muted,#5b6485)}.hw-panel-body{padding:16px 18px}'
@@ -2631,10 +2755,11 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
     + '.hw-swatches{display:grid;gap:8px;flex:1;min-width:220px}.hw-row{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;font-size:14px}.hw-row>div{display:flex;flex-wrap:wrap;gap:5px}.hw-sw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(0,0,0,.15);cursor:pointer;padding:0}.hw-sw.none{background:repeating-linear-gradient(45deg,#ddd 0 3px,#fff 3px 6px) !important}.hw-sw.on{border-color:#101a3f;box-shadow:0 0 0 2px #fff,0 0 0 4px #1f3fae}.hw-rand{justify-self:start;font:600 13px inherit;padding:6px 11px;border-radius:999px;border:1.5px solid var(--line,#d3d9ee);background:#fff;cursor:pointer}';
   function injectCss() { if (document.getElementById('wyz-world-css')) return; var s = document.createElement('style'); s.id = 'wyz-world-css'; s.textContent = CSS; document.head.appendChild(s); }
 
-  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, WIZZY: WIZZY, version: '0.12' };
+  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, WIZZY: WIZZY, version: '0.13' };
 })();
 </script>
 <!-- WYZ WORLD END -->
+<script src="/toolbox/wyz-py.js"></script>   <!-- the Python runner for code questions (a toolbox piece) -->
 <script>
 /* =====================================================================================
    YOUR WORLD. Fill in Steps 1 to 7, top to bottom. Everything under "THE ENGINE" works
@@ -2679,6 +2804,14 @@ const INFO = {
               Scored like typed.
      write    min: 60, the fewest characters that earn the points. The teacher reads it
               in the result. Optional: placeholder: 'Start of a sentence…'
+     vector   answer: [-5, 3]. The student can type (-5, 3), <-5, 3>, ⟨-5, 3⟩ or -5, 3.
+              Optional: within: 0.01 for decimals. Scored like typed.
+     code     starter: 'def update(p, v):\n    return p', the Python they start from, and
+              check(run, py), which says whether it works: run is the finished run
+              (run.get('name'), run.call('fn', [args]), run.output) and py is WYZPy (the
+              runner in /toolbox/wyz-py.js). Return a list of { ok, text } lines, one per
+              test. Each Run that fails a test costs a point, never more than half.
+              Optional: watch(run, py), which plays the code out in the world once it runs.
    Any question can also have:
      explain  shown once it is answered: why the answer is right
      hint     typed and number: shown after two wrong tries
@@ -2686,7 +2819,11 @@ const INFO = {
    A stop can also have:
      teach    a paragraph (HTML) shown above the questions
      needs    ['desk'], the stops to finish first. Until then, whatever opens this stop
-              is locked and says why. */
+              is locked and says why.
+     tasks    [{ id: 'pull', points: 6, text: 'Pull the arrow onto the depot' }], work done
+              out in the world, not in the panel. Your code gives the points with
+              award('pull') (Step 7 hooks are the usual place). The stop lists them and
+              ticks them off. */
 const STOPS = [
   {
     id: 'desk',
@@ -2868,6 +3005,15 @@ function objective() {
 const MY_PANELS = {
 };
 
+/* Hooks into the world, all optional:
+     ready(world)                   the world is made (and again after a save is opened): set
+                                    what lies on each plane's floor with world.floor(...)
+     floor(planeId, arrow, what)    an arrow's tip was grabbed, moved or dropped ('grab', 'move', 'drop')
+     plane(planeId)                 the student stepped onto a plane (its id) or off one (null)
+   Keep your own state in L.game (it saves with everything else). */
+const HOOKS = {
+};
+
 
 /* =====================================================================================
    THE ENGINE. You don't need to change anything below this line.
@@ -2881,13 +3027,13 @@ function show(id) { document.querySelectorAll('.view').forEach((v) => v.classLis
 
 /* ---------- points ---------- */
 const PTS = {};
-STOPS.forEach((s) => (s.questions || []).forEach((q) => { PTS[q.id] = q.points; }));
+STOPS.forEach((s) => (s.questions || []).concat(s.tasks || []).forEach((q) => { PTS[q.id] = q.points; }));
 Object.values(MY_PANELS).forEach((p) => Object.assign(PTS, p.points || {}));
 const POSSIBLE = Object.values(PTS).reduce((n, v) => n + (+v || 0), 0);
 const stopById = (id) => STOPS.find((s) => s.id === id);
 const isDone = (k) => !!(L && L.ans[k] && L.ans[k].done);
 const pts = (k) => (L && L.ans[k] && L.ans[k].earned) || 0;
-const ids = (s) => (s.questions || []).map((q) => q.id);
+const ids = (s) => (s.questions || []).concat(s.tasks || []).map((q) => q.id);
 const stopPts = (s) => ids(s).reduce((n, k) => n + pts(k), 0);
 const stopMax = (s) => ids(s).reduce((n, k) => n + PTS[k], 0);
 const stopDone = (s) => ids(s).every(isDone);
@@ -2933,13 +3079,14 @@ function askChoice(box, q) {
 
 /** typed and number: a wrong try costs a point, never more than half. */
 function askTyped(box, q) {
-  const isNum = q.kind === 'number';
+  const isNum = q.kind === 'number', isVec = q.kind === 'vector';
   const toNum = (v) => { const m = String(v).replace(/,/g, '').match(/-?\d*\.?\d+/); return m ? parseFloat(m[0]) : NaN; };
-  const right = (v) => isNum ? Math.abs(toNum(v) - q.answer) <= (q.within || 0) : q.answers.some((a) => clean(a) === clean(v));
+  const sameVec = (v, w) => { const a = parseVec(v); return !!a && Math.abs(a[0] - w[0]) <= (q.within || 1e-9) && Math.abs(a[1] - w[1]) <= (q.within || 1e-9); };
+  const right = (v) => isVec ? sameVec(v, q.answer) : isNum ? Math.abs(toNum(v) - q.answer) <= (q.within || 0) : q.answers.some((a) => clean(a) === clean(v));
   const paint = () => {
     const a = L.ans[q.id];
     if (a && a.done) {
-      box.innerHTML = head(q) + `<p class="ok-line">✓ ${esc(isNum ? q.answer + (q.unit ? ' ' + q.unit : '') : q.answers[0])} · ${a.earned} / ${PTS[q.id]}</p>` + explainLine(q);
+      box.innerHTML = head(q) + `<p class="ok-line">✓ ${esc(isVec ? '⟨' + q.answer.join(', ') + '⟩' : isNum ? q.answer + (q.unit ? ' ' + q.unit : '') : q.answers[0])} · ${a.earned} / ${PTS[q.id]}</p>` + explainLine(q);
       return;
     }
     box.innerHTML = head(q) + `<div class="out-in"><input autocomplete="off" spellcheck="false" maxlength="80"${isNum ? ' inputmode="decimal"' : ''} aria-label="Your answer">${q.unit ? `<span class="unit">${esc(q.unit)}</span>` : ''}<button type="button" class="btn small">Check</button></div><p class="fb bad" hidden></p>`;
@@ -2948,11 +3095,12 @@ function askTyped(box, q) {
       const v = i.value.trim();
       if (!v) { fb.hidden = false; fb.className = 'fb'; fb.textContent = 'Type your answer first.'; return; }
       if (isNum && isNaN(toNum(v))) { fb.hidden = false; fb.className = 'fb'; fb.textContent = 'Type a number.'; return; }
+      if (isVec && !parseVec(v)) { fb.hidden = false; fb.className = 'fb'; fb.textContent = 'Type two numbers, x first, like (3, -2).'; return; }
       const prev = L.ans[q.id] || { wrong: 0 }, ok = right(v);
       WYZ.log('answer', { item: q.id, value: v.slice(0, 80), right: ok });
       if (ok) { L.ans[q.id] = { done: true, wrong: prev.wrong, value: v, earned: typedPts(q.id, prev.wrong) }; renderXp(); paint(); return; }
       prev.wrong += 1; L.ans[q.id] = prev;
-      const expected = q.wrong && Object.keys(q.wrong).find((k) => isNum ? toNum(k) === toNum(v) : clean(k) === clean(v));
+      const expected = q.wrong && Object.keys(q.wrong).find((k) => isVec ? (parseVec(k) && sameVec(v, parseVec(k))) : isNum ? toNum(k) === toNum(v) : clean(k) === clean(v));
       let t = expected ? q.wrong[expected] : 'Not yet.';
       if (prev.wrong >= 2 && q.hint) t += ' Hint: ' + q.hint;
       fb.hidden = false; fb.className = 'fb bad'; fb.textContent = t;
@@ -2982,13 +3130,66 @@ function askWrite(box, q) {
   };
   paint();
 }
-const ASK = { choice: askChoice, typed: askTyped, number: askTyped, write: askWrite };
+/** "(3, -2)", "<3,-2>", "⟨3, −2⟩" or "3 -2" → [3, -2]; anything else → null. */
+function parseVec(v) {
+  const t = String(v == null ? '' : v).replace(/[−–]/g, '-').replace(/[()\[\]<>⟨⟩{}]/g, ' ').trim();
+  const m = t.match(/^(-?\d*\.?\d+)\s*[,;\s]\s*(-?\d*\.?\d+)$/);
+  return m ? [parseFloat(m[1]), parseFloat(m[2])] : null;
+}
+
+/** code: the student writes Python, Run checks it with the question's tests (see Step 2). */
+function askCode(box, q) {
+  const a0 = L.ans[q.id] || {};
+  box.innerHTML = head(q) + `<div class="code"><textarea spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Your Python code">${esc(a0.code || a0.draft || q.starter || '')}</textarea>`
+    + `<div class="row" style="margin-top:8px"><button type="button" class="btn small" data-run>Run</button>${q.watch ? '<button type="button" class="btn ghost small" data-watch hidden>Watch it on the field</button>' : ''}<button type="button" class="btn ghost small" data-reset>Start over</button><span class="muted code-score"></span></div>`
+    + `<pre class="code-out" hidden></pre><ul class="tests" hidden></ul></div>` + (q.explain ? `<div class="code-explain"${isDone(q.id) ? '' : ' hidden'}>${explainLine(q)}</div>` : '');
+  const ta = box.querySelector('textarea'), out = box.querySelector('.code-out'), tests = box.querySelector('.tests');
+  const score = box.querySelector('.code-score'), watchBtn = box.querySelector('[data-watch]'), explain = box.querySelector('.code-explain');
+  let last = null;
+  const showScore = () => { const a = L.ans[q.id] || {}; score.textContent = a.done ? `✓ ${a.earned} / ${PTS[q.id]}` : a.wrong ? `Worth ${typedPts(q.id, a.wrong)} of ${PTS[q.id]} now` : `${PTS[q.id]} points`; };
+  ta.addEventListener('keydown', (e) => {   // Tab indents four spaces, Shift+Tab takes them back
+    if (e.key !== 'Tab') return;
+    e.preventDefault();
+    const st = ta.selectionStart, line0 = ta.value.lastIndexOf('\n', st - 1) + 1;
+    if (e.shiftKey) { if (ta.value.slice(line0, line0 + 4) === '    ') { ta.value = ta.value.slice(0, line0) + ta.value.slice(line0 + 4); ta.selectionStart = ta.selectionEnd = Math.max(line0, st - 4); } }
+    else { ta.value = ta.value.slice(0, st) + '    ' + ta.value.slice(ta.selectionEnd); ta.selectionStart = ta.selectionEnd = st + 4; }
+  });
+  ta.addEventListener('input', () => { const a = L.ans[q.id] || {}; a.draft = ta.value; L.ans[q.id] = a; });
+  box.querySelector('[data-run]').onclick = () => {
+    const code = ta.value, r = WYZPy.run(code, { maxSteps: 200000 });
+    last = r;
+    let results;
+    if (r.ok) { try { results = q.check(r, WYZPy) || []; } catch (e) { results = [{ ok: false, text: 'The test stopped: ' + e.message }]; } if (!Array.isArray(results)) results = [results]; }
+    else results = [{ ok: false, text: 'Python stopped before the tests could run. Read the red line above it.' }];
+    out.hidden = false;
+    out.innerHTML = (r.output ? esc(r.output) : '') + (r.ok ? '' : `<span class="bad">${esc(WYZPy.describe(r.error))}</span>`) || '(the code ran and printed nothing)';
+    tests.hidden = false;
+    tests.innerHTML = results.map((x) => `<li class="${x.ok ? 'ok' : ''}">${x.text}</li>`).join('');
+    const pass = r.ok && results.length > 0 && results.every((x) => x.ok);
+    const a = Object.assign({ wrong: 0 }, L.ans[q.id] || {});
+    a.draft = code;
+    if (!a.done) {
+      if (pass) { a.done = true; a.code = code; a.earned = typedPts(q.id, a.wrong); }
+      else a.wrong += 1;
+    } else if (pass) a.code = code;
+    L.ans[q.id] = a;
+    WYZ.log('code', { item: q.id, pass, error: r.ok ? null : WYZPy.describe(r.error) });
+    if (watchBtn) watchBtn.hidden = !r.ok;
+    if (explain && a.done) explain.hidden = false;
+    showScore(); renderXp();
+  };
+  if (watchBtn) watchBtn.onclick = () => { if (!last || !last.ok) return; world.closePanel(); setTimeout(() => q.watch(last, WYZPy), 200); };
+  box.querySelector('[data-reset]').onclick = () => { ta.value = q.starter || ''; const a = L.ans[q.id] || {}; a.draft = ta.value; L.ans[q.id] = a; ta.focus(); };
+  showScore();
+}
+const ASK = { choice: askChoice, typed: askTyped, number: askTyped, vector: askTyped, write: askWrite, code: askCode };
 
 function buildStop(s) {
   return (host, api) => {
     host.innerHTML = '';
     if (s.teach) host.appendChild(el('div', 'teach', `<p>${s.teach}</p>`));
-    s.questions.forEach((q) => ASK[q.kind](host.appendChild(el('div', 'ask')), q));
+    if (s.tasks && s.tasks.length) host.appendChild(el('ul', 'tasks', s.tasks.map((t) => `<li class="${isDone(t.id) ? 'ok' : ''}"><span>${isDone(t.id) ? '✓' : 'Out on the field:'} ${t.text}</span><b>${pts(t.id)} / ${PTS[t.id]}</b></li>`).join('')));
+    (s.questions || []).forEach((q) => ASK[q.kind](host.appendChild(el('div', 'ask')), q));
     const foot = host.appendChild(el('p', 'panel-foot'));
     const b = foot.appendChild(el('button', 'btn small', 'Back to the map')); b.type = 'button'; b.onclick = api.close;
   };
@@ -3009,7 +3210,12 @@ function sections() {
 /* ---------- the world ---------- */
 function panels() {
   const out = {};
-  STOPS.forEach((s) => { out[s.id] = { title: s.title, subtitle: `${s.questions.length} ${s.questions.length === 1 ? 'question' : 'questions'} · ${stopMax(s)} points`, build: buildStop(s), rebuild: true, done: () => stopPart(s) }; });
+  const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+  STOPS.forEach((s) => {
+    const nq = (s.questions || []).length, nt = (s.tasks || []).length;
+    const what = [nt ? count(nt, 'task') : '', nq ? count(nq, 'question') : ''].filter(Boolean).join(' and ');
+    out[s.id] = { title: s.title, subtitle: `${what} · ${stopMax(s)} points`, build: buildStop(s), rebuild: true, done: () => stopPart(s) };
+  });
   Object.keys(MY_PANELS).forEach((id) => {
     const p = MY_PANELS[id], ks = Object.keys(p.points || {});
     out[id] = Object.assign({ rebuild: true, subtitle: ks.length ? `${ks.reduce((n, k) => n + PTS[k], 0)} points` : '', done: () => ks.length ? ks.filter(isDone).length / ks.length : false }, p);
@@ -3030,7 +3236,7 @@ function maps() {
   return out;
 }
 function ensureWorld() {
-  if (world) { world.sync(); return; }
+  if (world) { world.sync(); if (HOOKS.ready) HOOKS.ready(world); return; }
   const cfg = {
     mount: '#world',
     state: () => L.world,
@@ -3042,7 +3248,10 @@ function ensureWorld() {
     onEnterMap: (id) => WYZ.log('map', { id }),
   };
   if (FREE_WALK) cfg.roam = FREE_WALK === 'drive-on-map' ? { drive: 'map' } : true;
+  if (HOOKS.floor) cfg.onFloor = (id, arrow, what) => HOOKS.floor(id, arrow, what);
+  if (HOOKS.plane) cfg.onPlane = (id) => HOOKS.plane(id);
   world = WYZWorld.create(cfg);
+  if (HOOKS.ready) HOOKS.ready(world);
 }
 function renderXp() { $('xp-n').textContent = total(); if (world) world.refresh(); }
 document.addEventListener('wyz:merged', renderXp);   // a teammate's work just arrived
@@ -3056,18 +3265,28 @@ function problems() {
   STOPS.forEach((s, si) => {
     const where = `stop "${s.id || si + 1}"`;
     if (!s.id || !s.title) say(2, `${where} needs an id and a title`);
-    if (!Array.isArray(s.questions) || !s.questions.length) { say(2, `${where} has no questions`); return; }
+    if (!(s.questions || []).length && !(s.tasks || []).length) { say(2, `${where} has no questions and no tasks`); return; }
+    (s.tasks || []).forEach((t, ti) => {
+      const w = `${where}, task ${ti + 1}${t.id ? ` ("${t.id}")` : ''}`;
+      if (!t.id) say(2, `${w} has no id`); else if (qids.has(t.id)) say(2, `${w}: the id is used twice`); else qids.add(t.id);
+      if (!(Number.isInteger(t.points) && t.points > 0)) say(2, `${w}: points must be a whole number above 0`);
+      if (!t.text) say(2, `${w} has no text (what to do)`);
+    });
+    s.questions = s.questions || [];
     (s.needs || []).forEach((n) => { if (!stopById(n)) say(2, `${where} needs "${n}", which is not a stop`); });
     s.questions.forEach((q, qi) => {
       const w = `${where}, question ${qi + 1}${q.id ? ` ("${q.id}")` : ''}`;
       if (!q.id) say(2, `${w} has no id`); else if (qids.has(q.id)) say(2, `${w}: the id is used twice`); else qids.add(q.id);
-      if (!ASK[q.kind]) say(2, `${w}: kind must be choice, typed, number or write`);
+      if (!ASK[q.kind]) say(2, `${w}: kind must be choice, typed, number, vector, write or code`);
       if (!(Number.isInteger(q.points) && q.points > 0)) say(2, `${w}: points must be a whole number above 0`);
       if (!q.q) say(2, `${w} has no q (the question)`);
       if (q.kind === 'choice' && !(Array.isArray(q.options) && Number.isInteger(q.right) && q.right >= 0 && q.right < q.options.length)) say(2, `${w}: right must count an option from 0 (0 to ${(q.options || []).length - 1})`);
       if (q.kind === 'typed' && !(Array.isArray(q.answers) && q.answers.length)) say(2, `${w}: answers must list at least one answer`);
       if (q.kind === 'number' && typeof q.answer !== 'number') say(2, `${w}: answer must be a number (no quotes)`);
       if (q.kind === 'write' && !(q.min > 0)) say(2, `${w}: min must be the fewest characters, above 0`);
+      if (q.kind === 'vector' && !(Array.isArray(q.answer) && q.answer.length === 2 && q.answer.every((n) => typeof n === 'number'))) say(2, `${w}: answer must be two numbers, like [-5, 3]`);
+      if (q.kind === 'code' && typeof q.check !== 'function') say(2, `${w}: a code question needs check(run, py)`);
+      if (q.kind === 'code' && typeof WYZPy === 'undefined') say(2, `${w}: code questions need <script src="/toolbox/wyz-py.js"> before this script`);
     });
   });
   const panelIds = new Set(STOPS.map((s) => s.id).concat(Object.keys(MY_PANELS), ['finish']));
@@ -3119,7 +3338,7 @@ if (PROBLEMS.length) {
 
 /* ---------- start, saves ---------- */
 WYZ.lesson({ id: INFO.id, title: INFO.title, version: INFO.version, course: INFO.course, possible: POSSIBLE });
-function freshState(look) { return { world: { look }, ans: {} }; }
+function freshState(look) { return { world: { look }, ans: {}, game: {} }; }
 const picker = WYZWorld.characterPicker('#picker', { look: WYZWorld.randomLook() });
 function enterWork() { show('view-work'); $('hud-name').textContent = WYZ.session ? WYZ.session.name : ''; ensureWorld(); renderXp(); WYZ.saveUI('#wyz-save'); world.focus(); }
 WYZ.saveable({
@@ -3150,7 +3369,12 @@ function renderEnd() {
   $('end-title').textContent = `${WYZ.session ? WYZ.session.name : ''} · ${t} / ${POSSIBLE} · ${rank}`;
   $('end-breakdown').innerHTML = sections().map((x) => `<tr><td>${esc(x.title)}</td><td>${x.earned} / ${x.possible}</td></tr>`).join('') + `<tr><td><b>Total</b></td><td><b>${t} / ${POSSIBLE}</b></td></tr>`;
   const writing = [];
-  STOPS.forEach((s) => s.questions.forEach((q) => { if (q.kind === 'write' && L.ans[q.id] && L.ans[q.id].text) writing.push({ title: q.q, text: L.ans[q.id].text }); }));
+  const plain = (h) => String(h).replace(/<[^>]+>/g, '');
+  STOPS.forEach((s) => (s.questions || []).forEach((q) => {
+    const a = L.ans[q.id];
+    if (q.kind === 'write' && a && a.text) writing.push({ title: plain(q.q), text: a.text });
+    if (q.kind === 'code' && a && (a.code || a.draft)) writing.push({ title: plain(q.q) + (a.done ? '' : ' (not passing yet)'), text: a.code || a.draft });
+  }));
   WYZ.endScreen('#wyz-result', {
     earned: t, possible: POSSIBLE, tier: rank,
     sections: sections(),

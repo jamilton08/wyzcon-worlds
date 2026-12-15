@@ -53,4 +53,16 @@ export default [
     about: 'The colony ship has orbited for three generations, and the first settlers are landing on an Earth with no streets and no map. So the colony records moves, not places. Students start on the ship: how a vector differs from the segments they drew in algebra, which arrows are the same move, how to read and write a move as \u27E8x, y\u27E9, and its length. Then they fly the shuttle with a live readout of their move from the pad, log a relay buoy, and find an invisible entry window from its vector. On the ground they push and pull vectors with their character to add moves tip to tail, scale a repeated move, walk a trail past a river and a grove while a recorder logs each leg, and finish in Python: the trail as a list of tuples, a loop that adds it up, and a bug that mixes up x and y.',
     skills: ['Vectors vs segments', 'Components \u27E8x, y\u27E9', 'Length with Pythagoras', 'Adding tip to tail', 'Scaling a vector', 'Opposite vectors', 'Python lists of tuples', 'Debugging x and y'],
   },
+  {
+    slug: 'rover-trials',
+    subject: 'computer-science',
+    status: 'live',
+    file: 'computer-science/rover-trials',
+    title: 'Rover Trials: vectors that move',
+    kind: 'walk',
+    minutes: 55,
+    summary: 'The colony\'s rovers have to pass three test fields. Build vectors on a grid painted on the grass, then code the rovers that drive them in Python.',
+    about: 'The colony has built its first rovers. Students walk out onto three fenced test fields where a coordinate grid is painted on the grass and the view rises above it. On field 1 they grab the tip of an arrow and walk it onto a depot to find the move from A to B (B \u2212 A). On field 2 they set a velocity so a rover reaches the depot in three ticks, and watch it drive. At the rover computer they fix an update function that glues tuples instead of adding them, then write a loop that runs a whole trip. On field 3 a race shows the diagonal bug (\u27E81, 1\u27E9 is longer than 1), and back at the computer they normalize the direction and scale it by a speed, then watch the rovers tie.',
+    skills: ['B \u2212 A, the move between two points', 'Velocity per tick', 'position + velocity', 'Tuples in Python', 'Loops that move things', 'Length with Pythagoras', 'Normalizing a vector', 'Speed \u00D7 direction'],
+  },
 ];

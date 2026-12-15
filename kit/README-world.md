@@ -1,4 +1,4 @@
-# Wyzcon world kit v0.12
+# Wyzcon world kit v0.13
 
 Turns a world's work screen into a walkable top-down map. It goes with the Wyzcon lesson kit v2.0
 (`kit/README.md`): the lesson kit does the clock, the log, saves and the result; this kit replaces
@@ -6,6 +6,25 @@ Turns a world's work screen into a walkable top-down map. It goes with the Wyzco
 
 It began as the HSCT world kit v0.6. The version notes below (v0.2 to v0.6) are kept because they
 are still the best description of each feature. v0.7 changed names only: `WYZWorld`, `WYZ`, `wyz-`.
+
+New in v0.13 — planes on the floor (`{ type: 'plane' }` and `world.floor`)
+- A plane is a rectangle of the map with a coordinate grid painted on the grass:
+  `{ type: 'plane', id: 'field1', x, y, w, h, origin: { x, y } }`. `origin` is the map tile where
+  the axes cross (default: the bottom-left tile). Plane y goes up, map y goes down; the kit turns
+  one into the other (`world.toPlane(id, x, y)`, `world.fromPlane(id, px, py)`).
+- Walking onto a plane switches to tile steps, so every step is exactly one unit, and the 3D
+  camera rises above the plane, north up. A badge shows "You are at (x, y)". `cfg.onPlane(id)`
+  runs when the player steps onto a plane, and `cfg.onPlane(null)` when they step off.
+- `world.floor(id, drawing)` puts things on a plane, in plane coordinates:
+  `{ arrows: [{ id, from, to, color, label, grab }], rings: [{ at, r, color, label }],
+  trail: [[x, y]], rovers: [{ id, at, heading, color, moving }] }`. `heading` is in radians,
+  0 = +x. Call it again whenever something changes; for an animation, change `rovers[i].at` in
+  the drawing `world.floorOf(id)` returns and call `world.floor` once per tick.
+- An arrow with `grab: true` can be picked up: stand on its tip and press E, walk, press E to put
+  it down. `cfg.onFloor(planeId, arrow, 'grab' | 'move' | 'drop')` runs at each step, with the
+  arrow's new `to`. Stepping off the plane drops it.
+- Both the 2D view and the HD view draw planes. The low-poly view shows the map without them.
+- Rover Trials uses it for three test fields.
 
 New in v0.12 — steer a car or ship on the map (`cfg.roam: { drive: 'map' }`)
 - A world that walks freely can still drive on the map: while the player is in a car or ship, the
