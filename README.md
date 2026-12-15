@@ -279,6 +279,9 @@ any school's site. Add that as a custom domain on the Worker in the Cloudflare d
   teacher. `.gitignore` blocks the usual file names and `npm run check` looks for the rest.
 - **The site makes no outside requests.** Its fonts ship with it. The worlds still load their
   fonts from Google Fonts, which is the one outside request they make (see the roadmap).
+- **Build in pieces, like Lego.** Anything new is a piece described by data, with a small
+  written contract, that snaps on by name and works in every world, so a future builder can
+  use it. `docs/PIECES.md` says what that means and lists the pieces.
 - **Say only what is true.** The "For teachers" section lists what works today and what is
   next. Move a line from one list to the other when it ships, and not before.
 
