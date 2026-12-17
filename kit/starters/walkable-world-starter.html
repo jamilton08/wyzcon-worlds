@@ -85,6 +85,7 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
 .tests li::before{content:'✗  ';color:var(--red);font-weight:700}
 .tests li.ok::before{content:'✓  ';color:var(--green)}
 /* tasks done out in the world, listed on their stop */
+.bench-state{font-weight:600;margin:0 0 8px}.bench-state.ok{color:var(--green)}.bench .tasks{margin:0 0 10px}.bench .tasks li{padding:7px 12px;font-size:15px}.bench .fb{margin:0 0 10px}
 .tasks{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
 .tasks li{display:flex;gap:10px;align-items:baseline;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
 .tasks li b{margin-left:auto;font-family:var(--mono);font-size:14px;white-space:nowrap}
@@ -2867,6 +2868,7 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
 </script>
 <!-- WYZ WORLD END -->
 <script src="/toolbox/wyz-py.js"></script>   <!-- the Python runner for code questions (a toolbox piece) -->
+<script src="/toolbox/wyz-bench.js"></script>   <!-- the PC workbench for bench questions (a toolbox piece) -->
 <script>
 /* =====================================================================================
    YOUR WORLD. Fill in Steps 1 to 7, top to bottom. Everything under "THE ENGINE" works
@@ -2880,6 +2882,9 @@ h3{font-size:1.1rem;font-weight:700;margin-bottom:.5rem}
 
 /* The HD 3D look: real light, shadows, textured ground. Leave this line in. */
 window.WYZ_3D_URL = '/kit3d/wyz-world-hd.js';
+/* The Rig release that bench questions open. Pinned, so a bench saved in this world always
+   opens in the Rig it was saved in. Leave this line in if any question has kind: 'bench'. */
+window.WYZ_RIG_URL = '/rig/v0.3.0/';
 
 
 /* ---------- STEP 1. ABOUT THIS WORLD ----------
@@ -2924,6 +2929,14 @@ const INFO = {
               test. Each Run that fails a test costs a point, never more than half;
               running the starter unchanged is free, so students can see what it does.
               Optional: watch(run, py), which plays the code out in the world once it runs.
+     bench    lab: 'lab-three-beeps', a broken PC on the workbench (Wyzcon Rig, loaded by
+              /toolbox/wyz-bench.js). The student opens the bench, finds what is wrong and
+              fixes it. The lab scores itself (its goals, less what its hints and any good
+              part swapped out cost) and that share of `points` is earned, so a PC that is
+              half fixed earns part of them. The question is done when every goal is met.
+              The bench is saved with everything else. The labs in a Rig release are the
+              files in /rig/v<version>/scenarios/. Optional: leave: 'Back to the shop', the
+              words on the button that closes the bench.
    Any question can also have:
      explain  shown once it is answered: why the answer is right
      hint     typed, number, vector and equation: shown after two wrong tries
@@ -3136,7 +3149,7 @@ const HOOKS = {
 /* =====================================================================================
    THE ENGINE. You don't need to change anything below this line.
    State lives in L (plain JSON, so saves and teams work): L.world is the world kit's,
-   L.ans holds every answer.
+   L.ans holds every answer, L.rig the workbenches (one save string per bench question).
    ===================================================================================== */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -3328,7 +3341,43 @@ function askCode(box, q) {
   box.querySelector('[data-reset]').onclick = () => { ta.value = q.starter || ''; const a = L.ans[q.id] || {}; a.draft = ta.value; L.ans[q.id] = a; ta.focus(); };
   showScore();
 }
-const ASK = { choice: askChoice, typed: askTyped, number: askTyped, vector: askTyped, equation: askTyped, write: askWrite, code: askCode };
+/** bench: a broken PC on the workbench (Wyzcon Rig, opened by /toolbox/wyz-bench.js). The lab scores itself. */
+function benchTake(q, save, r) {
+  if (save) { L.rig = L.rig || {}; L.rig[q.id] = save; }   // a string, so a team passes a bench around whole
+  L.ans[q.id] = {
+    done: r.done, earned: r.possible ? Math.round((PTS[q.id] * r.earned) / r.possible) : 0,
+    lab: q.lab, score: r.earned, of: r.possible,
+    goals: r.goals.map((g) => ({ text: g.text, met: g.met })),
+    hints: r.hints, replaced: r.replaced, minutes: Math.round(r.simMs / 6000) / 10,
+  };
+  WYZ.changed();
+  renderXp();
+}
+const benchNotes = (a) => [a.hints ? `${a.hints} ${a.hints === 1 ? 'hint' : 'hints'} used` : '', a.replaced ? `${a.replaced} ${a.replaced === 1 ? 'part that worked was' : 'parts that worked were'} replaced` : ''].filter(Boolean);
+function askBench(box, q) {
+  const paint = (problem) => {
+    const a = L.ans[q.id], notes = a ? benchNotes(a) : [];
+    box.innerHTML = head(q) + '<div class="bench">'
+      + `<p class="bench-state${a && a.done ? ' ok' : ''}">${!a ? 'Not started.' : a.done ? `✓ Fixed · ${a.earned} / ${PTS[q.id]}` : `On the bench · ${a.earned} / ${PTS[q.id]} so far`}</p>`
+      + (a ? `<ul class="tasks">${a.goals.map((g) => `<li class="${g.met ? 'ok' : ''}"><span>${g.met ? '✓' : '○'} ${esc(g.text)}</span></li>`).join('')}</ul>` : '')
+      + (notes.length ? `<p class="fb">${notes.join(', ')}. Each one took a little off the score.</p>` : '')
+      + (problem ? `<p class="fb bad">${esc(problem)}</p>` : '')
+      + `<div class="row"><button type="button" class="btn small">${!a ? 'Open the workbench' : a.done ? 'Look at the bench again' : 'Back to the workbench'}</button></div></div>`;
+    const btn = box.querySelector('button');
+    btn.onclick = () => {
+      btn.disabled = true;
+      WYZ.log('bench', { item: q.id, lab: q.lab, what: 'open' });
+      WYZBench.open({
+        lab: q.lab, title: String(q.q).replace(/<[^>]+>/g, ''), leave: q.leave, save: L.rig && L.rig[q.id],
+        onChange: (save, r) => benchTake(q, save, r),
+        onGoal: (goal) => WYZ.log('bench', { item: q.id, what: 'goal', goal }),
+        onClose: (r) => { if (r) WYZ.log('bench', { item: q.id, what: 'close', fixed: r.done, score: r.earned, hints: r.hints, replaced: r.replaced }); paint(); },
+      }).catch((e) => { if (!document.querySelector('.wyz-bench')) paint(`The workbench did not open: ${e.message}`); });
+    };
+  };
+  paint();
+}
+const ASK = { choice: askChoice, typed: askTyped, number: askTyped, vector: askTyped, equation: askTyped, write: askWrite, code: askCode, bench: askBench };
 
 function buildStop(s) {
   return (host, api) => {
@@ -3424,7 +3473,7 @@ function problems() {
     s.questions.forEach((q, qi) => {
       const w = `${where}, question ${qi + 1}${q.id ? ` ("${q.id}")` : ''}`;
       if (!q.id) say(2, `${w} has no id`); else if (qids.has(q.id)) say(2, `${w}: the id is used twice`); else qids.add(q.id);
-      if (!ASK[q.kind]) say(2, `${w}: kind must be choice, typed, number, vector, equation, write or code`);
+      if (!ASK[q.kind]) say(2, `${w}: kind must be choice, typed, number, vector, equation, write, code or bench`);
       if (!(Number.isInteger(q.points) && q.points > 0)) say(2, `${w}: points must be a whole number above 0`);
       if (!q.q) say(2, `${w} has no q (the question)`);
       if (q.kind === 'choice' && !(Array.isArray(q.options) && Number.isInteger(q.right) && q.right >= 0 && q.right < q.options.length)) say(2, `${w}: right must count an option from 0 (0 to ${(q.options || []).length - 1})`);
@@ -3435,6 +3484,8 @@ function problems() {
       if (q.kind === 'equation' && !parseEq(q.answer, q.letter)) say(2, `${w}: answer must be an equation in ${q.letter || 'x'}, like '2x + 3 = 11'`);
       if (q.kind === 'code' && typeof q.check !== 'function') say(2, `${w}: a code question needs check(run, py)`);
       if (q.kind === 'code' && typeof WYZPy === 'undefined') say(2, `${w}: code questions need <script src="/toolbox/wyz-py.js"> before this script`);
+      if (q.kind === 'bench' && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(q.lab || '')) say(2, `${w}: a bench question needs lab, the id of a lab like 'lab-three-beeps'`);
+      if (q.kind === 'bench' && typeof WYZBench === 'undefined') say(2, `${w}: bench questions need <script src="/toolbox/wyz-bench.js"> before this script`);
     });
   });
   const panelIds = new Set(STOPS.map((s) => s.id).concat(Object.keys(MY_PANELS), ['finish']));
@@ -3486,7 +3537,7 @@ if (PROBLEMS.length) {
 
 /* ---------- start, saves ---------- */
 WYZ.lesson({ id: INFO.id, title: INFO.title, version: INFO.version, course: INFO.course, possible: POSSIBLE });
-function freshState(look) { return { world: { look }, ans: {}, game: {} }; }
+function freshState(look) { return { world: { look }, ans: {}, game: {}, rig: {} }; }
 const picker = WYZWorld.characterPicker('#picker', { look: WYZWorld.randomLook() });
 function enterWork() { show('view-work'); $('hud-name').textContent = WYZ.session ? WYZ.session.name : ''; ensureWorld(); renderXp(); WYZ.saveUI('#wyz-save'); world.focus(); }
 WYZ.saveable({
@@ -3522,6 +3573,7 @@ function renderEnd() {
     const a = L.ans[q.id];
     if (q.kind === 'write' && a && a.text) writing.push({ title: plain(q.q), text: a.text });
     if (q.kind === 'code' && a && (a.code || a.draft)) writing.push({ title: plain(q.q) + (a.done ? '' : ' (not passing yet)'), text: a.code || a.draft });
+    if (q.kind === 'bench' && a) writing.push({ title: plain(q.q) + (a.done ? '' : ' (not fixed)'), text: a.goals.map((g) => `${g.met ? 'Done' : 'Not done'}: ${g.text}`).concat(`Lab score ${a.score} of ${a.of}.`, benchNotes(a).map((n) => n + '.'), `About ${a.minutes} minutes of machine time on the bench.`).join(' ') });
   }));
   WYZ.endScreen('#wyz-result', {
     earned: t, possible: POSSIBLE, tier: rank,

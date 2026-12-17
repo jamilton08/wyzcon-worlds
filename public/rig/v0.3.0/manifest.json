@@ -1,0 +1,54 @@
+{
+  "name": "wyzcon-rig",
+  "version": "0.3.0",
+  "catalog": "0.3.0",
+  "commit": "b966394699684a083b252f8cf6f7a7582bca5e29",
+  "dirty": false,
+  "files": [
+    {
+      "path": "rig-room3d.js",
+      "bytes": 652674,
+      "sha256": "c5b378af54e48f0f8d2a7089d193f0ad0520bae35c293559dc8c20da3cfcb750"
+    },
+    {
+      "path": "rig-stage.js",
+      "bytes": 3676,
+      "sha256": "4a1c1f731abed6d0734b1627efa6765d8bc58d8c78fb63c0850b9c36bfd9a8a5"
+    },
+    {
+      "path": "rig.js",
+      "bytes": 273796,
+      "sha256": "6849bbea3749cabe6b9bbb6095c6375de1dd568d5c11bac75d70a1ab2d6c905e"
+    },
+    {
+      "path": "catalog.json",
+      "bytes": 20857,
+      "sha256": "965c720a287768bc0e0154233714dcc479c1b37610ca0acc5f0084c921574075"
+    },
+    {
+      "path": "scenarios/index.json",
+      "bytes": 362,
+      "sha256": "74cf32e6aaddbe77c9972462ed7deab59e736721d9c989d72e84ade2e35733fb"
+    },
+    {
+      "path": "scenarios/free-build.json",
+      "bytes": 836,
+      "sha256": "cbb64a2baa5ce0d75d596194c1f0a3aa13aca29bf1d49bc54640ec936e742602"
+    },
+    {
+      "path": "scenarios/lab-no-boot-device.json",
+      "bytes": 2462,
+      "sha256": "45418f684934349e2bcbbd98a485e26b00aec87d3ad9d514f41633db9610a771"
+    },
+    {
+      "path": "scenarios/lab-no-power.json",
+      "bytes": 2409,
+      "sha256": "fec07c04a7f8e7ae0848053fdc99432f788912ba9ba37119e4021f4699c05016"
+    },
+    {
+      "path": "scenarios/lab-three-beeps.json",
+      "bytes": 2297,
+      "sha256": "1ab4da779118d5c19cb7004e2a93ba7cf3f5abe9d2a724243be80db4eaf3889b"
+    }
+  ]
+}

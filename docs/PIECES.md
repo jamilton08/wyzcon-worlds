@@ -26,9 +26,9 @@ then use it in the world. Nothing new lives only inside one world.
    the one that needed it first.
 5. **It checks itself.** A piece says plainly when it is used wrong. The template's mistakes box,
    `npm run check` and the kit self-test do this today.
-6. **It keeps working.** Pieces carry versions (world kit 0.14, lesson kit 2.1, look 1.0, Python 1.0, balance 1.0). A new version
+6. **It keeps working.** Pieces carry versions (world kit 0.14, lesson kit 2.1, look 1.0, Python 1.0, balance 1.0, bench 1.0, Rig 0.3.0). A new version
    never breaks a world built on an older one: worlds opt in to new behavior, the way
-   `roam` and `WYZ_3D_URL` work.
+   `roam` and `WYZ_3D_URL` work, and a world pins the Rig release it was written against.
 
 ## The pieces today
 
@@ -41,8 +41,9 @@ then use it in the world. Nothing new lives only inside one world.
 | Page look | The 3D style for a world's own pages: lifted cards, key-like buttons, sunken fields | The header of `kit/wyz-look.js` |
 | Look | 2D, low-poly 3D and HD 3D, swapped with one line | `public/kit3d/`: `create(host)` returns a view |
 | Movement | Tile walking, free walking, and driving on the map | `cfg.roam` in the world kit |
-| Learning | Stops with tasks and questions; the choice, typed, number, vector, equation, write and code question kinds; ranks; your own panels; hooks for the floor, the scales and the score | Steps 1 to 7 of the template, `kit/starters/walkable-world-starter.html` |
-| Tools | The vector board; a small Python that runs in the page; an equation on a balance scale | `kit/README-vectors.md`; the headers of `public/toolbox/wyz-py.js` and `wyz-balance.js` |
+| Learning | Stops with tasks and questions; the choice, typed, number, vector, equation, write, code and bench question kinds; ranks; your own panels; hooks for the floor, the scales and the score | Steps 1 to 7 of the template, `kit/starters/walkable-world-starter.html` |
+| Tools | The vector board; a small Python that runs in the page; an equation on a balance scale; the PC workbench (Wyzcon Rig) | `kit/README-vectors.md`; the headers of `public/toolbox/wyz-py.js`, `wyz-balance.js` and `wyz-bench.js` |
+| Rig releases | A whole Rig as a folder that is never edited: the workbench, its parts catalog and its labs | `public/rig/v<version>/manifest.json`; "Rig releases" in the README |
 | Teacher materials | The slide deck with its plane helper and live Python boxes; the theme; the build that makes one self-contained file | `materials/_shared/deck.js`, `materials/README.md` |
 | Catalog | Subjects, courses, journeys and chapters | `src/data/` |
 | Site | Chapter cards, course posters, rows and floating screens | `src/site/Cards.jsx` |
