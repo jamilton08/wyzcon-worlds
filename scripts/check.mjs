@@ -9,7 +9,8 @@
  *   3. Chapter and course slugs are unique, each has the fields the site reads, and every
  *      chapter a course lists exists. Every course file is listed in src/data/courses/index.js.
  *   4. Every door in public/town.html, and every FEATURED slug, points at a built chapter.
- *   5. The 3D view's files are in place.
+ *   5. The 3D view's files are in place. Every Rig release is whole and unedited, and every
+ *      bench question opens a lab its release has.
  *   6. No private key has been left in the repo.
  *
  * It runs before every build (see package.json), so a broken catalog cannot ship.
@@ -17,6 +18,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { ROOT, rel } from './lib/kits.mjs';
 import { CHAPTERS, COURSES, FEATURED, KINDS, RESOURCE_KINDS, SUBJECTS, chapterFile, chapterShot } from '../src/data/catalog.js';
 
@@ -138,6 +140,45 @@ for (const f of ['kit3d/wyz-world-3d.js', 'kit3d/vendor/three.module.min.js', 'k
   if (!existsSync(pub(f))) bad(`public/${f} is missing${f.includes('vendor') ? '. Run: npm install (it copies three.js into place)' : ''}`);
 }
 
+/* 4c. Rig releases (public/rig/v<version>/): every file a release's manifest lists is there and
+   unchanged, and every bench question in a world names a lab its release has. A release is
+   copied in whole from the wyzcon-rig repo (`pnpm release` there) and never edited here. */
+const rigDir = pub('rig');
+const rigLabs = new Map();
+if (existsSync(rigDir)) {
+  for (const v of readdirSync(rigDir)) {
+    const dir = join(rigDir, v);
+    if (!statSync(dir).isDirectory()) continue;
+    const where = `public/rig/${v}`;
+    if (!existsSync(join(dir, 'manifest.json'))) { bad(`${where}: no manifest.json. Copy the whole release folder from wyzcon-rig.`); continue; }
+    const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+    if (`v${manifest.version}` !== v) bad(`${where}: the manifest says version ${manifest.version}, so the folder should be v${manifest.version}`);
+    if (manifest.dirty) bad(`${where}: this release was cut from changes that were never committed (the manifest says dirty). Commit in wyzcon-rig, run pnpm release and copy it again.`);
+    for (const f of manifest.files || []) {
+      const path = join(dir, f.path);
+      if (!existsSync(path)) { bad(`${where}/${f.path} is missing`); continue; }
+      const hash = createHash('sha256').update(readFileSync(path)).digest('hex');
+      if (hash !== f.sha256) bad(`${where}/${f.path} is not the file the release shipped. Releases are never edited: copy the folder again, or publish a new version.`);
+    }
+    rigLabs.set(`/rig/${v}/`, new Set((manifest.files || []).map((f) => (f.path.match(/^scenarios\/(.+)\.json$/) || [])[1]).filter((id) => id && id !== 'index')));
+  }
+}
+const benchToolbox = existsSync(pub('toolbox/wyz-bench.js')) ? readFileSync(pub('toolbox/wyz-bench.js'), 'utf8') : '';
+const newestRig = (benchToolbox.match(/var NEWEST = '([^']+)'/) || [])[1];
+if (benchToolbox && !rigLabs.has(newestRig)) bad(`public/toolbox/wyz-bench.js opens ${newestRig || '(no release)'}, which is not a release in public/rig/`);
+for (const file of listed) {
+  if (!existsSync(pub(file))) continue;
+  const text = readFileSync(pub(file), 'utf8');
+  const benches = [...text.matchAll(/kind:\s*'bench'[^}]*?lab:\s*'([^']+)'/g)].map((m) => m[1]);
+  if (!benches.length) continue;
+  if (!/<script src="\/toolbox\/wyz-bench\.js"><\/script>/.test(text)) bad(`public${file}: has bench questions but does not load /toolbox/wyz-bench.js`);
+  const pinned = (text.match(/window\.WYZ_RIG_URL\s*=\s*'([^']+)'/) || [])[1];
+  if (!pinned) bad(`public${file}: has bench questions but does not pin its Rig release (window.WYZ_RIG_URL = '/rig/v…/')`);
+  const labs = rigLabs.get(pinned || newestRig);
+  if (!labs) { if (pinned) bad(`public${file}: pins ${pinned}, which is not a release in public/rig/`); continue; }
+  for (const lab of benches) if (!labs.has(lab)) bad(`public${file}: a bench question opens "${lab}", which is not a lab in ${pinned || newestRig} (it has: ${[...labs].join(', ')})`);
+}
+
 /* 5. private keys */
 const SKIP = new Set(['node_modules', 'dist', '.git']);
 (function walk(dir) {
@@ -164,5 +205,5 @@ if (problems.length) {
 }
 const live = CHAPTERS.filter((c) => c.status === 'live').length;
 const liveCourses = COURSES.filter((c) => c.status === 'live').length;
-console.log(`Catalog is sound: ${CHAPTERS.length} chapters (${live} built), ${COURSES.length} courses (${liveCourses} live), ${doors.length} town doors, kits current.`);
+console.log(`Catalog is sound: ${CHAPTERS.length} chapters (${live} built), ${COURSES.length} courses (${liveCourses} live), ${doors.length} town doors, kits current, ${rigLabs.size} Rig release${rigLabs.size === 1 ? '' : 's'}.`);
 if (loose.length) console.log(`Note: these built chapters are in no live course yet: ${loose.join(', ')}`);

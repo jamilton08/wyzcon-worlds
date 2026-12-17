@@ -19,6 +19,10 @@ Python) use the eight built chapters. Algebra I and Data and AI literacy are dra
 Teachers can build their own courses from the chapters at `/teach/courses`. See "How the
 catalog fits together" in the README.
 
+**Since then: IT support.** A fifth live course, with one built chapter (Three PCs that won't
+start) and two on the map. Its PCs are on a 3D workbench, Wyzcon Rig, which is its own project
+and is served from this site as a release (`public/rig/`). See "The toolbox" in the README.
+
 ## 2. Teachers
 
 **2a is built:** accounts (by invite), a grading key per teacher, assignment links, sealed

@@ -66,7 +66,8 @@ public/
   shots/                 one card picture per chapter (960 x 600 JPG)
   wizzy.png, wizzy-96.png, favicon.png, apple-touch-icon.png    Wizzy, the mascot
   town.html              the walkable town on the home page
-  toolbox/               pieces a chapter can load: the vector board, the small Python, the balance scale's rules
+  toolbox/               pieces a chapter can load: the vector board, the small Python, the balance scale's rules, the PC workbench
+  rig/v<version>/        releases of Wyzcon Rig, the workbench, copied in whole from the wyzcon-rig repo
   kit3d/                 the 3D view: the renderer, and three.js copied in by npm install
 src/
   data/catalog.js        THE CATALOG: reads the three below, and the helpers every page uses
@@ -217,6 +218,30 @@ Pieces a chapter can use, served by the site from `public/toolbox/`:
   equation on a scale. A sack is x and a block is 1; students take things off a pan, the beam tips,
   and a step is logged once both sides got the same change. Splitting both pans divides both sides.
   Used in Terms that move.
+
+- **PC workbench** (`wyz-bench.js`, guide in its header): opens **Wyzcon Rig** over a world. Rig
+  is its own project (the private `wyzcon-rig` repo): a desktop PC simulated in the browser that
+  students turn around, open up, cable, power on and fix, with Wizzy explaining any part they
+  click. In the template, a question with `kind: 'bench'` and a `lab` opens it; the lab scores
+  itself and that share of the question's points is earned. The bench is saved with the rest of
+  the lesson. Used in Three PCs that won't start, the first chapter of IT support.
+
+### Rig releases
+
+Rig is served from this site: `public/rig/v0.3.0/` holds `rig.js`, the 3D room, the parts
+catalog, the labs (`scenarios/`) and a `manifest.json` listing every file with its SHA-256.
+
+- **Never edit a release.** `npm run check` compares every file with the manifest and fails if
+  one changed. It also fails if a bench question names a lab its release does not have.
+- **A new Rig is a new folder.** In `wyzcon-rig`, run `pnpm release`, copy `release/v<version>/`
+  to `public/rig/`, and point `NEWEST` in `public/toolbox/wyz-bench.js` at it. Old folders stay:
+  each world pins the release it was written against (`window.WYZ_RIG_URL`, in the template), so
+  a bench a student saved always opens in the Rig it was saved in.
+- The labs in a release are the files in its `scenarios/` folder. Today: `lab-no-power`,
+  `lab-three-beeps`, `lab-no-boot-device`, and `free-build` (no job and no score).
+- Nothing in Rig talks to a server. The world keeps the bench's save in its own state, so save
+  files, save codes and teams carry it like everything else. In a team, a bench is passed around
+  whole: the newest copy wins, so one person should be at a bench at a time.
 
 ## Add a chapter
 
