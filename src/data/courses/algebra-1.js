@@ -37,6 +37,7 @@ export default {
       story: 'Opening the shop: setting prices, ordering supplies, and choosing between two vendors.',
       chapters: [
         { chapter: 'reading-an-equation', beat: 'The first price tag: the supplier\'s sacks have no weight on them, so you weigh them on the shop\'s balance scale.' },
+        { chapter: 'saturday-rush', beat: 'The balloon sale next door: every sack comes in floating, and the Saturday line never ends.' },
         'the-distributive-property',
         'solving-linear-equations',
         'linear-inequalities',

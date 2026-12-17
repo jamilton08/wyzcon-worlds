@@ -217,7 +217,23 @@ Pieces a chapter can use, served by the site from `public/toolbox/`:
 - **Balance scale** (world kit v0.14 draws it; `wyz-balance.js`, guide in its header, runs it): an
   equation on a scale. A sack is x and a block is 1; students take things off a pan, the beam tips,
   and a step is logged once both sides got the same change. Splitting both pans divides both sides.
-  Used in Terms that move.
+  Used in Terms that move. Since v1.2 (world kit v0.15 draws them), a world can turn on balloons for
+  negatives: a balloon lifts 1 lb, a block and a balloon are a zero pair, and steps are logged the
+  algebra way ("add 4 to both sides"). `WYZBalance.picture()` draws a scale as SVG for a page with
+  no map. Used in Saturday rush.
+- **Algebra core** (`wyz-algebra.js`, guide in its header): the math with no drawing. It reads a
+  line the way students type it, solves it, says whether two lines are equal, names the move between
+  them, finds the slip when a line is wrong (one side changed, a sign flipped, a side divided by 3
+  and the other by −3), suggests the next move, and makes each student their own equations from a
+  ticket code (`WYZAlgebra.make(kind, WYZAlgebra.rng(code))`, the kinds listed in `KINDS`). The
+  answer key can rebuild a student's equations from the code on their result.
+- **Step writer** (`wyz-steps.js`, needs the algebra core): solving on paper, one line at a time.
+  Every line is checked as it goes in and named or refused; hints name the next move and can show
+  the line on a balance scale. Wrong lines and hints are counted, and the work goes in the result.
+  Used in Saturday rush.
+- **Rush** (`wyz-rush.js`): a line of customers at a counter, a till, speed tips, streaks and a
+  clock from opening to closing. The customers are people on the map (world kit v0.15 lets a person
+  open a panel), one per place in line; what an order asks is the world's. Used in Saturday rush.
 
 - **PC workbench** (`wyz-bench.js`, guide in its header): opens **Wyzcon Rig** over a world. Rig
   is its own project (the private `wyzcon-rig` repo): a desktop PC simulated in the browser that

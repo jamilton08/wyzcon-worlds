@@ -1,4 +1,4 @@
-# Wyzcon world kit v0.14
+# Wyzcon world kit v0.15
 
 Turns a world's work screen into a walkable top-down map. It goes with the Wyzcon lesson kit v2.0
 (`kit/README.md`): the lesson kit does the clock, the log, saves and the result; this kit replaces
@@ -6,6 +6,19 @@ Turns a world's work screen into a walkable top-down map. It goes with the Wyzco
 
 It began as the HSCT world kit v0.6. The version notes below (v0.2 to v0.6) are kept because they
 are still the best description of each feature. v0.7 changed names only: `WYZWorld`, `WYZ`, `wyz-`.
+
+New in v0.15 — people who open panels (`panel` on an npc)
+- `{ type: 'npc', x, y, look, name, panel: 'order', label: 'Take the order' }`: talking to them opens
+  the panel, the way a hotspot does (`locked` works the same). `panel`, `name` and `label` can be
+  functions of ctx, like `say`, so one person can stand for whoever is next in a line.
+  Saturday rush's customers work this way (the line itself is `/toolbox/wyz-rush.js`).
+
+New in v0.15 — balloons on a balance scale (`balloons` in `world.balance`)
+- A pan can hold balloons as well as sacks and blocks: `{ sacks: 1, balloons: 4 }`. A balloon
+  lifts 1 lb, so it stands for −1; it floats above its pan on a string. The 2D view and the HD
+  view (1.4-hd) draw up to 12 a pan.
+- The rules are the balance piece's: `/toolbox/wyz-balance.js` v1.2 with `balloons: true` (zero
+  pairs, and steps written the algebra way, "add 4 to both sides"). Saturday rush uses it.
 
 New in v0.14 — balance scales and action cards (`{ type: 'balance' }`, `world.balance`, `world.card`)
 - A scale is one line on a map: `{ type: 'balance', id: 'scale', x, y }`. The post stands at x and

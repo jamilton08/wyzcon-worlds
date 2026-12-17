@@ -1414,7 +1414,7 @@ table.tbl td.m{font-family:var(--mono)}
 <!-- WYZ WORLD START — do not edit; copy the whole block from kit/wyz-world.js (node scripts/update-kit.mjs) -->
 <script>
 /* ============================================================================
-   WYZCON WORLD KIT  v0.14  (goes with WYZCON LESSON KIT v2.0)
+   WYZCON WORLD KIT  v0.15  (goes with WYZCON LESSON KIT v2.0)
    A lesson's work screen as a small top-down world: the student makes a
    character, walks a tile map Pokémon-style, talks to NPCs, reads signs,
    enters buildings, and sits down at a desk, whiteboard or computer to do a
@@ -1552,6 +1552,15 @@ table.tbl td.m{font-family:var(--mono)}
          with a cockpit and engine glow instead of wheels. Everything else in
          the drive module is unchanged: a ship flies on drive tiles, parks on a
          lot, and can't enter a building.
+
+   NEW IN v0.15 — people who open panels, and balloons on a balance scale:
+     { type: 'npc', ..., panel: 'order', label: 'Take the order' }   talking to them opens that
+       panel instead of a dialogue (locked works as on a hotspot). panel, name and label may be
+       functions of ctx, like say: a customer at a counter can stand for whoever is next.
+     Balloons, for negatives:
+       world.balance('scale', { left: { sacks: 1, balloons: 4 }, right: { blocks: 6 }, ... })
+     A balloon lifts 1 lb: it floats above its pan on a string. The 2D map and the HD view
+     draw up to 12 balloons a pan. The rules are /toolbox/wyz-balance.js's (balloons: true).
 
    NEW IN v0.14 — balance scales and action cards: mini games where equations live
      { type: 'balance', id: 'scale', x, y, label }   on a map's objects
@@ -2096,6 +2105,7 @@ table.tbl td.m{font-family:var(--mono)}
       });
     }
 
+    var BALLOON_2D = ['#ef4444', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4', '#22c55e'];
     /* v0.14: a balance scale in 2D: the post, the beam at its tilt, two pans and what is on them */
     function drawBalance2D(o, ox, oy) {
       var d = bal.by[o.id] || {}, th = (o._tilt || 0) * 0.16, cx = (o.x + 0.5) * T - ox, top = o.y * T - oy - 5, L = 2 * T;
@@ -2117,6 +2127,14 @@ table.tbl td.m{font-family:var(--mono)}
         if (sacks > 3) { c.fillStyle = '#fff'; c.fillRect(x0 + 15, yb - 6, 1, 1); }
         var bx0 = sacks ? x0 + Math.min(sacks, 3) * 5 + 1 : x0, cols = Math.max(1, Math.floor((x0 + 15 - bx0) / 3));
         for (var k = 0; k < Math.min(blocks, 36); k++) { var col = k % cols, row = Math.floor(k / cols); c.fillStyle = '#5b6485'; c.fillRect(bx0 + col * 3, yb - 3 - row * 3, 3, 3); c.fillStyle = '#c9cfe3'; c.fillRect(bx0 + col * 3, yb - 3 - row * 3, 2, 2); }
+        /* v0.15: balloons float above the pan on strings */
+        var nb = Math.min(12, Math.max(0, side.balloons | 0)), bob = Math.sin(Date.now() / 600 + (pe[0] === 'left' ? 0 : 2)) * 0.8;
+        for (var q = 0; q < nb; q++) {
+          var qc = q % 4, qr = Math.floor(q / 4), qx = Math.round(px - 6 + qc * 4 + (qr % 2) * 2), qy = Math.round(py - 12 - qr * 4 + bob);
+          c.strokeStyle = 'rgba(220,226,240,.75)'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(qx + 1, qy + 3); c.lineTo(px - 4 + qc * 2, py); c.stroke();
+          c.fillStyle = BALLOON_2D[(q + (pe[0] === 'left' ? 0 : 1)) % BALLOON_2D.length]; c.fillRect(qx, qy, 3, 3); c.fillRect(qx + 1, qy - 1, 1, 1);
+          c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(qx, qy, 1, 1);
+        }
       });
       c.restore();
     }
@@ -2371,7 +2389,12 @@ table.tbl td.m{font-family:var(--mono)}
       if (o.type === 'car') { getIn(o); return; }
       if (o.type === 'balance-part') { if (cfg.onBalance) cfg.onBalance(o.balance.id, o.part, ctxOf()); return; }   /* v0.14 */
       if (o.type === 'sign') { say(null, evalProp(o.text)); return; }
-      if (o.type === 'npc') { if (!o.fixed) o._face = roamOn() ? snapFacing(Math.atan2(roam.fx - (o.x + 0.5), roam.fy - (o.y + 0.5))) : { up: 'down', down: 'up', left: 'right', right: 'left' }[player.facing]; say(o.name, evalProp(o.say)); return; }
+      if (o.type === 'npc') {
+        if (!o.fixed) o._face = roamOn() ? snapFacing(Math.atan2(roam.fx - (o.x + 0.5), roam.fy - (o.y + 0.5))) : { up: 'down', down: 'up', left: 'right', right: 'left' }[player.facing];
+        var np = evalProp(o.panel);   /* v0.15: a person who opens a panel */
+        if (np) { var nwhy = evalProp(o.locked); if (nwhy) { say(evalProp(o.name), typeof nwhy === 'string' ? nwhy : 'Not yet.'); return; } openPanel(np); return; }
+        say(evalProp(o.name), evalProp(o.say)); return;
+      }
       if (o.type === 'hotspot') { var why = evalProp(o.locked); if (why) { say(null, typeof why === 'string' ? why : 'Locked for now.'); return; } openPanel(o.panel); }
     }
     function updatePrompt() {
@@ -2385,7 +2408,7 @@ table.tbl td.m{font-family:var(--mono)}
       var o = target();
       if (!o || dialog || panelOpen) { promptEl.hidden = true; prompt = null; return; }
       prompt = o;
-      var verb = o.type === 'balance-part' ? balanceVerb(o) : o.type === 'npc' ? 'Talk to ' + (o.name || 'them') : o.type === 'sign' ? 'Read the sign' : o.type === 'car' ? (o.parked ? 'Look at ' + (o.label || 'the car') : 'Get in ' + (o.label || 'the car')) : (evalProp(o.locked) ? '🔒 ' : '') + (o.label || 'Use');
+      var verb = o.type === 'balance-part' ? balanceVerb(o) : o.type === 'npc' ? (evalProp(o.panel) && o.label ? evalProp(o.label) : 'Talk to ' + (evalProp(o.name) || 'them')) : o.type === 'sign' ? 'Read the sign' : o.type === 'car' ? (o.parked ? 'Look at ' + (o.label || 'the car') : 'Get in ' + (o.label || 'the car')) : (evalProp(o.locked) ? '🔒 ' : '') + (o.label || 'Use');
       promptEl.innerHTML = '<kbd>' + KEY_LABEL + '</kbd> ' + esc(verb);
       promptEl.hidden = false;
     }
@@ -2891,7 +2914,7 @@ table.tbl td.m{font-family:var(--mono)}
     + '.hw-swatches{display:grid;gap:8px;flex:1;min-width:220px}.hw-row{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;font-size:14px}.hw-row>div{display:flex;flex-wrap:wrap;gap:5px}.hw-sw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(0,0,0,.15);cursor:pointer;padding:0}.hw-sw.none{background:repeating-linear-gradient(45deg,#ddd 0 3px,#fff 3px 6px) !important}.hw-sw.on{border-color:#101a3f;box-shadow:0 0 0 2px #fff,0 0 0 4px #1f3fae}.hw-rand{justify-self:start;font:600 13px inherit;padding:6px 11px;border-radius:999px;border:1.5px solid var(--line,#d3d9ee);background:#fff;cursor:pointer}';
   function injectCss() { if (document.getElementById('wyz-world-css')) return; var s = document.createElement('style'); s.id = 'wyz-world-css'; s.textContent = CSS; document.head.appendChild(s); }
 
-  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, WIZZY: WIZZY, version: '0.14' };
+  window.WYZWorld = { create: create, characterPicker: characterPicker, randomLook: randomLook, DEFAULT_LOOK: DEFAULT_LOOK, LOOKS: { skins: SKINS, hairs: HAIRS, shirts: SHIRTS, pants: PANTS, hats: HATS }, sprite: sprite, icons: ICON_PAINT, carSprite: carSprite, shipSprite: shipSprite, hash: hash, WIZZY: WIZZY, version: '0.15' };
 })();
 </script>
 <!-- WYZ WORLD END -->

@@ -22,6 +22,8 @@
  * sports field, the world's arrows lie on it as raised 3D arrows with their names, targets are
  * rings, and rovers drive across it at any position. On a plane the camera rises above the
  * whole grid, north up, so a move of ⟨3, 2⟩ reads like it does on paper.
+ * 1.3: balance scales (world kit 0.14). 1.4: balloons on a scale's pans (world kit 0.15),
+ * floating on strings and bobbing: each one lifts 1 lb, a −1.
  *
  * Coordinates: tile (x, y) covers x..x+1 across and y..y+1 away from the camera's side.
  * In 3D that is X = x, Z = y, and Y is up. One tile is one unit. The camera never turns,
@@ -29,7 +31,7 @@
  */
 import * as THREE from './vendor/three.module.min.js';
 
-export const version = '1.3-hd';
+export const version = '1.4-hd';
 /* Walking freely (world kit 0.11, cfg.roam): the kit hands each frame a `roam` camera, and this
    view puts the camera behind the player. `view.roam = true` tells the kit it can. */
 const ROAM_FOV = 55;
@@ -444,6 +446,25 @@ export function create(host) {
   /* v1.3: a balance scale. The post and base never move; the beam turns to the world's tilt,
      the pans hang level from its ends, and what is on them is rebuilt when it changes. */
   const SACK = '#b07a43', SACK_DARK = '#7a5230', BLOCK = '#aab3d4';
+  const BALLOONS = ['#ef4444', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4', '#22c55e'];
+  /* v1.4: balloons (world kit 0.15) float above their pan on strings: each lifts 1 lb. */
+  function panBalloons(side, seed) {
+    const g = new THREE.Group(), n = Math.min(12, Math.max(0, side.balloons | 0));
+    if (!n) return g;
+    const p = new Parts(), pts = [];
+    for (let q = 0; q < n; q++) {
+      const ring = q < 6 ? 0 : 1, a = (q % 6) / 6 * Math.PI * 2 + ring * 0.5, r = 0.16 + ring * 0.1;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r, y = 0.95 + ring * 0.24 + ((q * 37) % 7) * 0.02;
+      p.ball(x, y, z, 0.12, 0.15, 0.12, BALLOONS[(q + seed) % BALLOONS.length], 'shiny');
+      p.cone(x, y - 0.16, z, 0.025, 0.04, BALLOONS[(q + seed) % BALLOONS.length], 6);
+      pts.push(new THREE.Vector3(x, y - 0.18, z), new THREE.Vector3(x * 0.3, 0.06, z * 0.3));
+    }
+    p.meshes(mats).forEach((m) => g.add(m));
+    const lm = new THREE.LineBasicMaterial({ color: 0xdde3f0 }), lg = new THREE.BufferGeometry().setFromPoints(pts);
+    g.add(new THREE.LineSegments(lg, lm));
+    g.userData.free = [lm];   // free() disposes it with the pan's contents
+    return g;
+  }
   function panContents(side) {
     const p = new Parts(), sacks = Math.max(0, side.sacks | 0), blocks = Math.max(0, side.blocks | 0);
     const perRow = 3, sackRows = Math.ceil(Math.min(sacks, 6) / perRow);
@@ -457,7 +478,9 @@ export function create(host) {
       const layer = Math.floor(k / per), i = k % per, c = i % cols, r = Math.floor(i / cols);
       p.box((c - 1.5) * 0.13, 0.065 + layer * 0.125, z0 + r * 0.13, 0.115, 0.115, 0.115, BLOCK, 'shiny');
     }
-    return p.empty ? new THREE.Group() : p.group(mats);
+    const out = p.empty ? new THREE.Group() : p.group(mats);
+    if ((side.balloons | 0) > 0) { const bl = panBalloons(side, 0); bl.name = 'balloons'; out.add(bl); }
+    return out;
   }
   function balanceNode(o) {
     const cx = o.x + 0.5, cz = o.y + 0.5, H = 1.5, HANG = 0.85;
@@ -493,6 +516,8 @@ export function create(host) {
         sig = now;
         pans.forEach((g, i) => { const h = g.userData.holder; while (h.children.length) { const c = h.children[0]; h.remove(c); free(c); } h.add(panContents((i ? d.right : d.left) || {})); });
       }
+      const t = performance.now();   /* v1.4: the balloons bob */
+      pans.forEach((g, i) => { const h = g.userData.holder, c = h.children[0], bl = c && c.getObjectByName('balloons'); if (bl) { bl.position.y = Math.sin(t / 650 + i * 2) * 0.035; bl.rotation.y = Math.sin(t / 2300 + i) * 0.15; } });
     };
     tick();
     return { node, tick };
